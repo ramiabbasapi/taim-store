@@ -1,0 +1,19 @@
+/** تحويل رموز أخطاء قاعدة البيانات إلى رسائل عربية مفهومة. */
+const MAP: Record<string, string> = {
+  AUTH: "يجب تسجيل الدخول أولاً",
+  BANNED: "الحساب موقوف أو مجمّد",
+  MAINT: "المتجر في وضع الصيانة حالياً",
+  NO_PRODUCT: "المنتج غير متاح",
+  NO_VARIANT: "الباقة غير متاحة",
+  BAD_TARGET: "المعرّف أو الرقم المُدخل غير صالح لهذا المنتج",
+  BAD_QTY: "الكمية خارج الحدود المسموحة",
+  LOW_BALANCE: "رصيدك غير كافٍ، اشحن محفظتك أولاً",
+  RATE: "طلبات كثيرة خلال وقت قصير، حاول بعد دقيقة",
+  BAD_IDEM: "طلب غير صالح، أعد تحميل الصفحة",
+  FORBIDDEN: "لا تملك صلاحية لهذه العملية",
+};
+export function dbMessage(err: { message?: string } | null | undefined): string {
+  const m = err?.message ?? "";
+  for (const k of Object.keys(MAP)) if (m.includes(k)) return MAP[k];
+  return "حدث خطأ غير متوقع، حاول مرة أخرى";
+}

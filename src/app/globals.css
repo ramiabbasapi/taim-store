@@ -1,0 +1,7 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+:root{--bg:#030a22;--panel:#07123a;--panel2:#0b1c52;--line:#1b2c62;--ink:#eaf2ff;--muted:#8fa3d6;--acc:#0ea5ff;--acc2:#2563eb;--ok:#2dd4bf;--err:#ff8da1;--on:#fff}
+@media (prefers-color-scheme:light){:root{--bg:#eef3ff;--panel:#fff;--panel2:#e6eeff;--line:#cfdbf7;--ink:#0b1740;--muted:#51618f;--acc:#0b6fd6;--acc2:#1d4ed8;--ok:#0b7f72;--err:#b3243a}}
+html{color-scheme:dark light}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 "IBM Plex Sans Arabic",Tahoma,Arial,sans-serif}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
