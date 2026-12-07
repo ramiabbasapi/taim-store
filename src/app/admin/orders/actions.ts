@@ -1,0 +1,3 @@
+"use server";
+import {revalidatePath} from "next/cache";import {requirePermission} from "@/lib/auth";
+export async function refundOrder(formData:FormData){const {sb}=await requirePermission("orders.refund");const id=Number(formData.get("id"));const note=String(formData.get("note")||"").trim().slice(0,500);if(!Number.isSafeInteger(id)||id<1)throw new Error("رقم الطلب غير صالح");const {error}=await sb.rpc("refund_order",{p_order:id,p_note:note||null});if(error)throw new Error(error.message==="ALREADY_COMPLETED"?"لا يمكن استرداد طلب مكتمل":"تعذر تنفيذ الاسترداد؛ تحقق من حالة الطلب");revalidatePath("/admin/orders");revalidatePath("/admin/dashboard");}

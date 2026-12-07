@@ -1,0 +1,3 @@
+"use server";
+import {revalidatePath} from "next/cache"; import {requirePermission} from "@/lib/auth";
+export async function reviewWithdrawal(formData:FormData){const {sb}=await requirePermission("payments.review");const id=Number(formData.get("id"));const status=String(formData.get("status")||"");const note=String(formData.get("note")||"").trim().slice(0,500);if(!Number.isSafeInteger(id)||id<1||!(status==="paid"||status==="rejected"))throw new Error("بيانات المراجعة غير صالحة");const {error}=await sb.rpc("admin_review_withdrawal",{p_id:id,p_status:status,p_note:note});if(error)throw new Error(error.message==="NOT_PENDING"?"تمت مراجعة طلب السحب مسبقاً":"تعذرت مراجعة طلب السحب");revalidatePath("/admin/withdrawals");revalidatePath("/admin/users");}
