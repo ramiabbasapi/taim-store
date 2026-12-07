@@ -1,7 +1,7 @@
 /* واجهات الدخول والتسجيل — كل الأصناف تبدأ بـ au- أو sc- كي لا تتعارض مع بقية الموقع */
 
 .au-root{--warn:#f5b301;position:fixed;inset:0;z-index:100;overflow-y:auto;background:var(--bg);color:var(--ink)}
-@media (prefers-color-scheme:light){.au-root{--warn:#8a5a00}}
+html[data-theme="light"] .au-root{--warn:#8a5a00}
 .au-grid{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr)}
 .au-side{display:flex;align-items:center;justify-content:center;padding:32px 20px}
 .au-box{width:100%;max-width:430px}
