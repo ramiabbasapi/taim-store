@@ -26,3 +26,17 @@
 - Railway staging deployment, real provider integrations, payment settlement, and backup restore.
 
 **Status:** Ready for controlled staging upload and validation; not represented as production-certified.
+
+## Phase 19 — storefront, admin onboarding, and provider/payment integration
+
+The Phase 19 implementation adds:
+- An explicit one-time administrator bootstrap SQL script and Arabic setup guide. Signup remains customer-only.
+- A dedicated responsive admin console layout; the global storefront header/footer are suppressed on admin routes.
+- A refreshed storefront/auth/admin visual system and runtime color/logo/hero/announcement settings.
+- Product-level provider selection, supplier SKU/provider product reference, and per-product JSON field mapping.
+- Correct use of the separate `providers.response_config` field by the order worker; a regression test covers the previous mismatch.
+- Admin management for wallet payment methods, with manual review or provider-backed checkout creation.
+- Signed HMAC-SHA256 deposit webhook settlement with idempotent event handling and server-side balance/ledger posting.
+- Additive migration 016 and a SQL staging regression check.
+
+Checks completed in the local workspace: migration-package verifier, 14 Node tests, and worker syntax checks. The dependency installation still timed out; TypeScript, lint, Next.js build, SQL execution, live provider sandbox, webhook delivery, Supabase/RLS, and Railway deployment remain unverified and must be run in staging.

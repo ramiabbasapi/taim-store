@@ -36,8 +36,10 @@
 13. `supabase/012_storage_catalog_security.sql`
 14. `supabase/013_rbac_privilege_escalation_guard.sql`
 15. `supabase/014_merchant_api.sql`
+16. `supabase/015_financial_integrity_hardening.sql`
+17. `supabase/016_provider_payment_methods.sql`
 
-إذا كان `000_base_schema.sql` قد طُبّق سابقاً، لا تعِد تشغيله لأنه ملف تأسيسي وليس Migration قابلاً لإعادة التشغيل. طبّق فقط ملفات الترحيل التي لم تُطبّق بعد، مع نسخة احتياطية ومراجعة سجل migrations أولاً.
+إذا كان `000_base_schema.sql` قد طُبّق سابقاً، لا تعِد تشغيله لأنه ملف تأسيسي وليس Migration قابلاً لإعادة التشغيل. طبّق فقط ملفات الترحيل التي لم تُطبّق بعد، مع نسخة احتياطية ومراجعة سجل migrations أولاً. بعد تجهيز Auth وتأكيد البريد، اتبع `ADMIN_ACCOUNT_SETUP.md` لتفعيل أول مدير عبر SQL Editor؛ لا يوجد حساب أدمن افتراضي.
 
 ### تنبيه حول طابور المزودين
 
@@ -80,10 +82,11 @@ npm run worker
 - `providers.base_url`: عنوان HTTPS الأساسي للمزود.
 - `providers.auth_type`: `none` أو `bearer` أو `api_key_header` أو `basic`.
 - `providers.secret_ref`: اسم متغير البيئة الذي يحتوي السر، وليس قيمة السر. مثال `TAIM_PROVIDER_ACME_TOKEN`.
-- `providers.request_config`: كائن JSON يحتوي `order_endpoint` (مسار يبدأ بـ `/`)، و`method` (`POST` أو `PUT`)، و`timeout_ms`، و`field_map`، و`response_status_path`، و`success_values`، و`response_external_id_path`، ويمكنه احتواء `idempotency_header`.
-- `providers.headers_config`: ترويسات إضافية ثابتة غير سرية. لا تضع Authorization أو أسراراً هنا.
+- `providers.request_config`: كائن JSON يحتوي `order_endpoint` (مسار يبدأ بـ `/`)، و`method` (`POST` أو `PUT`)، و`timeout_ms`، و`field_map`، ويمكنه احتواء `idempotency_header`.
+- `providers.response_config`: كائن JSON منفصل يحتوي `status_path` و`external_id_path` و`success_values` و`require_success_status`؛ عامل التنفيذ يقرأ هذا الحقل مباشرة.
+- `providers.headers_config`: ترويسات إضافية ثابتة غير سرية. لا تضع Authorization أو أسراراً أو API Keys هنا؛ المصادقة تتم من متغيرات الخادم.
 - `products.provider_field_map`: يربط اسم الحقل الخارجي بمسار المصدر. `products.required_fields` و`products.optional_fields` يدعمان التحقق من الحقول والأنواع والأنماط والقيم الافتراضية. المسارات المتاحة: `order.id`, `order.order_no`, `order.target`, `order.qty`, `order.recipient.*`, `product.id`, `product.sku`, `product.name`, `provider_product.sku`, `provider_product.id`.
-- `products.provider_product_id`: ربط اختياري بسجل `provider_products` لاستعمال SKU الخارجي.
+- `products.provider_product_id`: ربط اختياري بسجل `provider_products` لاستعمال SKU الخارجي. صفحة `/admin/mapping` تتيح تعريف `required_fields` و`optional_fields` لكل منتج.
 
 مثال `request_config`:
 
@@ -93,16 +96,23 @@ npm run worker
   "method": "POST",
   "timeout_ms": 20000,
   "field_map": {"player_id": "order.target", "quantity": "order.qty", "service": "provider_product.sku"},
-  "response_status_path": "status",
-  "success_values": ["success", "completed"],
-  "response_external_id_path": "data.order_id",
   "idempotency_header": "Idempotency-Key"
+}
+```
+
+ومثال `response_config`:
+
+```json
+{
+  "status_path": "status",
+  "external_id_path": "data.order_id",
+  "success_values": ["success", "completed"]
 }
 ```
 
 لا يرسل العامل طلباً ثانياً احتياطياً عند timeout أو نتيجة غير مؤكدة؛ ينقل المهمة إلى `manual_review`. كما ينقل المهمة المنتهية بمهلة العامل إلى المراجعة اليدوية. إعادة إدراجها تتطلب تحققاً بشرياً من حالة الطلب لدى المزود وملاحظة إدارية عبر `admin_requeue_provider_job`.
 
-**القيود الحالية:** المحول العام لا يدعم OAuth2 أو HMAC أو Basic credentials منفصلة عن صيغة `username:password`، ولا يدعم مزوداً يتطلب بروتوكولاً خاصاً أو polling/webhooks. لا تضف مزوداً حقيقياً قبل مطابقة إعداداته مع وثائقه واختبارها في sandbox. هذه المرحلة لا تنشئ لوحة إدارة المزودين بعد.
+**القيود الحالية:** عامل تنفيذ الطلبات لا يدعم OAuth2 أو HMAC لطلبات الشراء ولا polling أو Webhooks خاصة بحالة طلب الخدمة. لا تضف مزوداً حقيقياً قبل مطابقة إعداداته مع وثائقه واختبارها في sandbox. لوحة إدارة المزودين وربط المنتجات متوفرة في المسارات الإدارية.
 
 اختبارات المحول المحلية:
 
@@ -114,10 +124,10 @@ npm run test:providers
 
 بعد تطبيق migrations بالترتيب حتى `005_provider_admin_logs.sql`، يستطيع المستخدم الذي يملك الصلاحية `providers.manage` فتح `/admin/providers` لإضافة المزودين وتعديل إعداداتهم وتفعيلهم أو تعطيلهم واختبار اتصالهم.
 
-- لا تُدخل API Key أو Token داخل حقول لوحة الإدارة. أدخل اسم متغير البيئة فقط، مثل `PROVIDER_X_API_KEY`، ثم أضف قيمته في Railway ضمن Variables لخدمة الويب والعامل كلٌ على حدة.
+- لا تُدخل API Key أو Token داخل حقول لوحة الإدارة. أدخل اسم متغير البيئة فقط، مثل `PROVIDER_X_API_KEY`، ثم أضف قيمته في Railway ضمن Variables لخدمة الويب والعامل كلٌ على حدة. لبوابات الدفع أضف أيضاً متغير Webhook secret في خدمة الويب.
 - `health_endpoint` يجب أن يكون مساراً نسبياً مثل `/health`. اختبار الاتصال يستخدم GET ولا يرسل طلب شراء.
 - `request_config.order_endpoint` مسار نسبي لطلب الشراء. `field_map` يربط أسماء حقول API بمسارات بيانات الطلب، مثال: `{ "user_id": "order.target", "quantity": "order.qty" }`.
-- `response_config` هو إعداد احتياطي توثيقي؛ محول التنفيذ الحالي يقرأ `response_status_path` و`response_external_id_path` من `request_config`، لذلك اضبطهما هناك حتى لا يكون هناك اختلاف بين الإعداد والنتيجة.
+- `response_config` هو إعداد مستقل فعّال؛ استخدم `status_path` و`external_id_path` و`success_values` كما هو موضح أعلاه.
 - أنواع المصادقة المنفذة في `generic_http`: `none`, `bearer`, `api_key_header`, `basic`. HMAC وOAuth2 غير منفذين في هذا المحول ولا ينبغي اختيارها لمزود إنتاجي.
 - الاختبار لا يثبت صحة دورة الشراء أو Mapping؛ يجب إجراء اختبار تكامل مضبوط في Sandbox لدى المزود قبل تفعيل منتجات Live.
 
@@ -174,9 +184,9 @@ Migration `supabase/008_wallet_deposits_ledger.sql` adds an auditable manual-dep
 
 - Customer deposits are submitted from `/account/wallet` with method, settlement currency, transaction reference, and private proof upload (JPG/PNG/WEBP/PDF, max 5 MB).
 - Proof files are stored in the private `deposit-proofs` bucket under the authenticated user's UUID folder.
-- Only methods configured as `manual` can use this flow. `automatic` methods are intentionally rejected until a real provider webhook/verification adapter is configured.
+- هذا القسم يوثق تدفق الإيداع اليدوي الأصلي. أضافت Migration 016 تدفق API منفصلاً لإنشاء رابط دفع وتسوية الإيداع فقط بعد Webhook HMAC-SHA256 صحيح؛ راجع `PROVIDER_INTEGRATION_GUIDE.md`.
 - SYP deposits are converted to USD using the latest exchange rate at submission; the rate and USD credit are snapshotted on the top-up record. USD deposits credit USD 1:1.
-- Admins with `payments.review` can review `/admin/deposits`. Approval locks the top-up and user wallet, updates balance, writes one immutable ledger entry with an idempotency key, and creates a notification in one database transaction. Repeated reviews are rejected.
+- Admins with `payments.review` can review `/admin/deposits`. Approval locks the top-up and user wallet, updates balance, writes one immutable ledger entry with an idempotency key, and creates a notification in one database transaction. Repeated reviews are rejected. The separate API deposit path uses `complete_automatic_topup` only through the service-role webhook route.
 - Admin navigation exposes the review page only to users with the database permission.
 
 Storage and RPC behavior requires applying the migration. No live Supabase project was connected or modified during development.
@@ -317,3 +327,18 @@ See `FINANCIAL_INTEGRITY_PHASE18.md` and `COMPLETION_STATUS_PHASE18.md`. Migrati
 - `/api/health/ready` performs a lightweight server-side Supabase query using the service role client and returns HTTP 503 when configuration/database access is unavailable. It never returns credentials or raw database errors.
 - Keep Railway's process health check on `/api/health` so a transient database outage does not cause a restart loop. Run `npm run smoke:production -- https://your-domain` after deployment; the smoke suite separately requires `/api/health/ready` to return 200.
 - A passing readiness probe confirms only that the configured Supabase endpoint and `settings` table are reachable. It does not certify migrations, RLS policies, payment flows, provider delivery, backups or financial reconciliation.
+
+
+## Initial administrator and provider integrations
+
+- Follow `ADMIN_ACCOUNT_SETUP.md` to promote the first confirmed account using the one-time SQL script `scripts/bootstrap-admin.sql`. Public registration always creates a regular customer.
+- Apply `supabase/016_provider_payment_methods.sql` after migrations 000–015. The migration is additive and preserves existing payment methods and top-up records.
+- In Admin → Providers, configure the provider base URL, server-side secret variable names, request mapping, response mapping, idempotency support and webhook secret reference.
+- For each API product, choose its provider, enter the supplier SKU (or linked provider product ID), and define its own `provider_field_map`. A product with manual fulfillment needs no provider.
+- In Admin → Wallet payment methods, choose manual or API. Manual methods continue to require proof and admin approval. API methods create a checkout link and are credited only after a valid HMAC-SHA256 webhook is received at `/api/webhooks/deposits/<provider-code>`. The provider's webhook payload paths and signature header are configured per payment method.
+- The generic connector supports HTTPS JSON POST/PUT with Bearer, API-Key header, or Basic authentication. It does not claim compatibility with arbitrary supplier APIs: each supplier's endpoint, field names, response paths, idempotency behavior, and webhook signature format must match the configured contract and be tested in sandbox.
+
+
+## Phase 19 — admin, storefront and provider-backed wallet methods
+
+راجع `COMPLETION_STATUS_PHASE19.md` و`PROVIDER_INTEGRATION_GUIDE.md`. لا يوجد حساب مدير افتراضي؛ أنشئ حساباً عادياً وأكّد البريد ثم نفّذ `scripts/bootstrap-admin.sql` وفق `ADMIN_ACCOUNT_SETUP.md`. أضيفت Migration 016 لربط طرق الإيداع بمزود API وتأكيدها عبر HMAC-SHA256 Webhook؛ لا تطبقها إلا بعد مقارنة سجل Supabase، وعلى Staging أولاً.
