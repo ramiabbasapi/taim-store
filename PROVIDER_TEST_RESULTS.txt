@@ -1,0 +1,62 @@
+
+> taim-store-next@0.2.0 test:providers
+> node --test workers/*.test.mjs
+
+TAP version 13
+# Subtest: refuses non-HTTPS provider URLs in production
+ok 1 - refuses non-HTTPS provider URLs in production
+  ---
+  duration_ms: 1.835241
+  type: 'test'
+  ...
+# Subtest: requires a relative provider endpoint
+ok 2 - requires a relative provider endpoint
+  ---
+  duration_ms: 0.376544
+  type: 'test'
+  ...
+# Subtest: does not silently support unimplemented auth modes
+ok 3 - does not silently support unimplemented auth modes
+  ---
+  duration_ms: 0.601596
+  type: 'test'
+  ...
+# Subtest: maps an order and accepts only an explicit success response
+ok 4 - maps an order and accepts only an explicit success response
+  ---
+  duration_ms: 28.876537
+  type: 'test'
+  ...
+# Subtest: classifies a network failure as ambiguous rather than retryable
+ok 5 - classifies a network failure as ambiguous rather than retryable
+  ---
+  duration_ms: 0.410264
+  type: 'test'
+  ...
+# Subtest: validates required product fields before making a provider request
+ok 6 - validates required product fields before making a provider request
+  ---
+  duration_ms: 0.347572
+  type: 'test'
+  ...
+# Subtest: requires a secret reference for authenticated providers
+ok 7 - requires a secret reference for authenticated providers
+  ---
+  duration_ms: 0.171082
+  type: 'test'
+  ...
+# Subtest: applies optional field defaults to the mapped request
+ok 8 - applies optional field defaults to the mapped request
+  ---
+  duration_ms: 0.452225
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 117.551893
