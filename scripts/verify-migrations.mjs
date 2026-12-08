@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const migrationDir = path.join(root, 'supabase');
-const expected = Array.from({ length: 16 }, (_, i) => String(i).padStart(3, '0'));
+const expected = Array.from({ length: 18 }, (_, i) => String(i).padStart(3, '0'));
 const entries = await readdir(migrationDir, { withFileTypes: true });
 const migrations = entries
   .filter(entry => entry.isFile() && /^\d{3}_.+\.sql$/.test(entry.name))
@@ -31,6 +31,7 @@ const requiredSqlTests = [
   'tests/013_rbac_privilege_escalation_guard.sql',
   'tests/014_merchant_api_quota.sql',
   'tests/015_financial_integrity.sql',
+  'tests/016_provider_payment_methods.sql',
 ];
 for (const relative of requiredSqlTests) {
   try {
@@ -47,5 +48,5 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log(`Migration package verification passed: ${migrations.length} ordered migration files (000–015) and ${requiredSqlTests.length} SQL regression test files found.`);
+console.log(`Migration package verification passed: ${migrations.length} ordered migration files (000–016) and ${requiredSqlTests.length} SQL regression test files found.`);
 console.log('This is a repository consistency check only; it does not inspect the live Supabase migration history or execute SQL.');
