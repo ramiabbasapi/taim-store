@@ -1,19 +1,44 @@
 import type { Metadata, Viewport } from "next";
-import { cookies } from "next/headers";
+import type { CSSProperties } from "react";
+import { cookies, headers } from "next/headers";
 import "./globals.css";
+import "./storefront.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { BottomNav } from "@/components/BottomNav";
+import { StorefrontSidebar } from "@/components/StorefrontSidebar";
+import { FloatingMenu } from "@/components/FloatingMenu";
+import { NoticeModal } from "@/components/NoticeModal";
+import { signInWithGoogle, signOut } from "@/app/(auth)/actions";
+import { contactLinks, getSettings, safeUrl } from "@/lib/settings";
+import { getSypRate } from "@/lib/shop";
 import { getViewer } from "@/lib/viewer";
 
-export const metadata: Metadata = { title: "TAIM STORE", description: "شحن الألعاب والتطبيقات والأرصدة والخدمات الرقمية" };
-export const viewport: Viewport = { themeColor: "#040a1f", width: "device-width", initialScale: 1 };
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSettings();
+  return {
+    title: settings.seo_title || settings.store_name || "TAIM STORE",
+    description: settings.seo_description || settings.store_description_ar || "شحن الألعاب والتطبيقات والأرصدة والخدمات الرقمية",
+  };
+}
+export const viewport: Viewport = { themeColor: "#06051a", width: "device-width", initialScale: 1 };
+
+function isAuthRoute(path: string) { return ["/login", "/register", "/forgot-password", "/reset-password"].some((p) => path === p || path.startsWith(p + "/")); }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const theme = (await cookies()).get("theme")?.value === "light" ? "light" : "dark";
-  const viewer = await getViewer();
+  const cookieStore = await cookies();
+  const settings = await getSettings();
+  const storedTheme = cookieStore.get("theme")?.value;
+  const theme = storedTheme === "light" || storedTheme === "dark" ? storedTheme : settings.default_theme === "light" ? "light" : "dark";
+  const color = (value: string | undefined, fallback: string) => value && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+  const themeVars = { "--acc": color(settings.primary_color, "#8b7cff"), "--acc2": color(settings.accent_color, "#5b4ce1") } as CSSProperties;
+  const pathname = (await headers()).get("x-pathname") || "/";
+  const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+  const bare = isAdminRoute || isAuthRoute(pathname);
+  const [viewer, rate] = bare ? [null, 0] : await Promise.all([getViewer(), getSypRate()]);
+  const { whatsapp, telegram } = contactLinks(settings);
   return (
-    <html lang="ar" dir="rtl" data-theme={theme}>
+    <html lang="ar" dir="rtl" data-theme={theme} style={themeVars}>
       <head>
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -21,10 +46,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" />
       </head>
       <body>
-        <Header theme={theme} />
-        <main className="mx-auto min-h-[60vh] max-w-6xl px-4 pt-5">{children}</main>
-        <Footer />
-        <BottomNav loggedIn={!!viewer} />
+        {bare ? children : <>
+          <div className="shell" dir="rtl">
+            <StorefrontSidebar
+              viewer={viewer ? { name: viewer.name, balance: viewer.balance, vip: viewer.vip } : null}
+              storeName={settings.store_name || "TAIM STORE"} logoUrl={safeUrl(settings.logo_url)} rate={rate} theme={theme}
+              whatsapp={whatsapp} telegram={telegram} googleAction={signInWithGoogle} signOutAction={signOut} />
+            <div className="shell-main">
+              <Header />
+              <main className="store-main">{children}<Footer /></main>
+            </div>
+          </div>
+          <FloatingMenu whatsapp={whatsapp} telegram={telegram} />
+          <BottomNav loggedIn={!!viewer} />
+          {settings.popup_notice?.trim() && <NoticeModal text={settings.popup_notice.trim()} />}
+        </>}
       </body>
     </html>
   );

@@ -145,3 +145,30 @@ html[data-theme="light"] .au-root{--warn:#8a5a00}
 @keyframes au-bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
 @keyframes au-burst{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1)}}
 @keyframes au-toast{0%,6%{opacity:0;transform:translateY(14px) scale(.95)}12%,68%{opacity:1;transform:none}76%,100%{opacity:0;transform:translateY(-8px)}}
+
+/* Updated TAIM auth presentation — clean split layout with premium violet identity */
+.au-root{background:radial-gradient(ellipse at 12% 8%,rgba(139,124,255,.16),transparent 36%),#090d1b}
+.au-side{background:#0d1325;padding:clamp(22px,5vw,64px) 24px}
+.au-box{max-width:460px;padding:clamp(20px,3vw,34px);border:1px solid #27324d;border-radius:26px;background:rgba(17,23,42,.86);box-shadow:0 28px 80px -45px rgba(0,0,0,.8)}
+.au-logo{color:#fff}.au-h{font-size:clamp(25px,3vw,32px);color:#f5f6ff}.au-p{color:#a3aec7}
+.au-fh{color:#dbe1f4}.au-fb input{background:#0b1224;border-color:#2b3653;color:#f5f6ff;border-radius:13px}
+.au-btn{background:linear-gradient(120deg,#9a8cff,#5d4bd7);box-shadow:0 14px 30px -14px rgba(139,124,255,.8);border-radius:13px}
+.au-btn2,.au-switch a{border-radius:12px}.au-switch{border-color:#303b59;color:#a3aec7}
+.sc{background:radial-gradient(circle at 20% 20%,rgba(139,124,255,.38),transparent 38%),linear-gradient(145deg,#171d3a,#25205a 58%,#4632a4)}
+.sc-wallet{background:linear-gradient(135deg,#8274ff,#4d3bc7 75%);box-shadow:0 34px 60px -24px rgba(117,98,255,.62),inset 0 1px 0 rgba(255,255,255,.4)}
+.sc-g1{background:#8b7cff}.sc-g2{background:#4b6bff}
+@media(max-width:959px){.au-side{min-height:100vh;align-items:flex-start;padding:28px 16px}.au-box{margin:auto 0}}
+
+/* Phase 20: authentication pages aligned with the navy/blue storefront identity */
+.au-root{background:radial-gradient(ellipse at 18% 8%,rgba(42,135,226,.2),transparent 38%),#071127}
+.au-side{background:linear-gradient(180deg,rgba(8,20,45,.96),rgba(7,15,34,.98));padding:clamp(22px,4vw,56px) 24px}
+.au-box{border:1px solid #29436d;background:rgba(13,28,58,.92);box-shadow:0 28px 80px -45px rgba(0,0,0,.85)}
+.au-logo{color:#f5f8ff}.au-h{color:#f5f8ff}.au-p{color:#a8bbdc}.au-fh{color:#dbe9ff}
+.au-fb input{background:#0b1b39;border-color:#2d4b7a;color:#f5f8ff}
+.au-btn{background:linear-gradient(120deg,#2c91ed,#2457c7);box-shadow:0 14px 30px -14px rgba(38,128,220,.72)}
+.au-btn2,.au-switch a{border-color:#2b4775}.au-switch{border-color:#2b4775;color:#a8bbdc}
+.au-switch a{color:#76c2ff}.au-switch a:hover{background:#11284e}
+.sc{background:radial-gradient(circle at 20% 20%,rgba(34,139,226,.35),transparent 38%),linear-gradient(145deg,#071a3a,#10366f 58%,#153d83)}
+.sc-wallet{background:linear-gradient(135deg,#218de4,#244fc0 75%);box-shadow:0 34px 60px -24px rgba(27,128,220,.62),inset 0 1px 0 rgba(255,255,255,.4)}
+.sc-g1{background:#239ce9}.sc-g2{background:#315dd2}
+@media(max-width:959px){.au-side{background:radial-gradient(ellipse at 50% 0%,rgba(42,135,226,.2),transparent 42%),#071127}}

@@ -15,6 +15,8 @@ const schema = z.object({
   service_type: z.enum(["game_topup", "app_subscription", "bill_payment", "gift_card", "other"]),
   auth_type: z.enum(["none", "bearer", "api_key_header", "basic", "hmac"]),
   secret_ref: z.string().trim().regex(/^$|^[A-Z][A-Z0-9_]{2,100}$/).optional().default(""),
+  webhook_secret_ref: z.string().trim().regex(/^$|^[A-Z][A-Z0-9_]{2,100}$/).optional().default(""),
+  supports_idempotency: z.enum(["on", "off"]).default("off"),
   mode: z.enum(["sandbox", "live"]),
   request_config: z.string().max(12000).default("{}"),
   response_config: z.string().max(12000).default("{}"),
@@ -38,6 +40,14 @@ function parseObject(value: string, label: string) {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error(`${label}: يجب إدخال كائن JSON`);
   return parsed as Record<string, unknown>;
 }
+function rejectSecretFields(value: unknown, label: string, depth = 0): void {
+  if (depth > 8) throw new Error(`${label}: JSON متداخل أكثر من اللازم`);
+  if (!value || typeof value !== "object") return;
+  for (const [key, child] of Object.entries(value)) {
+    if (/(?:secret|token|password|authorization|(?:^|[_-])api[-_]?key(?:$|[_-](?:value|secret|token)))/i.test(key)) throw new Error(`${label}: لا تحفظ الأسرار داخل JSON؛ استخدم متغير بيئة server-side`);
+    rejectSecretFields(child, label, depth + 1);
+  }
+}
 
 export async function saveProvider(formData: FormData) {
   const { sb, user } = await requirePermission("providers.manage");
@@ -48,8 +58,9 @@ export async function saveProvider(formData: FormData) {
   const requestConfig = parseObject(v.request_config, "إعدادات الطلب");
   const responseConfig = parseObject(v.response_config, "إعدادات الاستجابة");
   const headersConfig = parseObject(v.headers_config, "الترويسات");
+  rejectSecretFields(requestConfig, "إعدادات الطلب"); rejectSecretFields(responseConfig, "إعدادات الاستجابة");
   for (const [key, value] of Object.entries(headersConfig)) {
-    if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,100}$/.test(key) || /^(authorization|host|content-length|cookie)$/i.test(key) || typeof value !== "string" || value.length > 1000 || /[\r\n]/.test(value)) {
+    if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,100}$/.test(key) || /(?:authorization|host|content-length|cookie|api[-_]?key|token|secret|password)/i.test(key) || typeof value !== "string" || value.length > 1000 || /[\r\n]/.test(value)) {
       throw new Error("ترويسات المزود غير صالحة");
     }
   }
@@ -57,7 +68,7 @@ export async function saveProvider(formData: FormData) {
   const payload = {
     name: v.name, code: v.code, base_url: v.base_url, notes: v.notes,
     active: v.active === "on", service_type: v.service_type, auth_type: v.auth_type,
-    secret_ref: v.secret_ref || null, mode: v.mode,
+    secret_ref: v.secret_ref || null, webhook_secret_ref: v.webhook_secret_ref || null, supports_idempotency: v.supports_idempotency === "on", mode: v.mode,
     request_config: requestConfig, response_config: responseConfig, headers_config: headersConfig,
     connection_status: "untested", last_error: null, updated_at: new Date().toISOString(),
   };
@@ -97,7 +108,7 @@ export async function testProvider(formData: FormData) {
   if (url.origin !== base.origin) throw new Error("مسار الاختبار يجب أن يبقى ضمن نطاق المزود");
   const headers: Record<string, string> = { accept: "application/json" };
   const custom = provider.headers_config as Record<string, unknown> | null;
-  for (const [key, value] of Object.entries(custom || {})) if (/^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,100}$/.test(key) && !/^(authorization|host|content-length|cookie)$/i.test(key) && typeof value === "string" && !/[\r\n]/.test(value)) headers[key] = value;
+  for (const [key, value] of Object.entries(custom || {})) if (/^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,100}$/.test(key) && !/(?:authorization|host|content-length|cookie|api[-_]?key|token|secret|password)/i.test(key) && typeof value === "string" && !/[\r\n]/.test(value)) headers[key] = value;
   const secretName = provider.secret_ref;
   const secret = secretName ? process.env[secretName] : undefined;
   if (provider.auth_type === "hmac") throw new Error("HMAC يحتاج Adapter مخصصاً ولم يتم تفعيله في هذا الإصدار");

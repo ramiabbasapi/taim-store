@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -11,7 +12,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const id = z.coerce.number().int().positive().safeParse((await params).id);
   if (!id.success) notFound();
   const sb = await supabaseServer();
-  const { data: p } = await sb.from("products").select("id,name,description_ar,unit,unit_price,min_qty,max_qty,target_label,requirements_ar").eq("id", id.data).eq("active", true).eq("is_archived", false).maybeSingle();
+  const { data: p } = await sb.from("products").select("id,name,image_url,description_ar,unit,unit_price,min_qty,max_qty,target_label,requirements_ar").eq("id", id.data).eq("active", true).eq("is_archived", false).maybeSingle();
   if (!p) notFound();
   const [{ data: vs }, { data: currencies }, { data: rates }] = await Promise.all([
     sb.from("product_variants").select("id,name_ar,price").eq("product_id", p.id).eq("active", true).order("sort"),
@@ -21,6 +22,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <h1 className="text-2xl font-bold">{p.name}</h1>
+      {p.image_url && <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-line"><Image src={p.image_url} alt={p.name} fill unoptimized sizes="(max-width: 640px) 100vw, 600px" className="object-cover"/></div>}
       {p.description_ar && <p className="text-muted">{p.description_ar}</p>}
       <Card>
         <OrderForm

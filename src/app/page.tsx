@@ -2,30 +2,30 @@ import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getSettings, safeUrl } from "@/lib/settings";
 import { getViewer } from "@/lib/viewer";
+import { getCurrencies, getSypRate, selectTolerant, toShopProducts } from "@/lib/shop";
 import { Empty } from "@/components/ui";
 import { BannerSlider, type Slide } from "@/components/home/BannerSlider";
-import { ProductCard, type CardProduct } from "@/components/ProductCard";
+import { ProductShelf } from "@/components/shop/ProductShelf";
+import { CategoryCard, type CatCard } from "@/components/shop/CategoryCard";
 
 export const dynamic = "force-dynamic";
 
-const PCOLS = "id,name,description_ar,unit,unit_price,color,is_featured,delivery_type,delivery_days,min_qty,categories(title,emoji,c1,c2)";
-
-const FEATURES = [
-  ["👛", "محفظة واحدة", "اشحن رصيدك مرة واحدة واشترِ كل ما تريد منها."],
-  ["📦", "تتبّع طلباتك", "تابع حالة كل طلب من صفحة طلباتي لحظة بلحظة."],
-  ["💳", "وسائل شحن متعددة", "اختر طريقة الإيداع الأنسب لك من الوسائل المتاحة."],
-] as const;
+const PCOLS = "id,name,image_url,unit,unit_price,min_qty,max_qty,target_label,categories(title,emoji,c1,c2)";
 
 export default async function Home() {
   const sb = await supabaseServer();
-  const [s, viewer, catsR, bannersR, featR, newR] = await Promise.all([
+  const [s, viewer, cats, bannersR, featR, newR, currencies, rate] = await Promise.all([
     getSettings(),
     getViewer(),
-    sb.from("categories").select("id,title,emoji,c1,c2").eq("active", true).is("parent_id", null).order("sort"),
+    selectTolerant<CatCard>((cols) => sb.from("categories").select(cols).eq("active", true).is("parent_id", null).order("sort"), "id,title,emoji,c1,c2", "image_url"),
     sb.from("banners").select("id,title_ar,subtitle_ar,image_url,link,starts_at,ends_at").eq("active", true).order("sort").limit(12),
-    sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).eq("is_featured", true).order("sort").limit(8),
-    sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).order("id", { ascending: false }).limit(8),
+    sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).eq("is_featured", true).order("sort").limit(16),
+    sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).order("id", { ascending: false }).limit(12),
+    getCurrencies(),
+    getSypRate(),
   ]);
+  const featured = await toShopProducts((featR.data ?? []) as never[]);
+  const latest = await toShopProducts((newR.data ?? []) as never[]);
 
   const now = Date.now();
   const slides: Slide[] = (bannersR.data ?? [])
@@ -36,59 +36,47 @@ export default async function Home() {
     }))
     .filter((b) => b.image);
 
-  const cats = catsR.data ?? [];
-  const featured = (featR.data ?? []) as unknown as CardProduct[];
-  const latest = (newR.data ?? []) as unknown as CardProduct[];
-  const ann = s.announcement?.trim();
+  const ann = s.announcement_active === "0" ? "" : s.announcement?.trim();
+  const features = [
+    [s.feature_wallet_icon || "👛", s.feature_wallet_title || "محفظة واحدة", s.feature_wallet_text || "اشحن رصيدك مرة واحدة واشترِ كل ما تريد منها."],
+    [s.feature_orders_icon || "📦", s.feature_orders_title || "تتبّع طلباتك", s.feature_orders_text || "تابع حالة كل طلب من صفحة طلباتي لحظة بلحظة."],
+    [s.feature_payment_icon || "💳", s.feature_payment_title || "وسائل شحن متعددة", s.feature_payment_text || "اختر طريقة الإيداع الأنسب لك من الوسائل المتاحة."],
+  ] as const;
 
   return (
     <div>
-      {ann && (
-        <div className="mb-4 flex items-center gap-3 rounded-2xl border-[1.5px] border-line bg-panel px-4 py-2.5 text-sm">
-          <span aria-hidden="true">📢</span><p className="m-0">{ann}</p>
-        </div>
-      )}
+      {s.maintenance === "1" && <div role="status" className="mb-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200"><b>المتجر في وضع الصيانة</b><p className="mt-1">{s.maintenance_message_ar || "نعمل على تحسين خدماتنا، سنعود إليكم قريباً."}</p></div>}
 
       {slides.length ? <BannerSlider slides={slides} /> : (
         <section className="hero">
-          <h1 className="m-0 max-w-xl text-3xl font-bold leading-snug md:text-4xl">اشحن ألعابك وتطبيقاتك من محفظة واحدة</h1>
-          <p className="mt-3 max-w-lg text-[#cfe0ff]">اختر المنتج، أدخل بياناتك، وتابع طلبك من حسابك.</p>
+          <h1 className="m-0 max-w-xl text-3xl font-bold leading-snug md:text-4xl">{s.hero_title_ar || "اشحن ألعابك وتطبيقاتك من محفظة واحدة"}</h1>
+          <p className="mt-3 max-w-lg text-[#d9e4ff]">{s.hero_subtitle_ar || "اختر المنتج، أدخل بياناتك، وتابع طلبك من حسابك."}</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/products" className="rounded-2xl bg-white px-6 py-3 font-bold text-[#0b1740]">تصفّح المنتجات</Link>
+            <Link href="/products" className="rounded-2xl bg-white px-6 py-3 font-bold text-[#1b1650]">تصفّح الخدمات</Link>
             {!viewer && <Link href="/register" className="rounded-2xl border-[1.5px] border-white/40 px-6 py-3 font-bold">أنشئ حساباً</Link>}
           </div>
         </section>
       )}
 
-      <div className="sec-h"><h2>الأقسام</h2><Link href="/products">عرض الكل</Link></div>
-      {catsR.error ? <Empty emoji="⚠️" title="تعذّر تحميل الأقسام" hint="حاول مجدداً بعد قليل" /> :
-        !cats.length ? <Empty emoji="🗂️" title="لا توجد أقسام بعد" hint="تُضاف الأقسام من لوحة الإدارة" /> :
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-          {cats.map((c) => (
-            <Link key={c.id} href={`/products?cat=${c.id}`} className="tile" style={{ background: `linear-gradient(135deg, ${c.c1 ?? "#1d4ed8"}, ${c.c2 ?? "#0ea5ff"})` }}>
-              <span className="tile-emoji" aria-hidden="true">{c.emoji}</span>
-              <span className="relative text-[17px]">{c.title}</span>
-            </Link>
-          ))}
-        </div>}
+      <div className="ticker" aria-label="إعلان المتجر"><b>📢</b><span className="ticker-run">{ann || "أهلاً بكم في TAIM STORE — خدمات رقمية وشحن سريع وآمن — تابع طلباتك وإيداعاتك من حسابك — الدعم الفني جاهز لمساعدتك"}</span></div>
 
-      {featured.length > 0 && (
-        <>
-          <div className="sec-h"><h2>⭐ المنتجات المميزة</h2><Link href="/products">المزيد</Link></div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{featured.map((p) => <ProductCard key={p.id} p={p} />)}</div>
-        </>
-      )}
+      {featured.length > 0 && <>
+        <div className="section-head"><h2>{s.home_featured_title || "الأكثر طلباً"}</h2></div>
+        <ProductShelf products={featured} currencies={currencies} rate={rate} loggedIn={!!viewer} layout="rail" />
+      </>}
 
-      {latest.length > 0 && (
-        <>
-          <div className="sec-h"><h2>🆕 أحدث المنتجات</h2><Link href="/products">المزيد</Link></div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{latest.map((p) => <ProductCard key={p.id} p={p} />)}</div>
-        </>
-      )}
+      <div className="section-head"><h2>{s.home_categories_title || "الأقسام"}</h2><Link href="/products">عرض الكل</Link></div>
+      {!cats.length ? <Empty emoji="🗂️" title="لا توجد أقسام بعد" hint="تُضاف الأقسام من لوحة الإدارة" /> :
+        <div className="cat-grid">{cats.map((c) => <CategoryCard key={c.id} c={c} />)}</div>}
 
-      <div className="sec-h"><h2>لماذا TAIM STORE؟</h2></div>
+      {latest.length > 0 && <>
+        <div className="section-head"><h2>{s.home_latest_title || "أحدث المنتجات"}</h2><Link href="/products">المزيد</Link></div>
+        <ProductShelf products={latest} currencies={currencies} rate={rate} loggedIn={!!viewer} />
+      </>}
+
+      <div className="section-head"><h2>{s.home_features_title || "لماذا TAIM STORE؟"}</h2></div>
       <div className="grid gap-3 md:grid-cols-3">
-        {FEATURES.map(([icon, t, d]) => (
+        {features.map(([icon, t, d]) => (
           <div key={t} className="rounded-3xl border-[1.5px] border-line bg-panel p-5 transition hover:border-acc">
             <div className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-panel2 text-2xl" aria-hidden="true">{icon}</div>
             <p className="m-0 font-bold">{t}</p><p className="mt-1 text-sm text-muted">{d}</p>

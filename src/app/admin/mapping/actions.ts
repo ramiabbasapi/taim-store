@@ -28,7 +28,7 @@ export async function saveProductMapping(fd: FormData) {
   const fieldMap = jsonValue<Record<string, string>>(v.provider_field_map, "Field Mapping", {});
   const required = jsonValue<Array<Record<string, unknown>>>(v.required_fields, "Required Fields", []);
   const optional = jsonValue<Array<Record<string, unknown>>>(v.optional_fields, "Optional Fields", []);
-  if (!fieldMap || typeof fieldMap !== "object" || Array.isArray(fieldMap) || Object.entries(fieldMap).some(([k, val]) => !/^[a-zA-Z0-9_.-]{1,80}$/.test(k) || typeof val !== "string" || val.length > 160)) throw new Error("Field Mapping يجب أن يكون كائن JSON من أسماء حقول إلى مسارات مصدر صالحة");
+  if (!fieldMap || typeof fieldMap !== "object" || Array.isArray(fieldMap) || Object.entries(fieldMap).some(([k, val]) => !/^[a-zA-Z0-9_.-]{1,80}$/.test(k) || typeof val !== "string" || !/^[a-zA-Z0-9_.-]{1,160}$/.test(val) || /(^|\.)(?:__proto__|constructor|prototype)(\.|$)/.test(val))) throw new Error("Field Mapping يجب أن يكون كائن JSON من أسماء حقول إلى مسارات مصدر صالحة");
   for (const [label, fields] of [["Required Fields", required], ["Optional Fields", optional]] as const) {
     if (!Array.isArray(fields) || fields.length > 50 || fields.some(f => !f || typeof f.key !== "string" || !/^[a-zA-Z0-9_.-]{1,80}$/.test(f.key) || !["string", "number", "integer", "boolean"].includes(String(f.type || "string")))) throw new Error(`${label}: تعريفات الحقول غير صالحة`);
   }

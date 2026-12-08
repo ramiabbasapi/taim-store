@@ -57,6 +57,8 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
   const r = z.object({ name: z.string().trim().min(2, "الاسم قصير").max(60), email, password }).safeParse(Object.fromEntries(fd));
   if (!r.success) return { error: first(r.error) };
   const sb = await supabaseServer();
+  const { data: registrationSetting } = await sb.from("settings").select("value").eq("key", "registration_open").maybeSingle();
+  if (registrationSetting?.value === "0") return { error: "التسجيل مغلق مؤقتاً. يرجى المحاولة لاحقاً أو التواصل مع الدعم." };
   const site = await getSiteUrl();
   const { data, error } = await sb.auth.signUp({
     email: r.data.email,
