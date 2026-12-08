@@ -2,16 +2,16 @@
 
 /* ===== Design tokens: داكن افتراضياً، وفاتح عند data-theme="light" ===== */
 :root{
-  --bg:#040a1f;--panel:#09143a;--panel2:#0e1c4a;--line:#1a2b63;--ink:#eaf2ff;--muted:#93a6d8;
-  --acc:#2fb4ff;--acc2:#2563eb;--ok:#2dd4bf;--err:#ff8da1;--gold:#f5c451;--on:#fff;
-  --glass:rgba(4,10,31,.78);--shadow:0 18px 40px -22px rgba(0,0,0,.8);
-  --glow:rgba(47,180,255,.28);
+  --bg:#080B16;--panel:#11182B;--panel2:#0D1222;--line:#222D46;--ink:#FFFFFF;--muted:#A8B1C5;
+  --acc:#7C3AED;--acc2:#2563EB;--ok:#9333EA;--err:#9333EA;--gold:#9333EA;--on:#fff;
+  --glass:rgba(8,11,22,.90);--shadow:0 18px 40px -22px rgba(0,0,0,.82);
+  --glow:rgba(124,58,237,.30);
 }
 html[data-theme="light"]{
-  --bg:#eef3ff;--panel:#ffffff;--panel2:#e8efff;--line:#cfdbf7;--ink:#0b1740;--muted:#51618f;
-  --acc:#0b6fd6;--acc2:#1d4ed8;--ok:#0b7f72;--err:#b3243a;--gold:#9a6a00;
-  --glass:rgba(238,243,255,.82);--shadow:0 18px 40px -26px rgba(11,23,64,.35);
-  --glow:rgba(11,111,214,.2);
+  --bg:#080B16;--panel:#11182B;--panel2:#0D1222;--line:#222D46;--ink:#FFFFFF;--muted:#A8B1C5;
+  --acc:#9333EA;--acc2:#2563EB;--ok:#9333EA;--err:#9333EA;--gold:#9333EA;
+  --glass:rgba(8,11,22,.90);--shadow:0 18px 40px -22px rgba(0,0,0,.82);
+  --glow:rgba(124,58,237,.30);
 }
 html{color-scheme:dark}
 html[data-theme="light"]{color-scheme:light}

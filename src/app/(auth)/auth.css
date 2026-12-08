@@ -285,3 +285,50 @@ html[data-theme="light"] .au-root{--warn:#8a5a00}
   .au-logo img,.au-logo [class*="Brand"]{width:58px!important;height:58px!important}
   .au-fb input{height:54px}
 }
+
+/* Mandatory TAIM palette and reference-centered auth layout */
+.au-root{
+  --bg:#080B16;
+  --panel:#11182B;
+  --panel2:#0D1222;
+  --line:#222D46;
+  --ink:#FFFFFF;
+  --muted:#A8B1C5;
+  --acc:#9333EA;
+  --acc2:#2563EB;
+  background:#080B16;
+  color:#FFFFFF;
+}
+.au-side{
+  background:
+    radial-gradient(circle at 50% 12%,rgba(124,58,237,.16),transparent 30%),
+    #080B16;
+}
+.au-box{
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  color:#FFFFFF;
+}
+.au-fb input{
+  background:#0D1222;
+  border-color:#222D46;
+  color:#FFFFFF;
+}
+.au-fb input:focus{
+  border-color:#9333EA;
+  box-shadow:0 0 0 4px rgba(147,51,234,.12);
+}
+.au-btn{
+  background:linear-gradient(120deg,#7C3AED,#2563EB);
+  color:#FFFFFF;
+}
+.au-btn2,.au-switch a{
+  background:#11182B;
+  border-color:#222D46;
+  color:#FFFFFF;
+}
+.au-switch a{
+  background:linear-gradient(120deg,#7C3AED,#2563EB);
+  border:0;
+}

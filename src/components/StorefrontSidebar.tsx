@@ -13,7 +13,8 @@ type Item = { href: string; icon: IconName; color: string; label: string; badge?
 
 const memberItems: Item[] = [
   { href: "/", icon: "home", color: "#34d399", label: "الرئيسية" },
-  { href: "/products", icon: "grid", color: "#60a5fa", label: "كل الخدمات" },
+  { href: "/products", icon: "grid", color: "#60a5fa", label: "التصنيفات" },
+  { href: "/products?all=1", icon: "grid", color: "#9333EA", label: "جميع المنتجات" },
   { href: "/account/favorites", icon: "heart", color: "#f87171", label: "المفضلة" },
   { href: "/account/wallet/deposit", icon: "addcard", color: "#38bdf8", label: "شحن المحفظة", badge: "جديد" },
   { href: "/account/payments", icon: "card", color: "#22d3ee", label: "دفعاتي" },
@@ -26,7 +27,8 @@ const memberItems: Item[] = [
 ];
 const guestItems: Item[] = [
   { href: "/", icon: "home", color: "#34d399", label: "الرئيسية" },
-  { href: "/products", icon: "grid", color: "#60a5fa", label: "كل الخدمات" },
+  { href: "/products", icon: "grid", color: "#60a5fa", label: "التصنيفات" },
+  { href: "/products?all=1", icon: "grid", color: "#9333EA", label: "جميع المنتجات" },
 ];
 const infoItems: Item[] = [
   { href: "/about", icon: "info", color: "#38bdf8", label: "من نحن" },

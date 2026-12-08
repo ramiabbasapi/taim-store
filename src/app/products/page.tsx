@@ -18,10 +18,11 @@ type Cat = CatCard & { parent_id: number | null; title_en?: string | null };
  * صفحة الأقسام: بدون cat → بطاقات الأقسام الرئيسية. قسم له أقسام فرعية → بطاقاتها (+ منتجاته المباشرة).
  * قسم نهائي أو بحث → أيقونات المنتجات، والضغط عليها يفتح نافذة الشراء.
  */
-export default async function Products({ searchParams }: { searchParams: Promise<{ cat?: string; q?: string }> }) {
+export default async function Products({ searchParams }: { searchParams: Promise<{ cat?: string; q?: string; all?: string }> }) {
   const sp = await searchParams;
   const cat = z.coerce.number().int().positive().safeParse(sp.cat);
   const catId = cat.success ? cat.data : null;
+  const showAll = sp.all === "1";
   const q = (sp.q ?? "").trim().slice(0, 40).replace(/[%,()]/g, "");
   const sb = await supabaseServer();
 
@@ -34,8 +35,8 @@ export default async function Products({ searchParams }: { searchParams: Promise
   const children = catId ? allCats.filter((c) => c.parent_id === catId) : allCats.filter((c) => c.parent_id === null);
 
   // قسم رئيسي بلا بحث: نعرض فروعه كبطاقات، ومنتجاته المباشرة تحتها إن وُجدت
-  const showCards = !q && children.length > 0;
-  const showProducts = !!q || !!catId;
+  const showCards = !q && !showAll && children.length > 0;
+  const showProducts = !!q || !!catId || showAll;
 
   let list = [] as Awaited<ReturnType<typeof toShopProducts>>;
   let failed = false;
@@ -48,7 +49,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
     list = await toShopProducts((data ?? []) as never[], lang);
   }
 
-  const title = q ? `${t("نتائج")} «${q}»` : current?.title ?? t("كل الخدمات");
+  const title = q ? `${t("نتائج")} «${q}»` : showAll ? t("جميع المنتجات") : current?.title ?? t("كل الخدمات");
   const back = current?.parent_id ? `/products?cat=${current.parent_id}` : catId ? "/products" : "/";
 
   return (
