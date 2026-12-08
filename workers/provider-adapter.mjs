@@ -3,8 +3,8 @@ import { assertSafeProviderBaseUrl } from './provider-url.mjs';
 const SAFE_HEADER = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 
 function getPath(source, path) {
-  if (!path) return undefined;
-  return String(path).split('.').reduce((value, key) => value == null ? undefined : value[key], source);
+  if (typeof path !== 'string' || !/^[a-zA-Z0-9_.-]{1,180}$/.test(path) || /(^|\.)(?:__proto__|constructor|prototype)(\.|$)/.test(path)) return undefined;
+  return path.split('.').reduce((value, key) => value == null ? undefined : value[key], source);
 }
 
 function resolveSecret(provider) {
@@ -29,7 +29,7 @@ function buildAuth(provider, secret) {
     throw new Error(`Auth type ${provider.auth_type} is not implemented by generic_http adapter`);
   }
   for (const [name, value] of Object.entries(provider.headers_config || {})) {
-    if (!SAFE_HEADER.test(name) || /^(authorization|host|content-length|cookie)$/i.test(name)) continue;
+    if (!SAFE_HEADER.test(name) || /(?:authorization|host|content-length|cookie|api[-_]?key|token|secret|password)/i.test(name)) continue;
     if (typeof value === 'string' && !value.includes('${')) headers[name] = value;
   }
   return headers;
@@ -112,11 +112,14 @@ export async function executeProviderOrder({ provider, order, product, providerP
   const text = await response.text();
   let data;
   try { data = text ? JSON.parse(text) : {}; } catch { data = { raw_response: text.slice(0, 1000) }; }
-  const statusPath = config.response_status_path || 'status';
-  const successValues = config.success_values || ['success', 'completed', 'ok', 'done'];
+  // Response mapping belongs to providers.response_config (the separate admin form), not request_config.
+  const responseConfig = provider.response_config || {};
+  const statusPath = responseConfig.status_path || config.response_status_path || 'status';
+  const successValues = responseConfig.success_values || config.success_values || ['success', 'completed', 'ok', 'done'];
   const providerStatus = getPath(data, statusPath);
-  const success = response.ok && (config.require_success_status === false || successValues.includes(String(providerStatus).toLowerCase()));
-  const externalId = getPath(data, config.response_external_id_path || 'id');
+  const requireSuccessStatus = responseConfig.require_success_status ?? config.require_success_status;
+  const success = response.ok && (requireSuccessStatus === false || successValues.map(value => String(value).toLowerCase()).includes(String(providerStatus).toLowerCase()));
+  const externalId = getPath(data, responseConfig.external_id_path || config.response_external_id_path || 'id');
   const safeSummary = { status: response.status, provider_status: providerStatus ?? null, response_keys: data && typeof data === 'object' ? Object.keys(data).slice(0, 30) : [] };
   if (success) return { outcome: 'completed', externalRef: externalId == null ? null : String(externalId).slice(0, 200), durationMs: Date.now() - started, requestSummary: { endpoint, method: config.method === 'PUT' ? 'PUT' : 'POST', payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
 

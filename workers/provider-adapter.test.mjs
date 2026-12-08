@@ -107,3 +107,20 @@ test('applies optional field defaults to the mapped request', async () => {
     assert.deepEqual(body, { server: 'global' });
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test('uses the dedicated response_config saved by the provider admin form', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ result: { state: 'done', reference: 'R-900' } }), { status: 200 });
+  try {
+    const result = await executeProviderOrder({
+      provider: { adapter_code: 'generic_http', base_url: 'https://provider.example', auth_type: 'none',
+        request_config: { order_endpoint: '/orders' },
+        response_config: { status_path: 'result.state', external_id_path: 'result.reference', success_values: ['done'] } },
+      order: { id: 90, target: '123456', qty: 1 },
+      product: { provider_field_map: { player: 'order.target' } }, providerProduct: null,
+    });
+    assert.equal(result.outcome, 'completed');
+    assert.equal(result.externalRef, 'R-900');
+  } finally { globalThis.fetch = originalFetch; }
+});

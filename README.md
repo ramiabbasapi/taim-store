@@ -38,6 +38,7 @@
 15. `supabase/014_merchant_api.sql`
 16. `supabase/015_financial_integrity_hardening.sql`
 17. `supabase/016_provider_payment_methods.sql`
+18. `supabase/017_store_images.sql` (اختياري: صور الأقسام ووسائل الإيداع للواجهة الجديدة)
 
 إذا كان `000_base_schema.sql` قد طُبّق سابقاً، لا تعِد تشغيله لأنه ملف تأسيسي وليس Migration قابلاً لإعادة التشغيل. طبّق فقط ملفات الترحيل التي لم تُطبّق بعد، مع نسخة احتياطية ومراجعة سجل migrations أولاً. بعد تجهيز Auth وتأكيد البريد، اتبع `ADMIN_ACCOUNT_SETUP.md` لتفعيل أول مدير عبر SQL Editor؛ لا يوجد حساب أدمن افتراضي.
 
