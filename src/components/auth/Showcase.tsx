@@ -1,10 +1,11 @@
+import Image from "next/image";
 import { BrandMark } from "./BrandMark";
 import { CountUp } from "./CountUp";
 
 const PAYS = ["شام كاش", "سيرياتيل كاش", "USDT", "Binance"];
 
 /** اللوحة الجانبية (تظهر على الشاشات الكبيرة فقط). زخرفية: الأرقام والبطاقات للعرض فقط. */
-export function Showcase() {
+export function Showcase({ logoUrl, storeName = "TAIM STORE" }: { logoUrl?: string | null; storeName?: string }) {
   return (
     <aside className="sc">
       <div className="sc-glow sc-g1" aria-hidden="true" />
@@ -13,8 +14,8 @@ export function Showcase() {
 
       <div className="sc-in">
         <div className="sc-brand">
-          <BrandMark size={44} />
-          <span dir="ltr">TAIM STORE</span>
+          {logoUrl ? <Image src={logoUrl} alt={storeName} width={44} height={44} unoptimized className="h-11 w-11 rounded-xl object-contain"/> : <BrandMark size={44} />}
+          <span dir="ltr">{storeName}</span>
         </div>
 
         <div className="sc-stage" aria-hidden="true">

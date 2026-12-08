@@ -1,7 +1,8 @@
 import Link from "next/link";
+import Image from "next/image";
 
 export type CardProduct = {
-  id: number; name: string; description_ar: string | null; short_description_ar?: string | null; unit: string; unit_price: number | string;
+  id: number; name: string; image_url?: string | null; description_ar: string | null; short_description_ar?: string | null; unit: string; unit_price: number | string;
   color: string | null; is_featured: boolean | null; delivery_type: string | null; delivery_days: number | null; min_qty: number | null;
   categories?: { title: string; emoji: string | null; c1: string | null; c2: string | null } | null;
 };
@@ -16,7 +17,7 @@ export function ProductCard({ p }: { p: CardProduct }) {
   return (
     <Link href={`/products/${p.id}`} className="pcard">
       <div className="pcard-cover" style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}>
-        <span className="pcard-emoji" aria-hidden="true">{c?.emoji ?? "🎮"}</span>
+        {p.image_url ? <Image src={p.image_url} alt={p.name} fill unoptimized sizes="(max-width: 640px) 100vw, 25vw" className="object-cover"/> : <span className="pcard-emoji" aria-hidden="true">{c?.emoji ?? "🎮"}</span>}
         {p.is_featured && <span className="pbadge" style={{ insetInlineEnd: 10 }}>⭐ مميز</span>}
         <span className="pbadge" style={{ insetInlineStart: 10 }}>{auto ? "⚡ تنفيذ آلي" : "🕐 تنفيذ يدوي"}</span>
       </div>

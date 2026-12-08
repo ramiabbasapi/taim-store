@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-/** تبديل داكن/فاتح. نحفظ الاختيار في كوكي كي يقرأه الخادم ولا يحدث وميض عند التحميل. */
+/** مفتاح الوضع الداكن في أسفل القائمة. نحفظ الاختيار في كوكي كي يقرأه الخادم ولا يحدث وميض عند التحميل. */
 export function ThemeToggle({ initial }: { initial: "dark" | "light" }) {
   const [t, setT] = useState(initial);
   const toggle = () => {
@@ -11,9 +11,9 @@ export function ThemeToggle({ initial }: { initial: "dark" | "light" }) {
     document.cookie = `theme=${n};path=/;max-age=31536000;samesite=lax`;
   };
   return (
-    <button type="button" className="icon-btn" onClick={toggle}
-      aria-label={t === "dark" ? "التبديل إلى الوضع الفاتح" : "التبديل إلى الوضع الداكن"}>
-      <span aria-hidden="true">{t === "dark" ? "☀️" : "🌙"}</span>
-    </button>
+    <div className="side-switch">
+      <span>الوضع الداكن</span>
+      <button type="button" role="switch" aria-checked={t === "dark"} aria-label="الوضع الداكن" className="switch" onClick={toggle} />
+    </div>
   );
 }

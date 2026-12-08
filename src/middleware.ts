@@ -1,5 +1,10 @@
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
-export function middleware(req: NextRequest) { return updateSession(req); }
+export function middleware(req: NextRequest) {
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set("x-pathname", req.nextUrl.pathname);
+  const request = new NextRequest(req, { headers: requestHeaders });
+  return updateSession(request);
+}
 export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|api/health).*)"] };
