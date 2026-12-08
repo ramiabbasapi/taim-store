@@ -8,8 +8,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start -p ${PORT:-3000}",
-    "lint": "eslint src workers scripts",
+    "start": "next start",
+    "lint": "eslint --ext .js,.mjs,.ts,.tsx src workers scripts",
     "typecheck": "tsc --noEmit",
     "worker": "node workers/provider-worker.mjs",
     "test:providers": "node --test workers/*.test.mjs",

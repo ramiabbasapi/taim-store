@@ -1,0 +1,30 @@
+name: TAIM STORE CI
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-not-a-secret
+      SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-service-role-key-not-a-secret
+      SITE_URL: https://example.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run preflight
+      - run: npm run verify:migrations
+      - run: npm run check:worker
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build

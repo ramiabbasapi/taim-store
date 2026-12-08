@@ -1,0 +1,46 @@
+import Image from "next/image";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { supabaseServer } from "@/lib/supabase/server";
+import { getViewer } from "@/lib/viewer";
+import { getCurrencies, getFavoriteIds, getSypRate, toShopProducts } from "@/lib/shop";
+import { getT } from "@/lib/i18n-server";
+import { pick } from "@/lib/i18n";
+import { PageHead } from "@/components/shop/PageHead";
+import { ProductBuy } from "@/components/shop/ProductBuy";
+import { fmtSyp, fmtUsd } from "@/components/shop/format";
+
+export const dynamic = "force-dynamic";
+
+export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+  const id = z.coerce.number().int().positive().safeParse((await params).id);
+  if (!id.success) notFound();
+  const sb = await supabaseServer();
+  const { data: p } = await sb.from("products")
+    .select("id,name,name_en,image_url,description_ar,description_en,requirements_en,unit,unit_price,min_qty,max_qty,target_label,delivery_type,fulfillment,requirements_ar,category_id,categories(title,emoji,c1,c2)")
+    .eq("id", id.data).eq("active", true).eq("is_archived", false).maybeSingle();
+  if (!p) notFound();
+  const { t, lang } = await getT();
+  const [[shop], viewer, currencies, rate, favorites] = await Promise.all([toShopProducts([p as never], lang), getViewer(), getCurrencies(), getSypRate(), getFavoriteIds()]);
+  const desc = pick(lang, p.description_ar, p.description_en);
+  const reqs = pick(lang, p.requirements_ar, p.requirements_en);
+  const from = shop.variants.length ? Math.min(...shop.variants.map((v) => v.price)) : shop.unitPrice;
+
+  return (
+    <div>
+      <PageHead title={shop.name} icon="grid" back={p.category_id ? `/products?cat=${p.category_id}` : "/products"} />
+      <div className="product-hero">
+        <span className="app-ic" style={{ background: `linear-gradient(135deg, ${shop.c1}, ${shop.c2})` }}>
+          {shop.image ? <Image src={shop.image} alt={shop.name} fill unoptimized sizes="200px" /> : <span className="app-emoji" aria-hidden="true">{shop.emoji}</span>}
+        </span>
+        <div>
+          <h2>{shop.name}</h2>
+          {desc && <p>{desc}</p>}
+          <div className="price">{shop.variants.length ? t("ابتداءً من") + " " : ""}{fmtUsd(from)}{rate > 0 && <small style={{ marginInlineStart: 10, fontSize: 13, color: "var(--muted)", fontWeight: 500 }}>≈ {fmtSyp(from * rate, t("ل.س"))}</small>}</div>
+          <ProductBuy product={shop} currencies={currencies} rate={rate} loggedIn={!!viewer} favorite={favorites.includes(shop.id)} />
+        </div>
+      </div>
+      {reqs && <div className="panel"><h2>{t("المتطلبات")}</h2><p className="sub" style={{ margin: 0, lineHeight: 1.9, whiteSpace: "pre-wrap" }}>{reqs}</p></div>}
+    </div>
+  );
+}

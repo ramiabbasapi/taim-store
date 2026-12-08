@@ -9,7 +9,6 @@ const securityHeaders = [
 ];
 
 export default {
-  output: 'standalone',
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {

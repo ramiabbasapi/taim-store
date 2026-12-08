@@ -39,6 +39,9 @@
 16. `supabase/015_financial_integrity_hardening.sql`
 17. `supabase/016_provider_payment_methods.sql`
 18. `supabase/017_store_images.sql` (اختياري: صور الأقسام ووسائل الإيداع للواجهة الجديدة)
+19. `supabase/018_favorites.sql` (المفضلة؛ بدونه يعمل المتجر لكن القلب لا يحفظ)
+20. `supabase/019_financial_operations_repair.sql` (إصلاحات تشغيلية مالية؛ راجع القسم أدناه)
+21. `supabase/020_stock_code_fulfillment_and_refund_guard.sql` (حماية الاسترداد وتنفيذ الأكواد الرقمية؛ راجع القسم أدناه)
 
 إذا كان `000_base_schema.sql` قد طُبّق سابقاً، لا تعِد تشغيله لأنه ملف تأسيسي وليس Migration قابلاً لإعادة التشغيل. طبّق فقط ملفات الترحيل التي لم تُطبّق بعد، مع نسخة احتياطية ومراجعة سجل migrations أولاً. بعد تجهيز Auth وتأكيد البريد، اتبع `ADMIN_ACCOUNT_SETUP.md` لتفعيل أول مدير عبر SQL Editor؛ لا يوجد حساب أدمن افتراضي.
 
@@ -61,11 +64,9 @@
 
 ## الوضع الحالي للميزات
 
-الموجود في النسخة: الصفحة الرئيسية، عرض المنتجات وتفاصيلها، إنشاء طلب عبر `place_order_v2`، التسجيل/الدخول/استعادة كلمة المرور، صفحة الحساب/الطلبات، صفحة المحفظة وسجل الحركات، وبعض جداول قاعدة البيانات الإضافية للمزودين والأدوار والدعم والإشعارات.
+يشمل التطبيق الحالي واجهات العميل والإدارة، Checkout ذرياً عبر `place_order_v3`، تدفقات المحفظة والإيداع اليدوي والسحب، مسارات الإدارة المقيدة بالصلاحيات، مخزون الأكواد الرقمية، وطابور المزودين. الأقسام المرحلية أدناه تحتفظ ببعض ملاحظات التطوير التاريخية؛ لا تعتمد الادعاءات القديمة عن الميزات أو RPCs باعتبارها وصفاً للحالة الحالية.
 
-غير مكتمل أو غير مثبت: لوحة إدارة متكاملة بواجهات CRUD، العملات وسعر الصرف، VIP، الإيداعات من الواجهة، السحب والاسترداد المتكاملين، مزودون حقيقيون وAdapters خاصة بالمزودين، المتاجر والمحافظ الخارجية، Push، Google OAuth، TOTP، اختبارات E2E، واختبار RLS باستخدام مشروع Supabase حقيقي.
-
-راجع `AUDIT_REPORT.md` لمعرفة ما تم فحصه والقيود المعروفة. لا تعتبر وجود جدول أو RPC دليلاً على اكتمال واجهة أو دورة عمل كاملة.
+القيود الخارجية والتحقق المتبقي موثقان في `COMPLETION_STATUS.md` و`FINAL_PRE_PRODUCTION_AUDIT.md`. لم تُنفذ migrations أو اختبارات SQL على PostgreSQL في هذا التدقيق، لذلك لا تعدّ واجهة أو دالة RPC دليلاً على نجاح RLS أو سلامة التشغيل الفعلية.
 
 ## Background Provider Worker (مرحلة التنفيذ الأولية)
 
@@ -150,15 +151,16 @@ npm run test:providers
 - حصر VIP 6 على الحسابات التي تحمل `profiles.is_wholesale = true`.
 - دالة `quote_product_price` لحساب عرض سعر من جهة الخادم مع مراعاة استثناءات المنتجات.
 
-**قيود مهمة:** شاشة التسعير تعرض إعدادات العملات وVIP، لكنها لا تجعل دورة الشراء الحالية تخصم بسعر صرف SYP ولا تطبق خصم VIP على المبلغ المحصل حتى الآن. `quote_product_price` دالة عرض سعر فقط وليست بديلاً عن دالة Checkout ذرية. كما أن ترقية VIP التلقائية/اليدوية وربط إنفاق العميل التاريخي لم تُنفذ بعد. لا تغيّر أرصدة المستخدمين أو أسعار الطلبات القديمة بناءً على سعر الصرف الحالي. قبل اعتماد هذه الميزة مالياً، يجب استكمال تعديل `place_order_v2` في Migration منفصل مع اختبار معاملات وقفل الصفوف، ثم اختبارها على قاعدة staging.
+**ملاحظة تاريخية:** عند كتابة هذه المرحلة لم يكن Checkout يطبق إعدادات العملات وVIP. أضافت Migration 007 لاحقاً Checkout ذرياً عبر `place_order_v3`، وتضيف Migration 009 ترقية VIP التلقائية والإدارة اليدوية. `quote_product_price` ما زالت دالة عرض وليست بديلاً عن إعادة التحقق الذري عند الشراء. لا تغيّر أرصدة المستخدمين أو أسعار الطلبات القديمة بناءً على سعر الصرف الحالي؛ تحقق من اللقطات المسجلة بالطلب.
 
 لتفعيل شاشة العملات وVIP، طبّق `006_currency_vip.sql` بعد migrations السابقة. يجب أخذ نسخة احتياطية ومراجعة migrations المطبقة أولاً؛ لا تعِد تشغيل ملفات التأسيس على قاعدة قائمة.
 
 ## Phase 6 — Atomic checkout, currency and VIP snapshots
 
 Apply `supabase/007_atomic_checkout_currency.sql` after migrations `000` through `006`.
-This migration is additive and introduces `place_order_v3` while leaving the earlier
-`place_order` and `place_order_v2` functions available for compatibility.
+This migration is additive and introduces `place_order_v3`. Migration 021 later
+revokes direct execution of the obsolete `place_order` and `place_order_v2`
+compatibility RPCs; current storefront checkout uses `place_order_v3`.
 
 - Checkout now accepts only `USD` or `SYP` as a display/quote currency.
 - Product/variant base price, VIP discount, enabled currency and the latest exchange
@@ -175,8 +177,9 @@ This migration is additive and introduces `place_order_v3` while leaving the ear
 Before production use, apply the migration to a staging Supabase project and test
 concurrent duplicate submissions, insufficient balance, VIP exclusions, VIP 6
 wholesale eligibility, disabled currencies and exchange-rate changes. Existing
-orders are not repriced. This phase does not implement automatic VIP promotion or
-change deposit/top-up conversion; those remain separate work.
+orders are not repriced. Automatic VIP progression and manual override were added later in migration
+009. Wallet balances remain USD-denominated; currency conversion is a saved
+quote/display snapshot and does not change the wallet denomination.
 
 
 ## Phase 7 — Manual wallet deposits
@@ -314,7 +317,7 @@ See `FINANCIAL_INTEGRITY_PHASE18.md` and `COMPLETION_STATUS_PHASE18.md`. Migrati
 - Merchant API remains read-only (`catalog.read`, `orders.read`). Do not enable external order creation or wallet debits until a merchant settlement model, signed webhook verification, replay protection, write-scope authorization and reconciliation are implemented and tested.
 - The generic provider worker is not a certified adapter for any named supplier. A real supplier must be integrated and sandbox-tested individually.
 - Automatic payment collection, payment webhooks, push notifications and real external wallet rails are not proven configured by this repository alone.
-- Full typecheck/build and live Supabase integration must pass in CI/staging before production traffic. The current development container could not complete `npm ci` within its execution window; see the attached phase audit for exact verification status.
+- Historical Phase 16 note: that development-container run could not complete `npm ci` within its execution window. For the latest workspace verification and current release gate, see [FINAL_PRE_PRODUCTION_AUDIT.md](./FINAL_PRE_PRODUCTION_AUDIT.md). A clean `npm ci` and live Supabase integration remain unverified in the current audit.
 
 ### Rollback principles
 
@@ -343,3 +346,19 @@ See `FINANCIAL_INTEGRITY_PHASE18.md` and `COMPLETION_STATUS_PHASE18.md`. Migrati
 ## Phase 19 — admin, storefront and provider-backed wallet methods
 
 راجع `COMPLETION_STATUS_PHASE19.md` و`PROVIDER_INTEGRATION_GUIDE.md`. لا يوجد حساب مدير افتراضي؛ أنشئ حساباً عادياً وأكّد البريد ثم نفّذ `scripts/bootstrap-admin.sql` وفق `ADMIN_ACCOUNT_SETUP.md`. أضيفت Migration 016 لربط طرق الإيداع بمزود API وتأكيدها عبر HMAC-SHA256 Webhook؛ لا تطبقها إلا بعد مقارنة سجل Supabase، وعلى Staging أولاً.
+
+## Financial operations repair — Migration 019
+
+`supabase/019_financial_operations_repair.sql` replaces financial/operational RPC functions without executing any migration automatically. It applies the configured deposit fee to manual and provider-backed credits; records definitive provider failures as failed orders while leaving ambiguous outcomes in manual review; permits permission-gated, audited manual-order completion and provider-job requeue after operator verification; preserves an explicit admin refund path; and requires a transfer reference before an administrator marks a withdrawal paid. The manual-completion RPC deliberately excludes provider and stock-code fulfillment.
+
+Review the migration and compare the live migration history before applying it, then test it and `supabase/tests/019_financial_operations.sql` only against a disposable or staging database. The repository migration verifier checks file ordering and test-file presence; it does not execute SQL or inspect a live Supabase project. Do not apply it to production without a separately reviewed rollout and backup.
+
+## Stock-code fulfillment and refund guard — Migration 020
+
+`supabase/020_stock_code_fulfillment_and_refund_guard.sql` adds atomic delivery for `stock_codes` products: checkout locks and sells exactly the requested codes in the same transaction as the wallet debit, and insufficient stock rolls the complete transaction back. Customers can read only sold codes attached to their own orders; the `/admin/stock-codes` page imports bounded batches and shows permission-gated inventory counts. Stock-code orders are capped at 100 units.
+
+The migration also allows refunds only for failed/rejected orders, requires a definitively failed provider job for API/provider orders, and changes provider requeue locking to serialize with refunds. Review migrations 019 and 020 together and compare the live migration history before applying either. `supabase/tests/020_stock_code_fulfillment.sql` is a static catalog/function/policy regression script; it has not been executed against PostgreSQL. Do not run these SQL files against production or an unknown database.
+
+## Legacy RPC hardening — Migration 021
+
+`supabase/021_legacy_rpc_security_hardening.sql` revokes obsolete legacy order, deposit and admin RPCs, disables the superseded service-role stock-code reservation entry point, restricts direct admin-log access, normalizes `SECURITY DEFINER` search paths, and adds a permission-checked provider audit RPC. Provider admin actions now use that narrow audit RPC. Review migration history and apply only missing migrations on a known disposable/staging database; do not execute migration 021 against production or an unknown database. `supabase/tests/021_legacy_rpc_security.sql` checks grants and guarded order, refund, fulfillment, ownership, and admin-log behavior, but has not been executed against PostgreSQL. See `FINAL_PRE_PRODUCTION_AUDIT.md` for exact ACL intent, validation steps and remaining release blockers.
