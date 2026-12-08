@@ -34,6 +34,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           {shop.image ? <Image src={shop.image} alt={shop.name} fill unoptimized sizes="200px" /> : <span className="app-emoji" aria-hidden="true">{shop.emoji}</span>}
         </span>
         <div>
+          <span className="product-kind">{shop.purchaseKind === "topup" ? "شحن ألعاب وحسابات" : shop.purchaseKind === "card" ? "بطاقات رقمية" : "خدمات رقمية"}</span>
           <h2>{shop.name}</h2>
           {desc && <p>{desc}</p>}
           <div className="price">{shop.variants.length ? t("ابتداءً من") + " " : ""}{fmtUsd(from)}{rate > 0 && <small style={{ marginInlineStart: 10, fontSize: 13, color: "var(--muted)", fontWeight: 500 }}>≈ {fmtSyp(from * rate, t("ل.س"))}</small>}</div>

@@ -5,10 +5,10 @@
 -- Never expose the Supabase service-role key or grant admin from a public signup form.
 do $$
 declare
-  target_email text := lower(trim('REPLACE_WITH_ADMIN_EMAIL@example.com'));
+  target_email text := lower(trim('rami.abbas.2015@gmail.com'));
   target_user uuid;
 begin
-  if target_email = 'replace_with_admin_email@example.com' or target_email not like '%@%' then
+  if target_email = 'rami.abbas.2015@gmail.com' or target_email not like '%@%' then
     raise exception 'Replace the placeholder with the exact administrator email first.';
   end if;
   select id into target_user from auth.users where lower(email) = target_email and email_confirmed_at is not null;
@@ -23,4 +23,4 @@ end $$;
 
 -- Verification: this must return exactly one row with is_admin = true.
 select id, name, email, is_admin from public.profiles
-where lower(email) = lower('REPLACE_WITH_ADMIN_EMAIL@example.com');
+where lower(email) = lower('rami.abbas.2015@gmail.com');

@@ -53,14 +53,21 @@ export async function toShopProducts(rows: RawProduct[], lang: Lang = "ar"): Pro
     list.push({ id: v.id as number, name: v.name_ar as string, price: Number(v.price) });
     byProduct.set(v.product_id as number, list);
   }
-  return rows.map((r) => ({
+  return rows.map((r) => {
+    const deliveryType = r.delivery_type === "stock_codes" || r.delivery_type === "staff" ? r.delivery_type :
+      r.delivery_type === "api" || r.fulfillment === "api" ? "api" : "manual";
+    const target = r.target_label || "";
+    const purchaseKind = deliveryType === "stock_codes" ? "card" :
+      /player|id|حساب|معرف|رقم/i.test(target) ? "topup" : "digital";
+    return {
     id: r.id, name: pick(lang, r.name, r.name_en), image: r.image_url, unit: r.unit ?? "", unitPrice: Number(r.unit_price),
     minQty: r.min_qty ?? 1, maxQty: r.max_qty ?? 100000, targetLabel: r.target_label || "المعرّف",
-    deliveryType: r.delivery_type === "stock_codes" || r.delivery_type === "staff" ? r.delivery_type :
-      r.delivery_type === "api" || r.fulfillment === "api" ? "api" : "manual",
+    deliveryType,
+    purchaseKind,
     emoji: r.categories?.emoji ?? "🎮", c1: r.categories?.c1 ?? "#6d3df0", c2: r.categories?.c2 ?? "#22d3ee",
     variants: byProduct.get(r.id) ?? [],
-  }));
+    } as ShopProduct;
+  });
 }
 
 /** معرّفات منتجات المفضلة للمستخدم الحالي (فارغة للزائر، أو إن لم يُطبَّق ملف 018 بعد). */

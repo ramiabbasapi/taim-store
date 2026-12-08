@@ -71,18 +71,18 @@ export default async function AdminProducts() {
         <label className="text-sm">الحد الأعلى<input name="max_qty" type="number" min="1" max={deliveryType === "stock_codes" ? 100 : undefined} defaultValue={product?.max_qty || (deliveryType === "stock_codes" ? 100 : 100000)} className="field mt-1" />
           <span className="mt-1 block text-xs text-muted">لمنتجات الأكواد الرقمية، اجعل الحد الأعلى 100 كود أو أقل.</span>
         </label>
-        <label className="text-sm">اسم حقل العميل<input name="target_label" defaultValue={product?.target_label || "Player ID"} className="field mt-1" /></label>
-        <label className="text-sm">Regex للتحقق<input name="target_regex" defaultValue={product?.target_regex || "^[0-9]{6,12}$"} className="field mt-1" /></label>
+        <label className="text-sm">بيان شراء المنتج (Player ID / رقم حساب / بيانات أخرى)<input name="target_label" defaultValue={product?.target_label || "Player ID"} className="field mt-1" /></label>
+        <label className="text-sm">قالب التحقق من بيانات العميل<input name="target_regex" defaultValue={product?.target_regex || "^[0-9]{6,12}$"} className="field mt-1" /></label>
         <label className="text-sm">وصف مختصر عربي<input name="short_description_ar" defaultValue={product?.short_description_ar || ""} className="field mt-1" /></label>
         <label className="text-sm">Short description EN<input name="short_description_en" defaultValue={product?.short_description_en || ""} className="field mt-1" /></label>
         <label className="text-sm sm:col-span-2">الوصف العربي<textarea name="description_ar" rows={3} defaultValue={product?.description_ar || ""} className="field mt-1" /></label>
         <label className="text-sm sm:col-span-2">English description<textarea name="description_en" rows={3} defaultValue={product?.description_en || ""} className="field mt-1" /></label>
         <label className="text-sm">تعليمات الشراء بالعربية<input name="requirements_ar" defaultValue={product?.requirements_ar || ""} className="field mt-1" /></label>
         <label className="text-sm">Purchase instructions EN<input name="requirements_en" defaultValue={product?.requirements_en || ""} className="field mt-1" /></label>
-        <label className="text-sm">نوع التنفيذ
+        <label className="text-sm">نموذج البيع والتنفيذ
           <select name="delivery_type" defaultValue={deliveryType} className="field mt-1">
-            <option value="manual">يدوي</option><option value="api">API</option>
-            <option value="stock_codes">أكواد رقمية</option><option value="staff">موظف</option>
+            <option value="manual">خدمة رقمية — تنفيذ يدوي</option><option value="api">شحن حساب — مزود API</option>
+            <option value="stock_codes">بطاقة/كود رقمي — تسليم المخزون</option><option value="staff">خدمة مخصصة — موظف</option>
           </select>
         </label>
         <label className="text-sm">مزود API

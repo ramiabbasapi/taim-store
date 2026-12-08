@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: settings.seo_description || settings.store_description_ar || "شحن الألعاب والتطبيقات والأرصدة والخدمات الرقمية",
   };
 }
-export const viewport: Viewport = { themeColor: "#06051a", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#050817", width: "device-width", initialScale: 1 };
 
 function isAuthRoute(path: string) { return ["/login", "/register", "/forgot-password", "/reset-password"].some((p) => path === p || path.startsWith(p + "/")); }
 

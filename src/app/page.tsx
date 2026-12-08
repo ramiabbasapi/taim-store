@@ -9,6 +9,7 @@ import { Empty } from "@/components/ui";
 import { BannerSlider, type Slide } from "@/components/home/BannerSlider";
 import { ProductShelf } from "@/components/shop/ProductShelf";
 import { CategoryCard, type CatCard } from "@/components/shop/CategoryCard";
+import { SearchPill } from "@/components/shop/PageHead";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,7 @@ export default async function Home() {
       )}
 
       <div className="ticker" aria-label={t("إعلان المتجر")}><b>📢</b><span className="ticker-run">{ann || t("أهلاً بكم في TAIM STORE — خدمات رقمية وشحن سريع وآمن — تابع طلباتك وإيداعاتك من حسابك — الدعم الفني جاهز لمساعدتك")}</span></div>
+      <SearchPill placeholder={t("بحث عن خدمة أو لعبة")} />
 
       {featured.length > 0 && <>
         <div className="section-head"><h2>{own("home_featured_title", "الأكثر طلباً")}</h2></div>

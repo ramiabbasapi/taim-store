@@ -172,3 +172,116 @@ html[data-theme="light"] .au-root{--warn:#8a5a00}
 .sc-wallet{background:linear-gradient(135deg,#218de4,#244fc0 75%);box-shadow:0 34px 60px -24px rgba(27,128,220,.62),inset 0 1px 0 rgba(255,255,255,.4)}
 .sc-g1{background:#239ce9}.sc-g2{background:#315dd2}
 @media(max-width:959px){.au-side{background:radial-gradient(ellipse at 50% 0%,rgba(42,135,226,.2),transparent 42%),#071127}}
+
+/* Final TAIM digital marketplace auth identity */
+.au-root{
+  background:
+    radial-gradient(circle at 12% 8%,rgba(88,104,255,.22),transparent 34%),
+    radial-gradient(circle at 86% 88%,rgba(38,147,255,.12),transparent 32%),
+    #060918;
+}
+.au-side{
+  background:linear-gradient(145deg,#080d20,#111632 60%,#171641);
+}
+.au-box{
+  border-color:#263658;
+  background:rgba(10,16,38,.94);
+  box-shadow:0 32px 90px -48px rgba(0,0,0,.95),0 0 50px -42px rgba(91,104,255,.8);
+  border-radius:22px;
+}
+.au-fb input{
+  background:#080d1d;
+  border-color:#29385a;
+  border-radius:12px;
+}
+.au-fb input:focus{
+  border-color:#7168ef;
+  box-shadow:0 0 0 4px rgba(113,104,239,.13);
+}
+.au-btn{
+  background:linear-gradient(120deg,#315ff4,#8074ff);
+  border-radius:12px;
+  box-shadow:0 14px 30px -14px rgba(91,104,255,.72);
+}
+.au-btn2,.au-switch a{border-radius:12px}
+.sc{
+  background:
+    radial-gradient(circle at 20% 15%,rgba(85,96,236,.38),transparent 34%),
+    linear-gradient(145deg,#070c1d,#111842 58%,#25205b);
+}
+.sc-g1{background:#4f69ff}
+.sc-g2{background:#773fd0}
+.sc-wallet{
+  background:linear-gradient(135deg,#4f69ff,#312da2 75%);
+  box-shadow:0 34px 60px -24px rgba(68,88,225,.58),inset 0 1px 0 rgba(255,255,255,.35);
+}
+
+/* Reference-aligned centered authentication pages */
+.au-grid{grid-template-columns:minmax(0,1fr)}
+.au-side{
+  min-height:100dvh;
+  align-items:flex-start;
+  background:
+    radial-gradient(circle at 50% 18%,rgba(72,83,198,.22),transparent 28%),
+    #080c1d;
+  padding:42px 16px 110px;
+}
+.au-box{
+  max-width:430px;
+  margin:0 auto;
+  padding:0;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  text-align:center;
+}
+.au-logo{
+  justify-content:center;
+  flex-direction:column;
+  gap:8px;
+  margin:0 0 24px;
+  font-size:17px;
+  letter-spacing:.04em;
+}
+.au-logo img,.au-logo [class*="Brand"]{width:68px!important;height:68px!important;border-radius:18px}
+.au-h,.au-p{display:none}
+.au-f{margin-bottom:10px;text-align:right}
+.au-fh{display:none}
+.au-fb input{
+  height:58px;
+  border-radius:12px;
+  background:#11182e;
+  border:1px solid #2a3858;
+  padding-inline:46px 14px;
+  text-align:right;
+}
+.au-fb input::placeholder{color:#8795b5;opacity:1}
+.au-ico{right:14px;left:auto}
+.au-eye{left:8px;right:auto}
+.au-btn{
+  height:56px;
+  margin-top:10px;
+  border-radius:12px;
+  background:#aeb5d2;
+  color:#11172b;
+  font-size:16px;
+  box-shadow:none;
+}
+.au-btn:disabled{background:#8792b3}
+.au-switch{
+  margin-top:16px;
+  padding-top:16px;
+  border-top:1px solid #29344f;
+}
+.au-switch a{
+  background:linear-gradient(120deg,#315ff4,#8074ff);
+  color:#fff;
+  border:0;
+}
+.sc{display:none!important}
+@media(max-width:959px){
+  .au-side{min-height:100dvh;padding-top:28px}
+  .au-logo{margin-bottom:18px}
+  .au-logo img,.au-logo [class*="Brand"]{width:58px!important;height:58px!important}
+  .au-fb input{height:54px}
+}

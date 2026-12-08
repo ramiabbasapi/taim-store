@@ -35,11 +35,17 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
   const unit = hasVariants ? (p.variants.find((v) => v.id === variantId)?.price ?? 0) : p.unitPrice;
   const safeQty = Number.isFinite(qty) && qty > 0 ? qty : 0;
   const show = (usd: number) => (currency === "SYP" ? fmtSyp(usd * rate, t("ل.س")) : fmtUsd(usd));
+  const kindLabel = p.purchaseKind === "topup" ? "شحن حساب" : p.purchaseKind === "card" ? "بطاقة رقمية" : "خدمة رقمية";
+  const kindHint = p.purchaseKind === "topup"
+    ? "أدخل Player ID أو رقم الحساب، ثم اختر الكمية أو الباقة."
+    : p.purchaseKind === "card"
+      ? "اختر الفئة والكمية، وسيتم تسليم الكود الرقمي إلى طلبك."
+      : "اختر الباقة والكمية المطلوبة، وأدخل بيانات التنفيذ إذا كانت مطلوبة.";
 
   return (
     <div className="modal-back" onClick={onClose}>
       <div ref={dialogRef} tabIndex={-1} className="modal-glass" role="dialog" aria-modal="true" aria-label={p.name} onClick={(e) => e.stopPropagation()}>
-        <div className="mg-head"><h3 style={{ display: "flex", alignItems: "center", gap: 10 }}>{p.name}{loggedIn && <button type="button" onClick={heart} aria-pressed={fav} aria-label={t("المفضلة")} style={{ border: 0, background: "none", color: "inherit", cursor: "pointer", display: "grid", placeItems: "center", padding: 0 }}><Icon name="heart" size={22} fill={fav ? "currentColor" : "none"} /></button>}</h3><span className="price-pill">{show(unit)}</span></div>
+        <div className="mg-head"><div><span className="mg-kind">{kindLabel}</span><h3 style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 5 }}>{p.name}{loggedIn && <button type="button" onClick={heart} aria-pressed={fav} aria-label={t("المفضلة")} style={{ border: 0, background: "none", color: "inherit", cursor: "pointer", display: "grid", placeItems: "center", padding: 0 }}><Icon name="heart" size={22} fill={fav ? "currentColor" : "none"} /></button>}</h3></div><span className="price-pill">{show(unit)}</span></div>
 
         <form action={run}>
           <input type="hidden" name="product" value={p.id} />
@@ -47,6 +53,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
           <input type="hidden" name="currency" value={currency} />
           <input type="hidden" name="variant" value={variantId} />
 
+          <p className="mg-kind-copy">{kindHint}</p>
           {allowed.length > 1 && (
             <div className="mg-chips" role="group" aria-label={t("العملة")}>
               {allowed.map((c) => <button type="button" key={c.code} className="mg-chip" aria-pressed={currency === c.code} onClick={() => setCurrency(c.code)}>{c.code === "SYP" ? t("ل.س") : t("$ دولار")}</button>)}
