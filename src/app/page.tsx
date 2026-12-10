@@ -39,10 +39,13 @@ export default async function Home() {
   ]);
   const cats = catsRaw.map((c) => ({ ...c, title: pick(lang, c.title, c.title_en) }));
   const catalogLoadError = Boolean(featR.error || newR.error);
-  const featured = await toShopProducts((featR.data ?? []) as never[], lang);
-  const featuredIds = new Set(featured.map((product) => product.id));
+  const featuredRows = (featR.data ?? []) as never[];
+  const featuredIds = new Set((featuredRows as { id: number }[]).map((product) => product.id));
   const latestRows = ((newR.data ?? []) as { id: number }[]).filter((product) => !featuredIds.has(product.id));
-  const latest = await toShopProducts(latestRows as never[], lang);
+  // Load variants for both shelves in one round-trip instead of querying once per shelf.
+  const combinedProducts = await toShopProducts([...featuredRows, ...latestRows] as never[], lang);
+  const featured = combinedProducts.filter((product) => featuredIds.has(product.id));
+  const latest = combinedProducts.filter((product) => !featuredIds.has(product.id));
   const own = (key: string, fb: string) => (lang === "en" ? t(fb) : s[key]?.trim() || fb);
 
   const now = Date.now();
