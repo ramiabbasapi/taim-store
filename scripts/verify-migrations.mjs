@@ -12,6 +12,8 @@ const expected = [
   '20261210133712_20261210000300_integrations_support_admin.sql',
   '20261210133713_20261210000400_admin_financial_operations.sql',
   '20261210133715_20261210000500_application_compatibility_and_security.sql',
+  '20261210135027_20261210000600_profile_privileges_and_rls_policy_cleanup.sql',
+  '20261210135051_20261210000700_finish_rls_policy_cleanup.sql',
 ];
 
 const errors = [];
