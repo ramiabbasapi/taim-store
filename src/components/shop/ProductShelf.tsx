@@ -21,7 +21,7 @@ export function ProductShelf({ products, currencies, rate, loggedIn, currency = 
           <span className="app-name">{p.name}</span>
           <span className="app-price" dir="ltr">
             {p.variants.length ? "من " : ""}
-            ${new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : p.unitPrice)}
+            {currency === "SYP" && rate > 0 ? fmtSyp((p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : p.unitPrice) * rate) : fmtUsd(p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : p.unitPrice)}
           </span>
         </button>
       ))}
