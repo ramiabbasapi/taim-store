@@ -1185,3 +1185,8 @@ nav[aria-label="التنقل السريع"]{display:none}
   html[dir="ltr"] .sidebar,html[dir="ltr"] body.sb-closed .sidebar{transform:translateX(-110%)}
   body.sb-open .sidebar,html[dir="ltr"] body.sb-open .sidebar{transform:translateX(0)}
 }
+
+.tb-admin{width:auto;padding-inline:12px;color:#cfd5ff;border-color:rgba(124,58,237,.45);background:linear-gradient(135deg,rgba(124,58,237,.18),rgba(37,99,235,.16))}
+.tb-admin span{font-size:12px;font-weight:800}
+@media(max-width:900px){.topbar .tb-admin{width:38px;min-width:38px;padding:0}.topbar .tb-admin span{display:none}}
+@media(max-width:360px){.topbar .tb-btn{width:34px;min-width:34px}.topbar .tb-admin{width:34px;min-width:34px}.topbar .tb-wallet{padding-inline:4px 6px}.topbar .tb-brand{max-width:28%}}
