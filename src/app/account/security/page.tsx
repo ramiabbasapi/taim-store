@@ -40,6 +40,22 @@ export default async function AccountSecurity({ searchParams }: { searchParams: 
         </form>
       </div>
       <div className="panel">
+        <h2>تغيير كلمة المرور</h2>
+        {password === "changed" && <p role="status" className="mg-msg" style={{ marginBottom: 12 }}>تم تغيير كلمة المرور بنجاح.</p>}
+        {error?.startsWith("password-") && <p role="alert" className="mg-msg err" style={{ marginBottom: 12 }}>{error === "password-current" ? "كلمة المرور الحالية غير صحيحة." : error === "password-rules" ? "كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف ورقم." : error === "password-mismatch" ? "تأكيد كلمة المرور غير مطابق." : error === "password-same" ? "اختر كلمة مرور مختلفة عن الحالية." : error === "password-account" ? "لا يوجد بريد إلكتروني مرتبط بهذا الحساب. استخدم استعادة كلمة المرور." : "تعذر تغيير كلمة المرور. حاول مجدداً."}</p>}
+        <form action={changeAccountPassword} className="grid gap-3 mt-3">
+          <label className="text-sm">كلمة المرور الحالية<input name="current_password" type="password" autoComplete="current-password" required className="field mt-1" /></label>
+          <label className="text-sm">كلمة المرور الجديدة<input name="new_password" type="password" autoComplete="new-password" minLength={8} required className="field mt-1" /></label>
+          <label className="text-sm">تأكيد كلمة المرور الجديدة<input name="confirm_password" type="password" autoComplete="new-password" minLength={8} required className="field mt-1" /></label>
+          <button className="btn-solid">تغيير كلمة المرور</button>
+        </form>
+      </div>
+      <div className="panel">
+        <h2>ربط حساب تلغرام</h2>
+        <p style={{ color: "var(--muted)", lineHeight: 1.8, margin: "8px 0 12px" }}>اربط حسابك ببوت TAIM STORE لتصلك إشعارات تأكيد الطلبات وتحديث حالتها مباشرة على تلغرام. ميزة الربط تحتاج إعداد بوت المتجر أولاً.</p>
+        <div className="mg-msg" role="status">ربط تلغرام غير مفعّل بعد — بانتظار إعداد بوت المتجر.</div>
+      </div>
+      <div className="panel">
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginBottom: 12 }}>
           <h2 style={{ margin: 0 }}>المصادقة الثنائية (TOTP)</h2>
           <span className="st">مستوى الجلسة: {aal?.currentLevel || "—"}</span>
