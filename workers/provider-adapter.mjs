@@ -140,5 +140,5 @@ export async function executeProviderOrder({ provider, order, product, providerP
   if (response.status >= 400 && response.status < 500) {
     return { outcome: 'failed', error: `Provider rejected request (HTTP ${response.status})`, durationMs: Date.now() - started, httpStatus: response.status, requestSummary: { endpoint, method, payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
   }
-  return { outcome: 'ambiguous', error: `Provider response does not confirm completion (HTTP ${response.status})`, durationMs: Date.now() - started, httpStatus: response.status, requestSummary: { endpoint, payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
+  return { outcome: 'ambiguous', error: `Provider response does not confirm completion (HTTP ${response.status})`, durationMs: Date.now() - started, httpStatus: response.status, requestSummary: { endpoint, method, payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
 }
