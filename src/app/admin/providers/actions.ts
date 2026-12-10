@@ -172,7 +172,7 @@ export async function requeueProviderJob(formData: FormData) {
 
 function providerValue(source: unknown, path: unknown): unknown {
   if (typeof path !== "string" || !/^[a-zA-Z0-9_.-]{1,180}$/.test(path) || /(^|\.)(?:__proto__|constructor|prototype)(\.|$)/.test(path)) return undefined;
-  return path.split(".").reduce((value: any, key) => value == null ? undefined : value[key], source as any);
+  return path.split(".").reduce<unknown>((value, key) => value !== null && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined, source);
 }
 
 export async function syncProviderCatalog(formData: FormData) {
