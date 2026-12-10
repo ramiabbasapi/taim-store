@@ -17,7 +17,7 @@ export function BannerSlider({ slides }: { slides: Slide[] }) {
   const n = slides.length;
   useEffect(() => {
     if (n < 2 || paused) return;
-    const t = setInterval(() => setI((x) => (x + 1) % n), 6000);
+    const t = setInterval(() => setI((x) => (x + 1) % n), 5000);
     return () => clearInterval(t);
   }, [n, paused]);
 
