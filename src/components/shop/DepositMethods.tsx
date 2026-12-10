@@ -4,7 +4,7 @@ import { useActionState, useCallback, useMemo, useRef, useState } from "react";
 import { submitDeposit, type DepositState } from "@/app/account/wallet/actions";
 import { Icon } from "@/components/icons";
 import { useT } from "@/components/I18n";
-import { fmtUsd } from "@/components/shop/format";
+import { fmtCurrency } from "@/components/shop/format";
 import { uuid } from "@/components/shop/uuid";
 import { useDialogA11y } from "@/components/useDialogA11y";
 
@@ -13,7 +13,7 @@ export type DepositMethod = {
   account_info: string; instructions_ar: string; payment_mode: string; emoji: string | null; c1: string | null; c2: string | null; image_url?: string | null;
 };
 
-function Modal({ m, rate, onClose }: { m: DepositMethod; rate: number; onClose: () => void }) {
+function Modal({ m, rate, preferredCurrency, onClose }: { m: DepositMethod; rate: number; preferredCurrency: "USD" | "SYP"; onClose: () => void }) {
   const t = useT();
   const [state, run, pending] = useActionState<DepositState, FormData>(submitDeposit, undefined);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -27,7 +27,7 @@ function Modal({ m, rate, onClose }: { m: DepositMethod; rate: number; onClose: 
   // تقدير فقط: الرصيد النهائي يحسبه الخادم عند الاعتماد
   const n = Number(amount);
   const gross = Number.isFinite(n) && n > 0 ? n * (1 - (m.fee_percent || 0) / 100) : 0;
-  const estimate = m.currency === "USD" ? gross : rate > 0 ? gross / rate : null;
+  const estimateUsd = m.currency === "USD" ? gross : rate > 0 ? gross / rate : null;
 
   const copy = async () => { try { await navigator.clipboard.writeText(m.account_info); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ } };
 
@@ -56,7 +56,7 @@ function Modal({ m, rate, onClose }: { m: DepositMethod; rate: number; onClose: 
               <label className="mg-pill wide"><span>{t("المبلغ")} ({m.currency === "SYP" ? t("ل.س") : "USD"}) — {t("الحد الأدنى")} {m.min_amount}{m.max_amount ? ` · ${t("الأعلى")} ${m.max_amount}` : ""}</span>
                 <input name="amount" type="number" step="0.001" required min={m.min_amount} max={m.max_amount ?? undefined} value={amount} onChange={(e) => setAmount(e.target.value)} dir="ltr" placeholder="0" />
               </label>
-              <div className="mg-pill wide"><span>{t("سيُضاف إلى رصيدك (تقديري)")}</span><output dir="ltr" style={{ textAlign: "start" }}>{estimate === null ? "—" : fmtUsd(estimate)}</output></div>
+              <div className="mg-pill wide"><span>{t("سيُضاف إلى رصيدك (تقديري)")}</span><output dir="ltr" style={{ textAlign: "start" }}>{estimateUsd === null ? "—" : fmtCurrency(estimateUsd, preferredCurrency, rate, t("ل.س"))}</output></div>
               {!auto && <>
                 <label className="mg-pill wide"><span>{t("رقم التحويل / المرجع")}</span>
                   <input name="txn" required minLength={6} maxLength={64} pattern="[A-Za-z0-9\-]{6,64}" dir="ltr" autoComplete="off" placeholder={t("مثال: 123456789")} />
@@ -81,7 +81,7 @@ function Modal({ m, rate, onClose }: { m: DepositMethod; rate: number; onClose: 
   );
 }
 
-export function DepositMethods({ methods, rate }: { methods: DepositMethod[]; rate: number }) {
+export function DepositMethods({ methods, rate, preferredCurrency }: { methods: DepositMethod[]; rate: number; preferredCurrency: "USD" | "SYP" }) {
   const t = useT();
   const [sel, setSel] = useState<DepositMethod | null>(null);
   const close = useCallback(() => setSel(null), []);
@@ -98,6 +98,6 @@ export function DepositMethods({ methods, rate }: { methods: DepositMethod[]; ra
         </button>
       ))}
     </div>
-    {sel && <Modal key={sel.id} m={sel} rate={rate} onClose={close} />}
+    {sel && <Modal key={sel.id} m={sel} rate={rate} preferredCurrency={preferredCurrency} onClose={close} />}
   </>;
 }
