@@ -89,22 +89,35 @@ export async function executeProviderOrder({ provider, order, product, providerP
 
   const secret = resolveSecret(provider);
   if (provider.auth_type !== 'none' && !secret) throw new Error('Provider credentials are not configured (secret_ref)');
-  const headers = { 'content-type': 'application/json', accept: 'application/json', ...buildAuth(provider, secret) };
+  const method = String(config.method || 'POST').toUpperCase();
+  if (!['GET', 'POST', 'PUT'].includes(method)) throw new Error('Provider method must be GET, POST, or PUT');
+  const headers = { accept: 'application/json', ...buildAuth(provider, secret) };
   const idempotencyHeader = config.idempotency_header;
   if (provider.supports_idempotency && typeof idempotencyHeader === 'string' && SAFE_HEADER.test(idempotencyHeader)) {
     headers[idempotencyHeader] = `taim-order-${order.id}`;
   }
   const body = buildPayload(order, provider, product, providerProduct);
+  let requestUrl = url;
+  let requestBody;
+  if (method === 'GET') {
+    for (const [key, value] of Object.entries(body)) {
+      if (!/^[a-zA-Z0-9_.-]{1,80}$/.test(key)) throw new Error('Invalid provider query parameter name');
+      requestUrl.searchParams.set(key, typeof value === 'string' ? value : JSON.stringify(value));
+    }
+  } else {
+    headers['content-type'] = 'application/json';
+    requestBody = JSON.stringify(body);
+  }
   const timeoutMs = Math.max(3000, Math.min(Number(config.timeout_ms) || 20000, 60000));
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const started = Date.now();
   let response;
   try {
-    response = await fetch(url, { method: config.method === 'PUT' ? 'PUT' : 'POST', headers, body: JSON.stringify(body), signal: controller.signal, redirect: 'error' });
+    response = await fetch(requestUrl, { method, headers, ...(requestBody === undefined ? {} : { body: requestBody }), signal: controller.signal, redirect: 'error' });
   } catch (error) {
     const timeoutOrNetwork = error?.name === 'AbortError' || error instanceof TypeError;
-    return { outcome: 'ambiguous', error: timeoutOrNetwork ? 'Network/timeout: provider outcome unknown' : 'Provider request failed', durationMs: Date.now() - started, requestSummary: { endpoint, method: config.method === 'PUT' ? 'PUT' : 'POST', payloadKeys: Object.keys(body) } };
+    return { outcome: 'ambiguous', error: timeoutOrNetwork ? 'Network/timeout: provider outcome unknown' : 'Provider request failed', durationMs: Date.now() - started, requestSummary: { endpoint, method, payloadKeys: Object.keys(body) } };
   } finally {
     clearTimeout(timeout);
   }
@@ -121,11 +134,11 @@ export async function executeProviderOrder({ provider, order, product, providerP
   const success = response.ok && (requireSuccessStatus === false || successValues.map(value => String(value).toLowerCase()).includes(String(providerStatus).toLowerCase()));
   const externalId = getPath(data, responseConfig.external_id_path || config.response_external_id_path || 'id');
   const safeSummary = { status: response.status, provider_status: providerStatus ?? null, response_keys: data && typeof data === 'object' ? Object.keys(data).slice(0, 30) : [] };
-  if (success) return { outcome: 'completed', externalRef: externalId == null ? null : String(externalId).slice(0, 200), durationMs: Date.now() - started, requestSummary: { endpoint, method: config.method === 'PUT' ? 'PUT' : 'POST', payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
+  if (success) return { outcome: 'completed', externalRef: externalId == null ? null : String(externalId).slice(0, 200), durationMs: Date.now() - started, requestSummary: { endpoint, method, payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
 
   // Explicit 4xx responses are treated as definitive rejection. 5xx/202/other uncertain states require review.
   if (response.status >= 400 && response.status < 500) {
-    return { outcome: 'failed', error: `Provider rejected request (HTTP ${response.status})`, durationMs: Date.now() - started, httpStatus: response.status, requestSummary: { endpoint, payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
+    return { outcome: 'failed', error: `Provider rejected request (HTTP ${response.status})`, durationMs: Date.now() - started, httpStatus: response.status, requestSummary: { endpoint, method, payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
   }
   return { outcome: 'ambiguous', error: `Provider response does not confirm completion (HTTP ${response.status})`, durationMs: Date.now() - started, httpStatus: response.status, requestSummary: { endpoint, payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
 }
