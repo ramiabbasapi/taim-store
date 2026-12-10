@@ -30,7 +30,7 @@ export function BottomNav({ loggedIn, telegram }: { loggedIn: boolean; telegram:
             <li key={`${item.href}-${index}`}>
               {item.external ? (
                 <a href={item.href} target="_blank" rel="noopener noreferrer" className={className}>
-                  <span className="text-xl" aria-hidden="true">{item.icon}</span>{item.label}
+                  <span className="text-xl" aria-hidden="true">{item.icon}</span>{t(item.label)}
                 </a>
               ) : (
                 <Link href={item.href} aria-current={on ? "page" : undefined} className={className}>
