@@ -18,6 +18,7 @@ export async function Header() {
           <span className="tb-plus"><Icon name="plus" size={16} /></span>
           <span dir="ltr">${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(viewer.balance)}</span>
         </Link>
+        {viewer.isAdmin && <Link href="/admin/dashboard" className="tb-btn tb-admin" aria-label="لوحة تحكم الإدارة" title="لوحة تحكم الإدارة"><Icon name="shield" /><span>الإدارة</span></Link>}
         <Link href="/account/notifications" className="tb-btn" aria-label={t("الإشعارات")}>
           <Icon name="bell" />{viewer.unread > 0 && <span className="tb-dot">{viewer.unread > 9 ? "9+" : viewer.unread}</span>}
         </Link>
