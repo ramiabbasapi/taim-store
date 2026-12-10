@@ -46,10 +46,27 @@ export default async function Home() {
   const own = (key: string, fb: string) => (lang === "en" ? t(fb) : s[key]?.trim() || fb);
 
   const now = Date.now();
+  const resolveBannerImage = (value: string | null) => {
+    const url = safeUrl(value ?? undefined);
+    if (!url) return null;
+    try {
+      const parsed = new URL(url);
+      const githubBlob = parsed.hostname === "github.com"
+        ? parsed.pathname.match(/^\\/ramiabbasapi\\/taim-store\\/blob\\/main\\/public\\/(images\\/banners\\/[^?#]+)$/)
+        : null;
+      if (githubBlob) return `/${githubBlob[1]}`;
+      const githubRaw = parsed.hostname === "raw.githubusercontent.com"
+        ? parsed.pathname.match(/^\\/ramiabbasapi\\/taim-store\\/main\\/public\\/(images\\/banners\\/[^?#]+)$/)
+        : null;
+      if (githubRaw) return `/${githubRaw[1]}`;
+      return url;
+    } catch { return null; }
+  };
+
   const slides: Slide[] = (bannersR.data ?? [])
     .filter((b) => b.image_url && (!b.starts_at || Date.parse(b.starts_at) <= now) && (!b.ends_at || Date.parse(b.ends_at) >= now))
     .map((b) => ({
-      id: b.id, title: lang === "en" && b.title_en ? b.title_en : b.title_ar, subtitle: lang === "en" && b.subtitle_en ? b.subtitle_en : b.subtitle_ar, image: safeUrl(b.image_url) ?? "", durationSeconds: Number(b.duration_seconds)||5,
+      id: b.id, title: lang === "en" && b.title_en ? b.title_en : b.title_ar, subtitle: lang === "en" && b.subtitle_en ? b.subtitle_en : b.subtitle_ar, image: resolveBannerImage(b.image_url) ?? "", durationSeconds: Number(b.duration_seconds)||5,
       link: b.link && (b.link.startsWith("/") && !b.link.startsWith("//") ? b.link : safeUrl(b.link)),
     }))
     .filter((b) => b.image);
