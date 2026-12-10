@@ -374,6 +374,14 @@ grant all on public.topups,public.withdrawals,public.ledger,public.orders,public
 grant usage,select on all sequences in schema public to service_role;
 
 
+-- Create the app buckets when absent; never replace settings or delete stored objects.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values
+ ('product-images','product-images',true,5242880,array['image/jpeg','image/png','image/webp','image/avif']),
+ ('deposit-proofs','deposit-proofs',false,5242880,array['image/jpeg','image/png','image/webp']),
+ ('receipts','receipts',false,5242880,array['image/jpeg','image/png','image/webp'])
+on conflict(id) do nothing;
+
 -- Storage policies are scoped to the three pre-provisioned empty buckets.
 drop policy if exists deposit_proofs_delete_own on storage.objects;
 drop policy if exists deposit_proofs_insert_own on storage.objects;
