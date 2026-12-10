@@ -71,11 +71,7 @@ export default async function Home() {
             <Link href="/products" className="rounded-2xl bg-white px-6 py-3 font-bold text-[#1b1650]">{t("تصفّح الخدمات")}</Link>
             {!viewer && <Link href="/register" className="rounded-2xl border-[1.5px] border-white/40 px-6 py-3 font-bold">{t("أنشئ حساباً")}</Link>}
           </div>
-          <div className="hero-meta" aria-label={t("إحصاءات المتجر")}>
-            <div><strong>{cats.length}</strong><span>{t("قسم متاح")}</span></div>
-            <div><strong>{featured.length + latest.length}</strong><span>{t("خدمة معروضة")}</span></div>
-            <div><strong>{viewer ? "VIP " + viewer.vip : "24/7"}</strong><span>{viewer ? t("مستواك الحالي") : t("خدمة متاحة")}</span></div>
-          </div>
+          <div className="hero-meta"><span>شحن رقمي · تنفيذ يدوي أو آلي · متابعة آمنة للطلبات</span></div>
         </section>
       )}
 
