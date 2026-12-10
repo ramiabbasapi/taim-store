@@ -163,4 +163,33 @@ export const EN: Record<string, string> = {
    
   
   "شحن الرصيد": "Top up balance", 
+
+  // Authentication, purchase and product interface
+  "أهلاً بعودتك": "Welcome back", "سجّل دخولك لمتابعة طلباتك ومحفظتك.": "Sign in to track your orders and wallet.",
+  "جارٍ الدخول…": "Signing in…", "أنشئ حسابك": "Create your account",
+  "خطوة واحدة وتصبح محفظتك جاهزة للشحن.": "One step and your wallet will be ready for top-ups.",
+  "إنشاء الحساب": "Create account", "جارٍ إنشاء الحساب…": "Creating account…",
+  "نسيت كلمة المرور؟": "Forgot password?", "اكتب بريدك وسنرسل لك رابطاً لتعيينها من جديد.": "Enter your email and we will send you a password reset link.",
+  "إرسال رابط الاستعادة": "Send reset link", "كلمة مرور جديدة": "New password",
+  "اختر كلمة مرور قوية لحسابك.": "Choose a strong password for your account.",
+  "حفظ كلمة المرور": "Save password", "جارٍ الحفظ…": "Saving…",
+  "اكتب اسمك (حرفان على الأقل)": "Enter your name (at least 2 characters)",
+  "البريد غير صحيح، مثال: name@email.com": "Invalid email, e.g. name@email.com",
+  "اكتب بريدك الإلكتروني": "Enter your email address", "اكتب كلمة المرور": "Enter your password",
+  "كلمة المرور لا تستوفي الشروط": "Password does not meet the requirements",
+  "كلمتا المرور غير متطابقتين": "Passwords do not match", "أعد كتابة كلمة المرور": "Re-enter your password",
+  "كلمة المرور الجديدة": "New password", "تأكيد كلمة المرور": "Confirm password",
+  "شحن حساب": "Account top-up", "بطاقة رقمية": "Digital card", "خدمة رقمية": "Digital service",
+  "اختر باقة ثابتة ثم أدخل Player ID أو بيانات الحساب.": "Choose a fixed package, then enter your Player ID or account details.",
+  "اختر الفئة وحدد الكمية إذا كانت متاحة، ثم أكمل الشراء مباشرة.": "Choose a denomination and quantity if available, then complete your purchase.",
+  "أدخل المعرّف أو بيانات التنفيذ وحدد الكمية المطلوبة.": "Enter the ID or fulfillment details and choose the required quantity.",
+  "سيتم تسليم الكود الرقمي تلقائياً في تفاصيل الطلب بعد إتمام الشراء.": "The digital code will be delivered automatically in the order details after purchase.",
+  "مراجعة الطلب": "Review order", "مراجعة قبل التأكيد": "Review before confirmation",
+  "تأكيد الشراء خلال": "Confirm purchase in", "تأكيد الشراء": "Confirm purchase",
+  "شحن": "Top-up", "بطاقة": "Card", "رقمي": "Digital", "تنفيذ يدوي": "Manual fulfillment",
+  "مزود موصول": "Connected provider", "تسليم رقمي": "Digital delivery", "خدمة مخصصة": "Custom service",
+  "من ": "From ", "⚡ تنفيذ آلي": "⚡ Automated fulfillment", "🕐 تنفيذ يدوي": "🕐 Manual fulfillment",
+  "اطلب الآن وسيصلك التنفيذ بعد التحقق من بياناتك.": "Order now and fulfillment will begin after your details are verified.",
+  "العروض": "Offers",  
+   
 };
