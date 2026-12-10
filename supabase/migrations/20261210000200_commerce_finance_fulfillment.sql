@@ -275,8 +275,17 @@ begin
  if not found then raise exception 'product unavailable'; end if;
  if p_qty<v_product.min_qty or p_qty>v_product.max_qty then raise exception 'quantity outside allowed range'; end if;
  if v_product.purchase_model <> 'instant_purchase' and coalesce(trim(p_target),'')='' then raise exception 'recipient is required'; end if;
- if v_product.purchase_model='fixed_packages_with_id' and p_package_id is null then raise exception 'select a package'; end if;
+ if v_product.purchase_model='fixed_packages_with_id' and p_package_id is null and p_variant_id is null then raise exception 'select a package'; end if;
+ if v_product.purchase_model='fixed_packages_with_id' and p_qty<>1 then raise exception 'fixed package quantity must be one'; end if;
  if v_product.purchase_model<>'fixed_packages_with_id' and p_package_id is not null then raise exception 'packages are not valid for this purchase model'; end if;
+ if coalesce(trim(p_target),'')<>'' and v_product.target_regex is not null and p_target !~ v_product.target_regex then raise exception 'recipient format is invalid'; end if;
+ if jsonb_typeof(coalesce(p_dynamic_fields,'{}'::jsonb))<>'object' then raise exception 'dynamic fields must be an object'; end if;
+ if exists(
+   select 1 from jsonb_array_elements(coalesce(v_product.required_fields,'[]'::jsonb)) f
+   where coalesce((f->>'required')::boolean,false)
+     and coalesce(trim(coalesce(p_dynamic_fields,'{}'::jsonb)->>(f->>'key')),'')=''
+     and coalesce(f->>'key','')<>'target'
+ ) then raise exception 'one or more required fields are missing'; end if;
  if p_currency is null or not exists(select 1 from public.supported_currencies where code=p_currency and enabled) then raise exception 'currency unavailable'; end if;
  v_unit:=v_product.unit_price;
  if p_variant_id is not null then
