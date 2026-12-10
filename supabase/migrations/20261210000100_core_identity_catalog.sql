@@ -432,6 +432,7 @@ create policy faqs_admin_all on public.faqs for all to authenticated using ((sel
 
 grant select on public.categories,public.products,public.product_variants,public.product_packages,public.product_dynamic_fields,public.product_images,public.discounts,public.supported_currencies,public.exchange_rates,public.vip_levels,public.banners,public.pages,public.faqs to anon,authenticated;
 grant select on public.profiles,public.roles,public.permissions,public.role_permissions,public.user_roles,public.settings,public.coupons,public.vip_product_exclusions to authenticated;
+grant select on public.settings to anon;
 grant update(name,phone,avatar_url,preferred_language,preferred_theme) on public.profiles to authenticated;
 grant all on all tables in schema public to service_role;
 grant usage,select on all sequences in schema public to authenticated,service_role;
