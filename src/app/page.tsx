@@ -38,6 +38,7 @@ export default async function Home() {
     getSypRate(),
   ]);
   const cats = catsRaw.map((c) => ({ ...c, title: pick(lang, c.title, c.title_en) }));
+  const catalogLoadError = Boolean(featR.error || newR.error);
   const featured = await toShopProducts((featR.data ?? []) as never[], lang);
   const featuredIds = new Set(featured.map((product) => product.id));
   const latestRows = ((newR.data ?? []) as { id: number }[]).filter((product) => !featuredIds.has(product.id));
@@ -79,6 +80,12 @@ export default async function Home() {
 
       <div className="ticker" aria-label={t("إعلان المتجر")}><b>📢</b><span className="ticker-run">{ann || t("أهلاً بكم في TAIM STORE — خدمات رقمية وشحن سريع وآمن — تابع طلباتك وإيداعاتك من حسابك — الدعم الفني جاهز لمساعدتك")}</span></div>
       <SearchPill placeholder={t("بحث عن خدمة أو لعبة")} />
+
+      {catalogLoadError && (
+        <div role="alert" className="mt-4 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
+          تعذّر تحميل كتالوج المنتجات. يرجى التحقق من تحديث قاعدة البيانات وتطبيق migrations الخاصة بنماذج الشراء قبل إعادة المحاولة.
+        </div>
+      )}
 
       {featured.length > 0 && <>
         <div className="section-head"><h2>{own("home_featured_title", "الأكثر طلباً")}</h2></div>
