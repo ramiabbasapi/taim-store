@@ -9,6 +9,9 @@ function localCategoryImage(title: string) {
   if (value.includes("ألعاب") || value.includes("العاب") || value.includes("game")) return "/images/categories/games.png";
   if (value.includes("بطاقات") || value.includes("cards")) return "/images/categories/cards.png";
   if (value.includes("ذكاء") || value.includes("artificial") || value === "ai" || value.includes(" ai ")) return "/images/categories/ai.png";
+  if (value.includes("سوشيال") || value.includes("social")) return "/images/categories/social-media.png";
+  if (value.includes("سوفت") || value.includes("software") || value.includes("برمجيات")) return "/images/categories/software.png";
+  if (value.includes("مزودي الإنترنت") || value.includes("مزود الانترنت") || value.includes("مزودي الانترنت") || value.includes("internet provider") || value.includes("internet-providers")) return "/images/categories/internet-providers.png";
   return null;
 }
 
