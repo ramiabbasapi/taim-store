@@ -265,7 +265,7 @@ set search_path=pg_catalog,public,private
 as $$
 declare v_uid uuid := auth.uid(); v_product public.products%rowtype;
  v_variant public.product_variants%rowtype; v_package public.product_packages%rowtype;
- v_unit numeric(18,4); v_subtotal numeric(18,4); v_order public.orders%rowtype;
+ v_unit numeric(18,4); v_subtotal numeric(18,4); v_usd_total numeric(18,2); v_rate numeric(24,10); v_order public.orders%rowtype;
  v_code text; v_name text; v_fulfillment text;
 begin
  if v_uid is null then raise exception 'authentication required'; end if;
@@ -289,9 +289,17 @@ begin
    v_unit:=v_package.price;
  end if;
  v_subtotal:=round(v_unit*p_qty,4);
+ if p_currency='USD' then v_rate:=1;
+ else
+   select er.rate into v_rate from public.exchange_rates er
+   where er.base_currency='USD' and er.quote_currency=p_currency and er.effective_at<=now()
+   order by er.effective_at desc limit 1;
+   if v_rate is null then raise exception 'exchange rate unavailable for %',p_currency; end if;
+ end if;
+ v_usd_total:=round(v_subtotal/v_rate,2);
  v_fulfillment:=coalesce(v_product.fulfillment,v_product.delivery_type,'manual');
- insert into public.orders(order_no,user_id,product_id,variant_id,package_id,product_name,target,dynamic_fields,qty,currency_code,unit_price,subtotal,total,cost_snapshot,status,fulfillment,idempotency_key,confirmation_expires_at)
- values('TS-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),v_uid,p_product_id,p_variant_id,p_package_id,v_product.name,coalesce(p_target,''),coalesce(p_dynamic_fields,'{}'::jsonb),p_qty,p_currency,v_unit,v_subtotal,v_subtotal,v_product.cost_price*p_qty,'pending_confirmation',v_fulfillment,p_idempotency_key,now()+interval '10 seconds')
+ insert into public.orders(order_no,user_id,product_id,variant_id,package_id,product_name,target,dynamic_fields,qty,currency_code,exchange_rate_snapshot,unit_price,subtotal,total,cost_snapshot,cost,profit,base_amount_usd,currency_amount,status,fulfillment,delivery_type,idempotency_key,confirmation_expires_at)
+ values('TS-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),v_uid,p_product_id,p_variant_id,p_package_id,v_product.name,coalesce(p_target,''),coalesce(p_dynamic_fields,'{}'::jsonb),p_qty,p_currency,v_rate,v_unit,v_subtotal,v_subtotal,v_product.cost_price*p_qty,v_product.cost_price*p_qty,v_subtotal-v_product.cost_price*p_qty,v_usd_total,v_subtotal,'pending_confirmation',v_fulfillment,v_fulfillment,p_idempotency_key,now()+interval '10 seconds')
  on conflict(user_id,idempotency_key) do nothing returning * into v_order;
  if v_order.id is null then
    select * into v_order from public.orders where user_id=v_uid and idempotency_key=p_idempotency_key;
@@ -316,10 +324,10 @@ begin
  if now() < v_order.confirmation_expires_at then raise exception 'confirmation countdown has not elapsed'; end if;
  select * into v_profile from public.profiles where id=v_uid for update;
  if v_profile.banned or v_profile.frozen then raise exception 'account is restricted'; end if;
- if v_profile.balance < v_order.total then raise exception 'insufficient balance'; end if;
- update public.profiles set balance=balance-v_order.total,lifetime_spend=lifetime_spend+v_order.total where id=v_uid;
+ if v_profile.balance < v_order.base_amount_usd then raise exception 'insufficient balance'; end if;
+ update public.profiles set balance=balance-v_order.base_amount_usd,lifetime_spend=lifetime_spend+v_order.base_amount_usd where id=v_uid;
  insert into public.ledger(user_id,kind,amount,currency_code,balance_after,note,reference_type,reference_id,idempotency_key)
- values(v_uid,'purchase',-v_order.total,v_order.currency_code,v_profile.balance-v_order.total,'Purchase '||v_order.order_no,'order',v_order.id::text,'purchase:'||v_order.id::text)
+ values(v_uid,'purchase',-v_order.base_amount_usd,'USD',v_profile.balance-v_order.base_amount_usd,'Purchase '||v_order.order_no,'order',v_order.id::text,'purchase:'||v_order.id::text)
  on conflict(user_id,idempotency_key) do nothing;
  update public.orders set status=case when fulfillment='api' then 'queued' else 'processing' end,confirmed_at=now() where id=v_order.id;
  insert into public.order_items(order_id,product_id,variant_id,package_id,product_name,qty,unit_price,total,currency_code,exchange_rate_snapshot,vip_discount_percent)
@@ -343,9 +351,9 @@ begin
    raise exception 'refund already recorded';
  end if;
  select * into v_profile from public.profiles where id=v_order.user_id for update;
- update public.profiles set balance=balance+v_order.total where id=v_order.user_id;
+ update public.profiles set balance=balance+v_order.base_amount_usd where id=v_order.user_id;
  insert into public.ledger(user_id,kind,amount,currency_code,balance_after,note,reference_type,reference_id,idempotency_key)
- values(v_order.user_id,'refund',v_order.total,v_order.currency_code,v_profile.balance+v_order.total,coalesce(p_note,'Refund '||v_order.order_no),'refund',v_order.id::text,'refund:'||v_order.id::text);
+ values(v_order.user_id,'refund',v_order.base_amount_usd,'USD',v_profile.balance+v_order.base_amount_usd,coalesce(p_note,'Refund '||v_order.order_no),'refund',v_order.id::text,'refund:'||v_order.id::text);
  update public.orders set status='refunded',refunded_at=now(),note=coalesce(p_note,note) where id=v_order.id;
  return jsonb_build_object('order_id',v_order.id,'status','refunded','amount',v_order.total);
 end $$;
