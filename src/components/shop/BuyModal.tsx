@@ -30,9 +30,12 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
   const allowed = currencies.filter((c) => c.code === "USD" || rate > 0);
   const [currency, setCurrency] = useState<"USD" | "SYP">(allowed.some((c) => c.code === "SYP") ? "SYP" : "USD");
   const hasVariants = p.variants.length > 0;
+  const fixedPackage = p.purchaseModel === "fixed_packages_with_id";
+  const instantPurchase = p.purchaseModel === "instant_purchase";
+  const showQuantity = !fixedPackage && (!instantPurchase || p.maxQty > 1 || p.minQty > 1);
   const maxQty = p.deliveryType === "stock_codes" ? Math.min(100, p.maxQty) : p.maxQty;
   const [variantId, setVariantId] = useState<number | "">(p.variants[0]?.id ?? "");
-  const [qty, setQty] = useState<number>(hasVariants ? 1 : p.minQty);
+  const [qty, setQty] = useState<number>(fixedPackage || hasVariants ? 1 : p.minQty);
 
   useDialogA11y(dialogRef, true, onClose);
 
@@ -48,7 +51,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
   const fields = p.deliveryType === "stock_codes"
     ? []
     : [...p.requiredFields, ...p.optionalFields];
-  const displayFields = fields.length ? fields : (p.deliveryType === "stock_codes" ? [] : [{
+  const displayFields = fields.length ? fields : (p.deliveryType === "stock_codes" || instantPurchase ? [] : [{
     key: "target",
     label: p.targetLabel,
     type: "text" as const,
@@ -101,9 +104,9 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
           )}
 
           <div className="mg-grid">
-            <label className="mg-pill"><span>{t("العدد")}{p.unit ? ` (${p.unit})` : ""}</span>
+            {showQuantity ? <label className="mg-pill"><span>{t("العدد")}{p.unit ? ` (${p.unit})` : ""}</span>
               <input name="qty" type="number" inputMode="numeric" required value={qty || ""} min={hasVariants ? 1 : p.minQty} max={hasVariants ? Math.min(100, maxQty) : maxQty} onChange={(e) => setQty(Number(e.target.value))} />
-            </label>
+            </label> : <input type="hidden" name="qty" value="1" />}
             <div className="mg-pill"><span>{t("الإجمالي")}</span><output dir="ltr" style={{ textAlign: "start" }}>{show(unit * safeQty)}</output></div>
             {p.deliveryType === "stock_codes"
               ? <input type="hidden" name="target" value="digital_code" />
@@ -141,7 +144,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
               {displayFields.map((field) => fieldValues[field.key] ? (
                 <div key={field.key}><span>{field.label}</span><strong dir="ltr">{fieldValues[field.key]}</strong></div>
               ) : null)}
-              {qty > 0 && <div><span>{t("الكمية")}</span><strong>{qty}</strong></div>}
+              {(showQuantity || fixedPackage) && <div><span>{fixedPackage ? "الباقة" : t("الكمية")}</span><strong>{fixedPackage ? (p.variants.find(v=>v.id===variantId)?.name || "—") : qty}</strong></div>}
             </div>
           )}
 
