@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/BrandMark";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import { AdminNavigation } from "@/components/AdminNavigation";
@@ -45,7 +46,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   })).filter((group) => group.items.length > 0);
   return <div className="admin-shell" dir={lang === "en" ? "ltr" : "rtl"}>
     <aside className="admin-sidebar">
-      <Link href="/admin/dashboard" className="admin-brand"><span className="admin-brand-mark">T</span><span><b>TAIM STORE</b><small>{t("لوحة الإدارة")}</small></span></Link>
+      <Link href="/admin/dashboard" className="admin-brand"><BrandMark size={42} /><span><b>TAIM STORE</b><small>{t("لوحة الإدارة")}</small></span></Link>
       <div className="admin-side-label">{t("القائمة الرئيسية")}</div>
       <AdminNavigation groups={navGroups} />
       <div className="admin-sidebar-bottom"><span className="admin-online-dot"/> <span>{t("جلسة آمنة")} · {viewer?.name || t("مدير النظام")}</span><Link href="/" className="admin-store-link">{t("العودة إلى المتجر")} ←</Link></div>
