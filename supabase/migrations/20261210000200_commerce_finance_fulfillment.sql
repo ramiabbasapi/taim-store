@@ -275,6 +275,8 @@ begin
  if not found then raise exception 'product unavailable'; end if;
  if p_qty<v_product.min_qty or p_qty>v_product.max_qty then raise exception 'quantity outside allowed range'; end if;
  if v_product.purchase_model <> 'instant_purchase' and coalesce(trim(p_target),'')='' then raise exception 'recipient is required'; end if;
+ if v_product.purchase_model='fixed_packages_with_id' and p_package_id is null then raise exception 'select a package'; end if;
+ if v_product.purchase_model<>'fixed_packages_with_id' and p_package_id is not null then raise exception 'packages are not valid for this purchase model'; end if;
  if p_currency is null or not exists(select 1 from public.supported_currencies where code=p_currency and enabled) then raise exception 'currency unavailable'; end if;
  v_unit:=v_product.unit_price;
  if p_variant_id is not null then
@@ -298,8 +300,11 @@ begin
  end if;
  v_usd_total:=round(v_subtotal/v_rate,2);
  v_fulfillment:=coalesce(v_product.fulfillment,v_product.delivery_type,'manual');
- insert into public.orders(order_no,user_id,product_id,variant_id,package_id,product_name,target,dynamic_fields,qty,currency_code,exchange_rate_snapshot,unit_price,subtotal,total,cost_snapshot,cost,profit,base_amount_usd,currency_amount,status,fulfillment,delivery_type,idempotency_key,confirmation_expires_at)
- values('TS-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),v_uid,p_product_id,p_variant_id,p_package_id,v_product.name,coalesce(p_target,''),coalesce(p_dynamic_fields,'{}'::jsonb),p_qty,p_currency,v_rate,v_unit,v_subtotal,v_subtotal,v_product.cost_price*p_qty,v_product.cost_price*p_qty,v_subtotal-v_product.cost_price*p_qty,v_usd_total,v_subtotal,'pending_confirmation',v_fulfillment,v_fulfillment,p_idempotency_key,now()+interval '10 seconds')
+ if v_fulfillment='api' and (v_product.provider_id is null or not exists(select 1 from public.providers pr where pr.id=v_product.provider_id and pr.active and pr.mode='live')) then
+   raise exception 'active live provider is not configured';
+ end if;
+ insert into public.orders(order_no,user_id,product_id,variant_id,package_id,product_name,target,dynamic_fields,qty,currency_code,exchange_rate_snapshot,unit_price,subtotal,total,cost_snapshot,cost,profit,base_amount_usd,currency_amount,provider_id,status,fulfillment,delivery_type,idempotency_key,confirmation_expires_at)
+ values('TS-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),v_uid,p_product_id,p_variant_id,p_package_id,v_product.name,coalesce(p_target,''),coalesce(p_dynamic_fields,'{}'::jsonb),p_qty,p_currency,v_rate,v_unit,v_subtotal,v_subtotal,v_product.cost_price*p_qty,v_product.cost_price*p_qty,v_subtotal-v_product.cost_price*p_qty,v_usd_total,v_subtotal,v_product.provider_id,'pending_confirmation',v_fulfillment,v_fulfillment,p_idempotency_key,now()+interval '10 seconds')
  on conflict(user_id,idempotency_key) do nothing returning * into v_order;
  if v_order.id is null then
    select * into v_order from public.orders where user_id=v_uid and idempotency_key=p_idempotency_key;
