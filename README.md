@@ -88,7 +88,7 @@ npm run worker
 - `providers.base_url`: عنوان HTTPS الأساسي للمزود.
 - `providers.auth_type`: `none` أو `bearer` أو `api_key_header` أو `basic`.
 - `providers.secret_ref`: اسم متغير البيئة الذي يحتوي السر، وليس قيمة السر. مثال `TAIM_PROVIDER_ACME_TOKEN`.
-- `providers.request_config`: كائن JSON يحتوي `order_endpoint` (مسار يبدأ بـ `/`)، و`method` (`POST` أو `PUT`)، و`timeout_ms`، و`field_map`، ويمكنه احتواء `idempotency_header`.
+- `providers.request_config`: كائن JSON يحتوي `order_endpoint` (مسار يبدأ بـ `/`)، و`method` (`GET` أو `POST` أو `PUT`)، و`timeout_ms`، و`field_map`، ويمكنه احتواء `idempotency_header`. وللطلبات غير المتزامنة يمكن ضبط `poll_endpoint` و`poll_field_map` و`poll_status_path` وقوائم `poll_success_values` و`poll_failure_values` و`poll_pending_values` و`poll_delay_seconds`.
 - `providers.response_config`: كائن JSON منفصل يحتوي `status_path` و`external_id_path` و`success_values` و`require_success_status`؛ عامل التنفيذ يقرأ هذا الحقل مباشرة.
 - `providers.headers_config`: ترويسات إضافية ثابتة غير سرية. لا تضع Authorization أو أسراراً أو API Keys هنا؛ المصادقة تتم من متغيرات الخادم.
 - `products.provider_field_map`: يربط اسم الحقل الخارجي بمسار المصدر. `products.required_fields` و`products.optional_fields` يدعمان التحقق من الحقول والأنواع والأنماط والقيم الافتراضية. المسارات المتاحة: `order.id`, `order.order_no`, `order.target`, `order.qty`, `order.recipient.*`, `product.id`, `product.sku`, `product.name`, `provider_product.sku`, `provider_product.id`.
