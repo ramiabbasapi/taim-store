@@ -44,6 +44,7 @@
 21. `supabase/020_stock_code_fulfillment_and_refund_guard.sql` (حماية الاسترداد وتنفيذ الأكواد الرقمية؛ راجع القسم أدناه)
 22. `supabase/021_legacy_rpc_security_hardening.sql` (إلغاء صلاحيات RPC القديمة وحماية سجل المزودين؛ راجع القسم أدناه)
 23. `supabase/022_dynamic_checkout_recipient.sql` (حفظ حقول المستلم الديناميكية مع الطلب؛ راجع القسم أدناه)
+24. `supabase/023_explicit_purchase_models.sql` (تعريف نموذج الشراء لكل منتج وإعدادات الباقات؛ راجع القسم أدناه)
 
 إذا كان `000_base_schema.sql` قد طُبّق سابقاً، لا تعِد تشغيله لأنه ملف تأسيسي وليس Migration قابلاً لإعادة التشغيل. طبّق فقط ملفات الترحيل التي لم تُطبّق بعد، مع نسخة احتياطية ومراجعة سجل migrations أولاً. بعد تجهيز Auth وتأكيد البريد، اتبع `ADMIN_ACCOUNT_SETUP.md` لتفعيل أول مدير عبر SQL Editor؛ لا يوجد حساب أدمن افتراضي.
 
@@ -365,6 +366,10 @@ The migration also allows refunds only for failed/rejected orders, requires a de
 
 `supabase/021_legacy_rpc_security_hardening.sql` revokes obsolete legacy order, deposit and admin RPCs, disables the superseded service-role stock-code reservation entry point, restricts direct admin-log access, normalizes `SECURITY DEFINER` search paths, and adds a permission-checked provider audit RPC. Provider admin actions now use that narrow audit RPC. Review migration history and apply only missing migrations on a known disposable/staging database; do not execute migration 021 against production or an unknown database. `supabase/tests/021_legacy_rpc_security.sql` checks grants and guarded order, refund, fulfillment, ownership, and admin-log behavior, but has not been executed against PostgreSQL. See `FINAL_PRE_PRODUCTION_AUDIT.md` for exact ACL intent, validation steps and remaining release blockers.
 
+
+## Explicit purchase models — Migration 023
+
+`supabase/023_explicit_purchase_models.sql` adds `products.purchase_model` with three explicit values: `fixed_packages_with_id`, `instant_purchase`, and `manual_quantity_with_id`. Existing products are classified using stock-code fulfillment and existing variants as a conservative starting point; review each product in Admin → Products after applying the migration. The product editor now manages package/category rows with price, cost and amount fields. Removed package rows are disabled rather than deleted so historical orders are preserved. Apply and test on staging after checking migration history.
 
 ## Dynamic checkout recipient — Migration 022
 
