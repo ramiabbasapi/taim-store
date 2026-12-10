@@ -43,12 +43,12 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
   const safeQty = Number.isFinite(qty) && qty > 0 ? qty : 0;
   const show = (usd: number) => (currency === "SYP" ? fmtSyp(usd * rate, t("ل.س")) : fmtUsd(usd));
   const kindLabel = p.purchaseKind === "topup" ? "شحن حساب" : p.purchaseKind === "card" ? "بطاقة رقمية" : "خدمة رقمية";
-  const kindHint = p.purchaseKind === "topup"
-    ? "أدخل Player ID أو رقم الحساب، ثم اختر الكمية أو الباقة."
-    : p.purchaseKind === "card"
-      ? "اختر الفئة والكمية، وسيتم تسليم الكود الرقمي إلى طلبك."
-      : "اختر الباقة والكمية المطلوبة، وأدخل بيانات التنفيذ إذا كانت مطلوبة.";
-  const fields = p.deliveryType === "stock_codes"
+  const kindHint = fixedPackage
+    ? "اختر باقة ثابتة ثم أدخل Player ID أو بيانات الحساب."
+    : instantPurchase
+      ? "اختر الفئة وحدد الكمية إذا كانت متاحة، ثم أكمل الشراء مباشرة."
+      : "أدخل المعرّف أو بيانات التنفيذ وحدد الكمية المطلوبة.";
+  const fields = p.deliveryType === "stock_codes" || instantPurchase
     ? []
     : [...p.requiredFields, ...p.optionalFields];
   const displayFields = fields.length ? fields : (p.deliveryType === "stock_codes" || instantPurchase ? [] : [{
@@ -108,7 +108,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
               <input name="qty" type="number" inputMode="numeric" required value={qty || ""} min={hasVariants ? 1 : p.minQty} max={hasVariants ? Math.min(100, maxQty) : maxQty} onChange={(e) => setQty(Number(e.target.value))} />
             </label> : <input type="hidden" name="qty" value="1" />}
             <div className="mg-pill"><span>{t("الإجمالي")}</span><output dir="ltr" style={{ textAlign: "start" }}>{show(unit * safeQty)}</output></div>
-            {p.deliveryType === "stock_codes"
+            {p.deliveryType === "stock_codes" || instantPurchase
               ? <input type="hidden" name="target" value="digital_code" />
               : displayFields.length === 0
                 ? <label className="mg-pill wide"><span>{p.targetLabel}</span>
