@@ -3,7 +3,7 @@ import Image from "next/image";
 import { useCallback, useState } from "react";
 import { BuyModal } from "@/components/shop/BuyModal";
 import type { ShopCurrency, ShopProduct } from "@/components/shop/types";
-import { fmtSyp, fmtUsd } from "@/components/shop/format";
+import { fmtCurrency } from "@/components/shop/format";
 
 /** أيقونات المنتجات (شريط أفقي أو شبكة). الضغط على أي أيقونة يفتح نافذة الشراء بدل صفحة منفصلة. */
 export function ProductShelf({ products, currencies, rate, loggedIn, currency = "USD", favorites = [], layout = "grid" }: { products: ShopProduct[]; currencies: ShopCurrency[]; rate: number; loggedIn: boolean; currency?: "USD" | "SYP"; favorites?: number[]; layout?: "grid" | "rail" }) {
@@ -21,7 +21,7 @@ export function ProductShelf({ products, currencies, rate, loggedIn, currency = 
           <span className="app-name">{p.name}</span>
           <span className="app-price" dir="ltr">
             {p.variants.length ? "من " : ""}
-            {currency === "SYP" && rate > 0 ? fmtSyp((p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : p.unitPrice) * rate) : fmtUsd(p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : p.unitPrice)}
+            {fmtCurrency(p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : p.unitPrice, currency, rate)}
           </span>
         </button>
       ))}
