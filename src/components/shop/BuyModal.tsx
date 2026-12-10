@@ -39,7 +39,8 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
 
   useDialogA11y(dialogRef, true, onClose);
 
-  const unit = hasVariants ? (p.variants.find((v) => v.id === variantId)?.price ?? 0) : p.unitPrice;
+  const useVariantPrice = hasVariants && (fixedPackage || instantPurchase);
+  const unit = useVariantPrice ? (p.variants.find((v) => v.id === variantId)?.price ?? 0) : p.unitPrice;
   const safeQty = Number.isFinite(qty) && qty > 0 ? qty : 0;
   const show = (usd: number) => (currency === "SYP" ? fmtSyp(usd * rate, t("ل.س")) : fmtUsd(usd));
   const kindLabel = p.purchaseKind === "topup" ? "شحن حساب" : p.purchaseKind === "card" ? "بطاقة رقمية" : "خدمة رقمية";
@@ -88,7 +89,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
           <input type="hidden" name="product" value={p.id} />
           <input type="hidden" name="idem" value={idem} />
           <input type="hidden" name="currency" value={currency} />
-          <input type="hidden" name="variant" value={variantId} />
+          <input type="hidden" name="variant" value={useVariantPrice ? variantId : ""} />
           <input type="hidden" name="fields" value={JSON.stringify(fieldValues)} />
 
           <p className="mg-kind-copy">{kindHint}</p>
@@ -97,7 +98,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
               {allowed.map((c) => <button type="button" key={c.code} className="mg-chip" aria-pressed={currency === c.code} onClick={() => setCurrency(c.code)}>{c.code === "SYP" ? t("ل.س") : t("$ دولار")}</button>)}
             </div>
           )}
-          {hasVariants && (
+          {useVariantPrice && (
             <div className="mg-chips" role="group" aria-label={t("الباقة")}>
               {p.variants.map((v) => <button type="button" key={v.id} className="mg-chip" aria-pressed={variantId === v.id} onClick={() => setVariantId(v.id)}>{v.name} · {show(v.price)}</button>)}
             </div>
