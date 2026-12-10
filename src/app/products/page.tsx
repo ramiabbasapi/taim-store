@@ -64,7 +64,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
       {showCards && <div className="cat-grid">{children.map((c) => <CategoryCard key={c.id} c={c} />)}</div>}
 
       {showProducts && (failed ? <Empty emoji="⚠️" title={t("تعذّر تحميل المنتجات")} hint={t("حاول مجدداً بعد قليل")} /> :
-        list.length ? <div style={showCards ? { marginTop: 30 } : undefined}><ProductShelf products={list} currencies={currencies} rate={rate} loggedIn={!!viewer} favorites={favorites} /></div> :
+        list.length ? <div style={showCards ? { marginTop: 30 } : undefined}><ProductShelf products={list} currencies={currencies} rate={rate} loggedIn={!!viewer} currency={viewer?.currency ?? "USD"} favorites={favorites} /></div> :
         !showCards ? <Empty emoji="🔎" title={t("لا نتائج")} hint={t("جرّب كلمة بحث أخرى أو قسماً آخر")} /> : null)}
 
       {!showProducts && !showCards && <Empty emoji="🗂️" title={t("لا توجد أقسام بعد")} hint={t("تُضاف الأقسام من لوحة الإدارة")} />}
