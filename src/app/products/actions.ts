@@ -95,7 +95,8 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
     if (maxLength !== null && value.length > maxLength) return { error: "أحد الحقول أطول من الحد المطلوب" };
   }
 
-  if (product.purchase_model === "fixed_packages_with_id" && !r.data.variant) return { error: "اختر إحدى الباقات قبل المتابعة" };\n  let target = product.purchase_model === "instant_purchase" ? "digital_code" : r.data.target?.trim() || recipient.target?.trim() || "";
+  if (product.purchase_model === "fixed_packages_with_id" && !r.data.variant) return { error: "اختر إحدى الباقات قبل المتابعة" };
+  let target = product.purchase_model === "instant_purchase" ? "digital_code" : r.data.target?.trim() || recipient.target?.trim() || "";
   if (!target) {
     const first = requiredRaw.find((raw) => raw && typeof raw === "object" && typeof (raw as Record<string, unknown>).key === "string");
     if (first && typeof first === "object") {
