@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons";
 import { InstallApp } from "@/components/InstallApp";
 import { useLang, useT } from "@/components/I18n";
@@ -19,7 +19,8 @@ const memberItems: Item[] = [
   { href: "/about#agents", icon: "globe", color: "#2563EB", label: "وكلاؤنا" },
   { href: "/account/wallet", icon: "wallet", color: "#9333EA", label: "محفظتي" },
   { href: "/account/wallet/deposit", icon: "addcard", color: "#2563EB", label: "شحن الرصيد", badge: "جديد" },
-  { href: "/account/wallet", icon: "card", color: "#7C3AED", label: "سجل المعاملات" },
+  { href: "/account/payments", icon: "card", color: "#7C3AED", label: "سجل المعاملات" },
+  { href: "/account/favorites", icon: "heart", color: "#2563EB", label: "المفضلة" },
   { href: "/account/orders", icon: "clipboard", color: "#9333EA", label: "طلباتي" },
   { href: "/account/notifications", icon: "bell", color: "#2563EB", label: "الإشعارات" },
   { href: "/account/security", icon: "shield", color: "#7C3AED", label: "حسابي" },
@@ -45,9 +46,11 @@ export function StorefrontSidebar(props: {
   const lang = useLang();
   const { viewer, storeName, logoUrl, rate, theme, whatsapp, telegram } = props;
   const path = usePathname();
+  const search = useSearchParams();
   const active = (href: string) => {
     if (href === "/") return path === "/";
-    // «محفظتي» لا تُظلَّل داخل صفحة الإيداع لأن لها عنصرها الخاص
+    if (href === "/products") return path === "/products" && !search.get("all") && !search.get("cat");
+    if (href === "/products?all=1") return path === "/products" && search.get("all") === "1";
     if (href === "/account/wallet") return path === href || (path.startsWith(href + "/") && !path.startsWith("/account/wallet/deposit"));
     return path === href || path.startsWith(href + "/");
   };
@@ -110,13 +113,6 @@ export function StorefrontSidebar(props: {
           {telegram
             ? <a href={telegram} target="_blank" rel="noopener noreferrer" onClick={closeSidebarOnMobile}><Icon name="telegram" color="#2563EB" size={21} /><span>{t("التلجرام")}</span></a>
             : <Link href="/account/support" onClick={closeSidebarOnMobile}><Icon name="telegram" color="#2563EB" size={21} /><span>{t("التلجرام")}</span></Link>}
-        </nav>
-      )}
-      {viewer && (
-        <nav className="side-nav">
-          <form action={props.signOutAction}>
-            <button type="submit"><Icon name="logout" color="#9333EA" size={21} /><span>{t("تسجيل الخروج")}</span></button>
-          </form>
         </nav>
       )}
       <div className="side-sep" />
