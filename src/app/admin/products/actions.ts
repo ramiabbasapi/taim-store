@@ -49,6 +49,9 @@ export async function saveProduct(f:FormData){
  const result=id?await sb.from("products").update(row).eq("id",id).select("id").single():await sb.from("products").insert(row).select("id").single();
  if(result.error) throw new Error(result.error.message);
  const productId=Number(result.data.id);
+ const variantIds=variants.filter(v=>v.id!==undefined&&v.id!==null&&v.id!=="").map(v=>Number(v.id));
+ if(variantIds.some(v=>!Number.isSafeInteger(v)||v<1)||new Set(variantIds).size!==variantIds.length) throw new Error("معرّفات الباقات غير صالحة أو مكررة");
+ if(variantIds.length){const {data:owned,error:ownedError}=await sb.from("product_variants").select("id").eq("product_id",productId).in("id",variantIds);if(ownedError||!owned||owned.length!==variantIds.length)throw new Error("إحدى الباقات المحددة لا تتبع هذا المنتج");}
  const {error:deactivateError}=await sb.from("product_variants").update({active:false}).eq("product_id",productId);
  if(deactivateError) throw new Error("تم حفظ المنتج لكن تعذر تحديث حالة الباقات");
  for(let index=0;index<variants.length;index++){
