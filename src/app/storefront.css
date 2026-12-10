@@ -952,7 +952,7 @@ nav[aria-label="التنقل السريع"]{display:none}
   letter-spacing:.06em;
 }
 .admin-nav-link:hover,
-.admin-nav-link[href="/admin/dashboard"]{
+.admin-nav-link.is-active{
   background:rgba(124,58,237,.16);
   border-color:rgba(147,51,234,.22);
   color:#FFFFFF;
@@ -1028,4 +1028,75 @@ nav[aria-label="التنقل السريع"]{display:none}
     justify-content:center;
     padding-inline:0;
   }
+}
+
+
+/* Responsive administration console: usable on phones and tablets */
+.admin-nav-link.is-active{
+  background:linear-gradient(100deg,rgba(124,58,237,.24),rgba(37,99,235,.14));
+  border-color:rgba(147,51,234,.34);
+  color:#fff;
+  box-shadow:inset -3px 0 0 #2563EB;
+}
+@media(max-width:900px){
+  .admin-shell{display:block;min-height:100dvh}
+  .admin-sidebar{
+    position:relative;
+    top:auto;
+    width:100%;
+    height:auto;
+    max-height:none;
+    padding:12px 14px 8px;
+    overflow:visible;
+    border-left:0;
+    border-bottom:1px solid #222D46;
+  }
+  .admin-brand{padding:4px 4px 10px}
+  .admin-side-label,.admin-sidebar-bottom{display:none}
+  .admin-nav{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    padding:10px 0 6px;
+    scrollbar-width:thin;
+    -webkit-overflow-scrolling:touch;
+  }
+  .admin-nav-group{display:contents}
+  .admin-nav-label{display:none}
+  .admin-nav-link{
+    display:inline-flex;
+    flex:0 0 auto;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    min-height:40px;
+    padding:8px 12px;
+    border:1px solid #222D46;
+    border-radius:12px;
+    background:#11182B;
+    white-space:nowrap;
+    font-size:12px;
+  }
+  .admin-nav-link.is-active{border-color:#7C3AED}
+  .admin-workspace{min-width:0;width:100%}
+  .admin-topbar{
+    position:sticky;
+    top:0;
+    z-index:30;
+    min-height:62px;
+    padding:10px 14px;
+  }
+  .admin-content{min-width:0;padding:0 12px 24px;overflow-x:hidden}
+}
+@media(max-width:520px){
+  .admin-sidebar{padding-inline:10px}
+  .admin-brand-mark{width:36px;height:36px}
+  .admin-topbar{min-height:56px}
+  .admin-topbar b{font-size:13px}
+  .admin-breadcrumb{font-size:9px}
+  .admin-top-link{font-size:11px}
+  .admin-content .grid{min-width:0}
+  .admin-content table{display:block;max-width:100%;overflow-x:auto}
 }
