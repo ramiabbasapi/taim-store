@@ -6,6 +6,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { InstallApp } from "@/components/InstallApp";
 import { useLang, useT } from "@/components/I18n";
 import { closeSidebarOnMobile } from "@/components/sidebar-state";
+import { fmtCurrency } from "@/components/shop/format";
 
 type Viewer = { name: string; balance: number; vip: number; isAdmin: boolean; currency: "USD" | "SYP" } | null;
 type Item = { href: string; icon: IconName; color: string; label: string; badge?: string };
@@ -49,8 +50,7 @@ export function StorefrontSidebar(props: {
       <Icon name={i.icon} color={i.color} size={21} /><span>{t(i.label)}</span>{i.badge && <em className="side-badge" style={{ fontStyle: "normal" }}>{t(i.badge)}</em>}
     </Link>
   );
-  const usd = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(viewer?.balance ?? 0);
-  const syp = viewer && rate > 0 ? new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(viewer.balance * rate) : null;
+  const balanceLabel = viewer ? fmtCurrency(viewer.balance, viewer.currency, rate) : "";
 
   return <>
     <button type="button" className="side-scrim" onClick={closeSidebarOnMobile} aria-label={t("إغلاق القائمة")} />
@@ -65,8 +65,7 @@ export function StorefrontSidebar(props: {
           <div className="side-avatar">{viewer.name.trim()[0]?.toUpperCase() || "T"}</div>
           <b>{viewer.name || t("عميل TAIM")}</b>
           <span className="side-tier">VIP {viewer.vip} ★</span>
-          <span className="side-balance" dir="ltr">${usd}</span>
-          {syp && <span className="side-balance-sub" dir="ltr">≈ {syp} {t("ل.س")}</span>}
+          <span className="side-balance" dir="ltr">{balanceLabel}</span>
         </div>
         <div className="side-actions">
           <Link href="/account/notifications" className="round-btn" aria-label={t("الإشعارات")} onClick={closeSidebarOnMobile}><Icon name="bell" size={18} /></Link>
