@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 
 export type Slide = { id: number; title: string; subtitle: string; image: string; link: string | null; durationSeconds?: number };
@@ -28,8 +29,7 @@ export function BannerSlider({ slides }: { slides: Slide[] }) {
       <div className="slider-track" style={{ transform: `translateX(${i * 100}%)` }}>
         {slides.map((s, k) => (
           <div key={s.id} className="slide" role="group" aria-roledescription="slide" aria-label={`${k + 1} من ${n}`} aria-hidden={k !== i}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={s.image} alt="" loading={k === 0 ? "eager" : "lazy"} />
+            <Image src={s.image} alt="" fill sizes="100vw" priority={k === 0} loading={k === 0 ? "eager" : "lazy"} unoptimized={!s.image.startsWith("/")} />
             <div className="slide-shade" />
             <Wrap link={k === i ? s.link : null}>
               <div className="slide-txt">
