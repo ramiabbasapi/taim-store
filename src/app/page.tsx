@@ -39,7 +39,9 @@ export default async function Home() {
   ]);
   const cats = catsRaw.map((c) => ({ ...c, title: pick(lang, c.title, c.title_en) }));
   const featured = await toShopProducts((featR.data ?? []) as never[], lang);
-  const latest = await toShopProducts((newR.data ?? []) as never[], lang);
+  const featuredIds = new Set(featured.map((product) => product.id));
+  const latestRows = ((newR.data ?? []) as { id: number }[]).filter((product) => !featuredIds.has(product.id));
+  const latest = await toShopProducts(latestRows as never[], lang);
   const own = (key: string, fb: string) => (lang === "en" ? t(fb) : s[key]?.trim() || fb);
 
   const now = Date.now();
