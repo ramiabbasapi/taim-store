@@ -34,8 +34,8 @@ export default async function Wallet({ searchParams }: { searchParams: Promise<{
   const waiting = (pending ?? []).reduce((s, x) => s + Number(x.credit), 0);
   const rows = (r.kind ? all.filter((x) => x.kind === r.kind) : all).slice(0, SHOW);
   const balance = Number(p?.balance ?? 0);
-  const currency = p?.preferred_currency === "SYP" && rate > 0 ? "SYP" : "USD";
-  const display = (value: number) => currency === "SYP" ? fmtSyp(value * rate, t("ل.س")) : fmtUsd(value);
+  const currency = p?.preferred_currency === "SYP" ? "SYP" : "USD";
+  const display = (value: number) => currency === "SYP" && rate <= 0 ? "سعر الصرف غير متاح" : currency === "SYP" ? fmtSyp(value * rate, t("ل.س")) : fmtUsd(value);
 
   const href = (kind: string | null) => `/account/wallet?from=${r.from}&to=${r.to}${kind ? `&kind=${kind}` : ""}`;
   const stats: [string, number][] = [[t("رصيدك الحالي"), balance], [t("إجمالي المشتريات"), purchases], [t("إجمالي الإيداعات"), deposits], [t("إيداعات قيد المراجعة"), waiting]];
