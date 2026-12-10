@@ -80,6 +80,75 @@ async function processOne() {
   return true;
 }
 
+
+const telegramToken = process.env.TELEGRAM_BOT_TOKEN;
+
+async function processTelegramNotification() {
+  if (!telegramToken) return false;
+  const { data: events, error } = await db.from('telegram_notification_outbox')
+    .select('id,user_id,order_no,product_name,order_status,attempts')
+    .is('sent_at', null).order('created_at', { ascending: true }).limit(5);
+  if (error) throw error;
+  if (!events?.length) return false;
+
+  const statusLabels = {
+    pending_confirmation: 'بانتظار تأكيد الطلب',
+    queued: 'قيد الانتظار',
+    processing: 'قيد التنفيذ',
+    awaiting_response: 'بانتظار رد مزود الخدمة',
+    completed: 'مكتمل بنجاح ✅',
+    failed: 'تعذر تنفيذ الطلب',
+    cancelled: 'ملغي',
+    refunded: 'تم استرداد المبلغ',
+    manual_review: 'يحتاج إلى مراجعة الدعم',
+  };
+
+  for (const event of events) {
+    const { data: profile, error: profileError } = await db.from('profiles')
+      .select('telegram_chat_id').eq('id', event.user_id).maybeSingle();
+    if (profileError) throw profileError;
+    if (!profile?.telegram_chat_id) {
+      await db.from('telegram_notification_outbox').update({
+        sent_at: new Date().toISOString(),
+        last_error: 'Telegram account was not linked when the event was processed',
+      }).eq('id', event.id).is('sent_at', null);
+      continue;
+    }
+
+    const message = [
+      '🔔 إشعار من TAIM STORE',
+      '',
+      `رقم الطلب: ${event.order_no}`,
+      `المنتج: ${event.product_name}`,
+      `الحالة: ${statusLabels[event.order_status] || event.order_status}`,
+      '',
+      'يمكنك متابعة تفاصيل الطلب من صفحة «طلباتي» في المتجر.',
+    ].join('\\n');
+
+    try {
+      const response = await fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ chat_id: profile.telegram_chat_id, text: message }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.description || 'Telegram send failed');
+      await db.from('telegram_notification_outbox').update({
+        sent_at: new Date().toISOString(), attempts: event.attempts + 1, last_error: null,
+      }).eq('id', event.id).is('sent_at', null);
+    } catch (sendError) {
+      const attempts = event.attempts + 1;
+      await db.from('telegram_notification_outbox').update({
+        attempts,
+        last_error: String(sendError).slice(0, 500),
+        ...(attempts >= 5 ? { sent_at: new Date().toISOString() } : {}),
+      }).eq('id', event.id).is('sent_at', null);
+      console.error('Telegram notification delivery failed:', sendError);
+    }
+  }
+  return true;
+}
+
 async function main() {
   console.log('TAIM STORE provider worker started');
   while (!stopping) {
