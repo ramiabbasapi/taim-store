@@ -1,6 +1,7 @@
 "use server";
 import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { ensureTelegramWebhook, telegramBotUsername } from "@/lib/telegram";
@@ -40,9 +41,6 @@ export async function disconnectTelegram(): Promise<{ ok?: boolean; error?: stri
   return { ok: true };
 }
 
-import {revalidatePath} from "next/cache";
-import {redirect} from "next/navigation";
-import {requireUser} from "@/lib/auth";
 
 export async function updateProfile(formData: FormData) {
  const {sb,user}=await requireUser();
