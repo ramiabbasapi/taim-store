@@ -8,23 +8,51 @@ import { ensureTelegramWebhook, telegramBotUsername } from "@/lib/telegram";
 
 export async function createTelegramLink(): Promise<{ url?: string; error?: string }> {
   const { user } = await requireUser();
+  let stage: "telegram_auth" | "telegram_webhook" | "database" = "telegram_auth";
   try {
-    const username = telegramBotUsername();
+    // Ask Telegram for the canonical bot username instead of trusting a separately
+    // configured username that may be missing or mistyped in Railway.
+    const bot = await (await import("@/lib/telegram")).telegramApi<{
+      id: number;
+      is_bot: boolean;
+      username?: string;
+    }>("getMe", {});
+    if (!bot.is_bot || !bot.username) {
+      throw new Error("Telegram getMe did not return a bot username");
+    }
+
+    stage = "telegram_webhook";
     await ensureTelegramWebhook();
+
+    stage = "database";
     const token = randomBytes(32).toString("base64url");
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const admin = supabaseAdmin() as any;
-    await admin.from("telegram_link_tokens").delete().eq("user_id", user.id).is("consumed_at", null);
-    const { error } = await admin.from("telegram_link_tokens").insert({
+    const { error: cleanupError } = await admin
+      .from("telegram_link_tokens")
+      .delete()
+      .eq("user_id", user.id)
+      .is("consumed_at", null);
+    if (cleanupError) throw cleanupError;
+
+    const { error: insertError } = await admin.from("telegram_link_tokens").insert({
       user_id: user.id,
       token_hash: tokenHash,
       expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
     });
-    if (error) throw error;
-    return { url: `https://t.me/${username}?start=${token}` };
+    if (insertError) throw insertError;
+
+    return { url: `https://t.me/${bot.username}?start=${token}` };
   } catch (error) {
-    console.error("Telegram link creation failed:", error);
-    return { error: "تعذر إنشاء رابط الربط. تأكد من متغيرات البوت في Railway ثم حاول مجدداً." };
+    const detail = error instanceof Error ? error.message : String(error);
+    console.error("Telegram link creation failed", { stage, detail });
+    if (stage === "telegram_auth") {
+      return { error: "تعذر الاتصال ببوت تلغرام. تحقق من TELEGRAM_BOT_TOKEN في Railway وأن التوكن صحيح." };
+    }
+    if (stage === "telegram_webhook") {
+      return { error: "تم الوصول إلى البوت لكن تعذر تفعيل Webhook. تحقق من أن رابط الموقع يعمل وأن Telegram يستطيع الوصول إلى /api/telegram/webhook." };
+    }
+    return { error: "تم إعداد البوت، لكن تعذر حفظ رابط الربط في قاعدة البيانات. تحقق من SUPABASE_SERVICE_ROLE_KEY وصلاحيات جدول telegram_link_tokens." };
   }
 }
 
