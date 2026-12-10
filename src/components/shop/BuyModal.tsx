@@ -35,7 +35,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
   const showQuantity = !fixedPackage && (!instantPurchase || p.maxQty > 1 || p.minQty > 1);
   const maxQty = p.deliveryType === "stock_codes" ? Math.min(100, p.maxQty) : p.maxQty;
   const [variantId, setVariantId] = useState<number | "">(p.variants[0]?.id ?? "");
-  const [qty, setQty] = useState<number>(fixedPackage || hasVariants ? 1 : p.minQty);
+  const [qty, setQty] = useState<number>(fixedPackage || (instantPurchase && hasVariants) ? 1 : p.minQty);
 
   useDialogA11y(dialogRef, true, onClose);
 
