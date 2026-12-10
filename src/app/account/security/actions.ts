@@ -46,6 +46,21 @@ export async function createTelegramLink(): Promise<{ url?: string; error?: stri
   }
 }
 
+export async function diagnoseTelegramWebhook(): Promise<{ ok?: boolean; username?: string; webhookUrl?: string; pendingUpdates?: number; lastError?: string | null; error?: string }> {
+  await requireUser();
+  try {
+    const bot = await telegramApi<{ username?: string }>("getMe", {});
+    let info = await telegramApi<{ url?: string; pending_update_count?: number; last_error_message?: string }>("getWebhookInfo", {});
+    if (info.url !== "https://taim-store.me/api/telegram/webhook") {
+      await ensureTelegramWebhook();
+      info = await telegramApi("getWebhookInfo", {});
+    }
+    return { ok: info.url === "https://taim-store.me/api/telegram/webhook", username: bot.username, webhookUrl: info.url || "", pendingUpdates: info.pending_update_count || 0, lastError: info.last_error_message || null };
+  } catch (error) {
+    console.error("Telegram webhook diagnostics failed", error);
+    return { error: "تعذر قراءة حالة البوت من تلغرام. تحقق من TELEGRAM_BOT_TOKEN في Railway." };
+  }
+}
 export async function disconnectTelegram(): Promise<{ ok?: boolean; error?: string }> {
   const { user } = await requireUser();
   const admin = supabaseAdmin();
