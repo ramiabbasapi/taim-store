@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const migrationDir = path.join(root, 'supabase');
-const expected = Array.from({ length: 24 }, (_, i) => String(i).padStart(3, '0'));
+const expected = Array.from({ length: 25 }, (_, i) => String(i).padStart(3, '0'));
 const entries = await readdir(migrationDir, { withFileTypes: true });
 const migrations = entries
   .filter(entry => entry.isFile() && /^\d{3}_.+\.sql$/.test(entry.name))
@@ -38,6 +38,7 @@ const requiredSqlTests = [
   'tests/021_legacy_rpc_security.sql',
   'tests/022_dynamic_checkout_recipient.sql',
   'tests/023_explicit_purchase_models.sql',
+  'tests/024_provider_status_polling.sql',
 ];
 for (const relative of requiredSqlTests) {
   try {
