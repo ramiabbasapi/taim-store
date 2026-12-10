@@ -19,6 +19,12 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.supported_currencies WHERE code='USD' AND enabled AND is_default
   ) THEN RAISE EXCEPTION 'USD default currency is missing'; END IF;
+  IF has_column_privilege('authenticated','public.profiles','balance','UPDATE') OR has_column_privilege('authenticated','public.profiles','is_admin','UPDATE') OR has_column_privilege('authenticated','public.profiles','vip_level','UPDATE') THEN
+    RAISE EXCEPTION 'Authenticated users can modify protected profile columns'; END IF;
+  IF NOT has_column_privilege('authenticated','public.profiles','name','UPDATE') THEN
+    RAISE EXCEPTION 'Profile display-name update privilege is missing'; END IF;
+  IF EXISTS (SELECT 1 FROM (SELECT tablename,roles,cmd FROM pg_policies WHERE schemaname='public' GROUP BY tablename,roles,cmd HAVING count(*)>1) p) THEN
+    RAISE EXCEPTION 'Duplicate permissive RLS policy groups remain'; END IF;
   IF NOT has_function_privilege('authenticated','public.place_order_v4(integer,bigint,text,integer,text,text,jsonb)','EXECUTE') THEN
     RAISE EXCEPTION 'Authenticated checkout RPC grant is missing'; END IF;
   IF has_function_privilege('anon','public.place_order_v4(integer,bigint,text,integer,text,text,jsonb)','EXECUTE') THEN
