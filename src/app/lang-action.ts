@@ -1,10 +1,13 @@
 "use server";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
-/** يحفظ لغة الواجهة في كوكي (سنة) ويعيد رسم الصفحة الحالية. القيمة محصورة بـ ar/en. */
+/** Save the language preference and return to the same route so every server-rendered page is rebuilt. */
 export async function setLang(formData: FormData) {
   const v = formData.get("lang") === "en" ? "en" : "ar";
   (await cookies()).set("lang", v, { path: "/", maxAge: 31_536_000, sameSite: "lax" });
   revalidatePath("/", "layout");
+  const currentPath = (await headers()).get("x-pathname") || "/";
+  redirect(currentPath.startsWith("/") && !currentPath.startsWith("//") ? currentPath : "/");
 }
