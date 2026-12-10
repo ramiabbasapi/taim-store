@@ -12,7 +12,7 @@ export async function createTelegramLink(): Promise<{ url?: string; error?: stri
     await ensureTelegramWebhook();
     const token = randomBytes(32).toString("base64url");
     const tokenHash = createHash("sha256").update(token).digest("hex");
-    const admin = supabaseAdmin();
+    const admin = supabaseAdmin() as any;
     await admin.from("telegram_link_tokens").delete().eq("user_id", user.id).is("consumed_at", null);
     const { error } = await admin.from("telegram_link_tokens").insert({
       user_id: user.id,
