@@ -20,11 +20,16 @@ function sameSecret(received: string | null, expected: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+export async function GET() {
+  return NextResponse.json({ ok: true, service: "telegram-webhook" });
+}
+
 export async function POST(request: Request) {
   let expected: string;
   try { expected = telegramWebhookSecret(); }
   catch { return NextResponse.json({ ok: false }, { status: 503 }); }
   if (!sameSecret(request.headers.get("x-telegram-bot-api-secret-token"), expected)) {
+    console.error("Telegram webhook rejected request: invalid secret header");
     return NextResponse.json({ ok: false }, { status: 401 });
   }
 
@@ -41,7 +46,8 @@ export async function POST(request: Request) {
 
   const token = text.split(/\s+/, 2)[1] || "";
   if (!/^[A-Za-z0-9_-]{30,80}$/.test(token)) {
-    await telegramApi("sendMessage", { chat_id: chatId, text: "أهلاً بك في TAIM STORE ❤️\nلربط حسابك، افتح صفحة حسابي في المتجر واضغط «ربط حساب تلغرام»." }).catch(() => undefined);
+    console.info("Telegram webhook received /start without a valid link payload");
+    await telegramApi("sendMessage", { chat_id: chatId, text: "أهلاً بك في TAIM STORE ❤️\nلربط حسابك، ارجع إلى صفحة حسابي في المتجر واضغط «ربط حساب تلغرام»، ثم افتح زر «أكمل الربط» مباشرة حتى يتم إرسال رمز الربط تلقائياً." }).catch((error) => console.error("Telegram welcome reply failed", error));
     return NextResponse.json({ ok: true });
   }
 
@@ -52,7 +58,8 @@ export async function POST(request: Request) {
     .eq("token_hash", tokenHash).maybeSingle();
 
   if (error || !link || link.consumed_at || new Date(link.expires_at).getTime() < Date.now()) {
-    await telegramApi("sendMessage", { chat_id: chatId, text: "رابط الربط غير صالح أو انتهت صلاحيته. أنشئ رابطاً جديداً من صفحة حسابك في TAIM STORE." }).catch(() => undefined);
+    console.error("Telegram link token lookup failed", { hasError: Boolean(error), found: Boolean(link), consumed: Boolean(link?.consumed_at), expired: Boolean(link && new Date(link.expires_at).getTime() < Date.now()) });
+    await telegramApi("sendMessage", { chat_id: chatId, text: "رابط الربط غير صالح أو انتهت صلاحيته. أنشئ رابطاً جديداً من صفحة حسابك في TAIM STORE." }).catch((sendError) => console.error("Telegram invalid-link reply failed", sendError));
     return NextResponse.json({ ok: true });
   }
 
