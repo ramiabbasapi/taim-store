@@ -93,7 +93,7 @@ export default async function Home() {
 
       {featured.length > 0 && <>
         <div className="section-head"><h2>{own("home_featured_title", "الأكثر طلباً")}</h2></div>
-        <ProductShelf products={featured} currencies={currencies} rate={rate} loggedIn={!!viewer} favorites={favorites} layout="rail" />
+        <ProductShelf products={featured} currencies={currencies} rate={rate} loggedIn={!!viewer} currency={viewer?.currency ?? "USD"} favorites={favorites} layout="rail" />
       </>}
 
 
