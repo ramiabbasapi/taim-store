@@ -14,12 +14,14 @@ const expected = [
   '20261210133715_20261210000500_application_compatibility_and_security.sql',
   '20261210135027_20261210000600_profile_privileges_and_rls_policy_cleanup.sql',
   '20261210135051_20261210000700_finish_rls_policy_cleanup.sql',
+  '20261210232500_add_profile_preferred_currency.sql',
+  '20261210234000_persist_signup_currency_in_profile.sql',
 ];
 
 const errors = [];
 const migrations = (await readdir(migrationDir)).filter(name => name.endsWith('.sql')).sort();
 if (JSON.stringify(migrations) !== JSON.stringify(expected)) {
-  errors.push('Migration directory does not exactly match the five ordered, tracked migrations.');
+  errors.push('Migration directory does not exactly match the ordered, tracked migrations.');
   errors.push(`Found: ${migrations.join(', ') || '(none)'}`);
 }
 
