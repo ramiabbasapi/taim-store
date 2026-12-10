@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useT } from "@/components/I18n";
 
 type NavItem = { href: string; icon: string; label: string; external?: boolean };
 
 export function BottomNav({ loggedIn, telegram }: { loggedIn: boolean; telegram: string | null }) {
   const path = usePathname();
+  const t = useT();
   const supportHref = telegram || (loggedIn ? "/account/support" : "/about#contact");
   const supportLabel = telegram ? "التلجرام" : "الدعم";
   const items: NavItem[] = [
