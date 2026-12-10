@@ -137,10 +137,10 @@ test('supports GET providers by encoding mapped fields as query parameters witho
     const result = await executeProviderOrder({
       provider: {
         adapter_code: 'generic_http', base_url: 'https://provider.example', auth_type: 'none',
-        request_config: { order_endpoint: '/api/order', method: 'GET', field_map: { product_id: 'provider_product.id', qty: 'order.qty', uuid: 'order.order_no' } },
+        request_config: { order_endpoint: '/api/order', method: 'GET', field_map: { product_id: 'provider_product.id', qty: 'order.qty', uuid: 'order.idempotency_key' } },
         response_config: { status_path: 'status', external_id_path: 'order_id', success_values: ['completed'] },
       },
-      order: { id: 12, order_no: 'stable-uuid', target: '123456', qty: 2 },
+      order: { id: 12, order_no: 'TS-12', idempotency_key: 'stable-uuid', target: '123456', qty: 2 },
       product: {}, providerProduct: { id: 77 },
     });
     assert.equal(result.outcome, 'completed');
@@ -179,8 +179,8 @@ test('polls provider status by configured GET query mapping and classifies compl
   try {
     const result = await checkProviderOrder({
       provider: { adapter_code: 'generic_http', base_url: 'https://provider.example', auth_type: 'none',
-        request_config: { poll_endpoint: '/checkordersbyuuid', poll_field_map: { uuids: 'order.order_no' }, poll_status_path: 'data.status' } },
-      order: { id: 101, order_no: 'stable-uuid', target: '123456', qty: 1 },
+        request_config: { poll_endpoint: '/checkordersbyuuid', poll_field_map: { uuids: 'order.idempotency_key' }, poll_status_path: 'data.status' } },
+      order: { id: 101, order_no: 'TS-101', idempotency_key: 'stable-uuid', target: '123456', qty: 1 },
       providerProduct: null, externalRef: 'MG-101',
     });
     assert.equal(result.outcome, 'completed');
