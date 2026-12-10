@@ -8,7 +8,7 @@ import { getT } from "@/lib/i18n-server";
 import { pick } from "@/lib/i18n";
 import { PageHead } from "@/components/shop/PageHead";
 import { ProductBuy } from "@/components/shop/ProductBuy";
-import { fmtSyp, fmtUsd } from "@/components/shop/format";
+import { fmtCurrency } from "@/components/shop/format";
 import { hasPublicSupabaseEnv } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +41,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           <span className="product-kind">{shop.purchaseKind === "topup" ? "شحن ألعاب وحسابات" : shop.purchaseKind === "card" ? "بطاقات رقمية" : "خدمات رقمية"}</span>
           <h2>{shop.name}</h2>
           {desc && <p>{desc}</p>}
-          <div className="price">{shop.variants.length ? t("ابتداءً من") + " " : ""}{viewer?.currency === "SYP" && rate > 0 ? fmtSyp(from * rate, t("ل.س")) : fmtUsd(from)}</div>
+          <div className="price">{shop.variants.length ? t("ابتداءً من") + " " : ""}{fmtCurrency(from, viewer?.currency ?? "USD", rate, t("ل.س"))}</div>
           <ProductBuy product={shop} currencies={currencies} rate={rate} loggedIn={!!viewer} preferredCurrency={viewer?.currency ?? "USD"} favorite={favorites.includes(shop.id)} />
         </div>
       </div>
