@@ -38,7 +38,7 @@ export async function selectTolerant<T>(run: (cols: string) => PromiseLike<{ dat
 type RawProduct = {
   id: number; name: string; name_en?: string | null; image_url: string | null; unit: string | null; unit_price: number | string;
   min_qty: number | null; max_qty: number | null; target_label: string | null; short_description_ar?: string | null;
-  delivery_type?: string | null; fulfillment?: string | null;
+  delivery_type?: string | null; fulfillment?: string | null; purchase_model?: string | null;
   required_fields?: unknown; optional_fields?: unknown;
   categories?: { title: string; emoji: string | null; c1: string | null; c2: string | null } | null;
 };
@@ -83,13 +83,15 @@ export async function toShopProducts(rows: RawProduct[], lang: Lang = "ar"): Pro
     const deliveryType = r.delivery_type === "stock_codes" || r.delivery_type === "staff" ? r.delivery_type :
       r.delivery_type === "api" || r.fulfillment === "api" ? "api" : "manual";
     const target = r.target_label || "";
-    const purchaseKind = deliveryType === "stock_codes" ? "card" :
+    const purchaseModel = r.purchase_model === "fixed_packages_with_id" || r.purchase_model === "instant_purchase" || r.purchase_model === "manual_quantity_with_id" ? r.purchase_model : deliveryType === "stock_codes" ? "instant_purchase" : (byProduct.get(r.id)?.length ? "fixed_packages_with_id" : "manual_quantity_with_id");
+    const purchaseKind = purchaseModel === "instant_purchase" || deliveryType === "stock_codes" ? "card" :
       /player|id|حساب|معرف|رقم/i.test(target) ? "topup" : "digital";
     return {
     id: r.id, name: pick(lang, r.name, r.name_en), image: r.image_url, unit: r.unit ?? "", unitPrice: Number(r.unit_price),
     minQty: r.min_qty ?? 1, maxQty: r.max_qty ?? 100000, targetLabel: r.target_label || "المعرّف",
     deliveryType,
     purchaseKind,
+    purchaseModel,
     emoji: r.categories?.emoji ?? "🎮", c1: r.categories?.c1 ?? "#6d3df0", c2: r.categories?.c2 ?? "#22d3ee",
     variants: byProduct.get(r.id) ?? [],
     requiredFields: Array.isArray(r.required_fields) ? r.required_fields.map((x) => normalizeField(x, lang, true)).filter((x): x is PurchaseField => !!x) : [],
