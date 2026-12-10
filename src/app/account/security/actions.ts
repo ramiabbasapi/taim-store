@@ -51,3 +51,23 @@ export async function completeTotpChallenge(_:ActionState,formData:FormData):Pro
  if(error)return {error:"رمز التحقق غير صحيح أو منتهي الصلاحية."};
  revalidatePath("/account/security");return {ok:"تم التحقق من هويتك ورفع مستوى الجلسة."};
 }
+
+
+export async function changeAccountPassword(formData: FormData) {
+ const { sb, user } = await requireUser();
+ const currentPassword = String(formData.get("current_password") || "");
+ const newPassword = String(formData.get("new_password") || "");
+ const confirmPassword = String(formData.get("confirm_password") || "");
+ if (!user.email) redirect("/account/security?error=password-account");
+ if (currentPassword.length === 0 || newPassword.length < 8 || !/[A-Za-z\u0600-\u06FF]/.test(newPassword) || !/\d/.test(newPassword)) {
+  redirect("/account/security?error=password-rules");
+ }
+ if (newPassword !== confirmPassword) redirect("/account/security?error=password-mismatch");
+ if (currentPassword === newPassword) redirect("/account/security?error=password-same");
+ const { error: verifyError } = await sb.auth.signInWithPassword({ email: user.email, password: currentPassword });
+ if (verifyError) redirect("/account/security?error=password-current");
+ const { error: updateError } = await sb.auth.updateUser({ password: newPassword });
+ if (updateError) redirect("/account/security?error=password-update");
+ revalidatePath("/account/security");
+ redirect("/account/security?password=changed");
+}
