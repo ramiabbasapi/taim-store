@@ -342,7 +342,7 @@ See `FINANCIAL_INTEGRITY_PHASE18.md` and `COMPLETION_STATUS_PHASE18.md`. Migrati
 - In Admin → Providers, configure the provider base URL, server-side secret variable names, request mapping, response mapping, idempotency support and webhook secret reference.
 - For each API product, choose its provider, enter the supplier SKU (or linked provider product ID), and define its own `provider_field_map`. A product with manual fulfillment needs no provider.
 - In Admin → Wallet payment methods, choose manual or API. Manual methods continue to require proof and admin approval. API methods create a checkout link and are credited only after a valid HMAC-SHA256 webhook is received at `/api/webhooks/deposits/<provider-code>`. The provider's webhook payload paths and signature header are configured per payment method.
-- The generic connector currently supports HTTPS JSON POST/PUT with Bearer, API-Key header, or Basic authentication. It does not claim compatibility with arbitrary supplier APIs: each supplier's endpoint, field names, response paths, idempotency behavior, and webhook signature format must match the configured contract and be tested in sandbox.
+- The generic connector supports HTTPS GET requests (mapped fields are encoded as query parameters) and JSON POST/PUT requests, with Bearer, API-Key header, or Basic authentication. It does not claim compatibility with arbitrary supplier APIs: each supplier's endpoint, field names, response paths, idempotency behavior, and webhook signature format must match the configured contract and be tested in sandbox.
 
 
 ## Phase 19 — admin, storefront and provider-backed wallet methods
