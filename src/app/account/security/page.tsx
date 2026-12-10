@@ -5,8 +5,8 @@ import { updateProfile } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function AccountSecurity({ searchParams }: { searchParams: Promise<{ mfa?: string }> }) {
-  const { mfa } = await searchParams;
+export default async function AccountSecurity({ searchParams }: { searchParams: Promise<{ mfa?: string; error?: string; saved?: string }> }) {
+  const { mfa, error, saved } = await searchParams;
   const { sb, user } = await requireUser();
   const [{ data: factorData }, { data: aal }, { data: profile }] = await Promise.all([
     sb.auth.mfa.listFactors(),
@@ -19,6 +19,8 @@ export default async function AccountSecurity({ searchParams }: { searchParams: 
       <PageHead title="الحماية" icon="shield" back="/" />
       <div className="panel">
         <h2>بيانات الحساب</h2>
+        {saved === "1" && <p role="status" className="mg-msg" style={{ marginBottom: 12 }}>تم حفظ بيانات حسابك بنجاح.</p>}
+        {error && <p role="alert" className="mg-msg err" style={{ marginBottom: 12 }}>{error === "profile-save" ? "تعذر حفظ بيانات الحساب. تحقق من الاتصال وحاول مجدداً." : error === "invalid-name" ? "الاسم يجب أن يتكون من حرفين على الأقل." : error === "invalid-language" ? "اللغة المختارة غير صالحة." : error === "invalid-currency" ? "العملة المختارة غير مدعومة." : "حدث خطأ أثناء حفظ البيانات."}</p>}
         <form action={updateProfile} className="grid gap-3 sm:grid-cols-2 mt-3">
           <label className="text-sm">الاسم<input name="name" required minLength={2} maxLength={100} defaultValue={profile?.name || ""} className="field mt-1" /></label>
           <label className="text-sm">رقم الهاتف<input name="phone" maxLength={40} dir="ltr" defaultValue={profile?.phone || ""} className="field mt-1" placeholder="+963..." /></label>
