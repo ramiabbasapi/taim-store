@@ -2,7 +2,8 @@ import { requireUser } from "@/lib/auth";
 import { getT } from "@/lib/i18n-server";
 import { Icon } from "@/components/icons";
 import { PageHead } from "@/components/shop/PageHead";
-import { fmtDateTime, fmtUsd } from "@/components/shop/format";
+import { fmtDateTime, fmtCurrency } from "@/components/shop/format";
+import { getSypRate } from "@/lib/shop";
 import { DeliveredCodes } from "@/components/shop/DeliveredCodes";
 import Link from "next/link";
 
@@ -14,8 +15,13 @@ const ST: Record<string, string> = {
 const tone = (s: string) => (["completed", "done", "paid"].includes(s) ? "ok" : ["failed", "cancelled", "rejected"].includes(s) ? "err" : ["refunded", "pending", "awaiting_payment"].includes(s) ? "warn" : "");
 
 export default async function Orders({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
-  const { sb } = await requireUser();
+  const { sb, user } = await requireUser();
   const { t } = await getT();
+  const [{ data: profile }, rate] = await Promise.all([
+    sb.from("profiles").select("preferred_currency").eq("id", user.id).single(),
+    getSypRate(),
+  ]);
+  const currency = profile?.preferred_currency === "SYP" ? "SYP" : "USD";
   const sp = await searchParams;
   const { data: orderData, error } = await sb.from("orders").select("id,order_no,product_name,target,recipient,qty,price,status,created_at,currency_code,currency_amount,exchange_rate_snapshot,vip_level_snapshot,vip_discount_percent,delivery_type").order("id", { ascending: false }).limit(50);
   const orderIds = (orderData ?? []).map((order) => order.id);
