@@ -24,7 +24,7 @@ create unique index provider_products_provider_external_sku_uq
 create or replace function private.sync_provider_product_aliases()
 returns trigger language plpgsql
 set search_path=pg_catalog,public
-as $
+as $$
 begin
   new.external_product_id:=coalesce(nullif(new.external_sku,''),new.external_product_id);
   new.external_sku:=coalesce(nullif(new.external_sku,''),new.external_product_id);
@@ -38,7 +38,7 @@ begin
   new.raw_meta:=coalesce(new.raw_meta,new.raw_catalog,'{}'::jsonb);
   return new;
 end
-$;
+$$;
 revoke all on function private.sync_provider_product_aliases() from public,anon,authenticated;
 create trigger provider_products_sync_aliases
 before insert or update on public.provider_products
