@@ -25,6 +25,9 @@ begin
  if exists(select 1 from public.profiles where is_admin) then raise exception 'an administrator already exists'; end if;
  update public.profiles set is_admin=true where id=p_user_id;
  if not found then raise exception 'profile not found'; end if;
+ insert into public.user_roles(user_id,role_id,granted_by)
+ select p_user_id,id,p_user_id from public.roles where code='super_admin'
+ on conflict do nothing;
 end $$;
 revoke all on function public.bootstrap_first_admin(uuid) from public,anon,authenticated;
 grant execute on function public.bootstrap_first_admin(uuid) to service_role;
@@ -216,6 +219,10 @@ begin
  if not private.is_admin() then raise exception 'admin permission required'; end if;
  select id into v_role from public.roles where code=p_role;
  if v_role is null then raise exception 'role not found'; end if;
+ if p_role='super_admin' and not exists(
+   select 1 from public.user_roles ur join public.roles r on r.id=ur.role_id
+   where ur.user_id=auth.uid() and r.code='super_admin'
+ ) then raise exception 'super admin permission required'; end if;
  if p_grant then insert into public.user_roles(user_id,role_id,granted_by) values(p_user,v_role,auth.uid()) on conflict do nothing;
  else delete from public.user_roles where user_id=p_user and role_id=v_role; end if;
 end $$;
@@ -352,6 +359,10 @@ set search_path=pg_catalog,public,private
 as $$
 begin
  if not private.is_admin() then raise exception 'admin permission required'; end if;
+ if p_admin is distinct from (select is_admin from public.profiles where id=p_user)
+    and not exists(select 1 from public.user_roles ur join public.roles r on r.id=ur.role_id where ur.user_id=auth.uid() and r.code='super_admin') then
+   raise exception 'super admin permission required to change administrator status';
+ end if;
  if p_user=auth.uid() and p_admin=false then raise exception 'cannot remove your own administrator access'; end if;
  update public.profiles set banned=p_banned,is_admin=p_admin where id=p_user;
  if not found then raise exception 'user not found'; end if;
