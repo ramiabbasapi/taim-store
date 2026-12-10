@@ -3,9 +3,10 @@ import Image from "next/image";
 import { useCallback, useState } from "react";
 import { BuyModal } from "@/components/shop/BuyModal";
 import type { ShopCurrency, ShopProduct } from "@/components/shop/types";
+import { fmtSyp, fmtUsd } from "@/components/shop/format";
 
 /** أيقونات المنتجات (شريط أفقي أو شبكة). الضغط على أي أيقونة يفتح نافذة الشراء بدل صفحة منفصلة. */
-export function ProductShelf({ products, currencies, rate, loggedIn, favorites = [], layout = "grid" }: { products: ShopProduct[]; currencies: ShopCurrency[]; rate: number; loggedIn: boolean; favorites?: number[]; layout?: "grid" | "rail" }) {
+export function ProductShelf({ products, currencies, rate, loggedIn, currency = "USD", favorites = [], layout = "grid" }: { products: ShopProduct[]; currencies: ShopCurrency[]; rate: number; loggedIn: boolean; currency?: "USD" | "SYP"; favorites?: number[]; layout?: "grid" | "rail" }) {
   const [sel, setSel] = useState<ShopProduct | null>(null);
   const close = useCallback(() => setSel(null), []);
   return <>
@@ -25,6 +26,6 @@ export function ProductShelf({ products, currencies, rate, loggedIn, favorites =
         </button>
       ))}
     </div>
-    {sel && <BuyModal key={sel.id} product={sel} currencies={currencies} rate={rate} loggedIn={loggedIn} favorite={favorites.includes(sel.id)} onClose={close} />}
+    {sel && <BuyModal key={sel.id} product={sel} currencies={currencies} rate={rate} preferredCurrency={currency} loggedIn={loggedIn} favorite={favorites.includes(sel.id)} onClose={close} />}
   </>;
 }
