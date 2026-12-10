@@ -5,10 +5,11 @@ import { Icon } from "@/components/icons";
 import { getViewer } from "@/lib/viewer";
 import { getSettings, safeUrl } from "@/lib/settings";
 import { getT } from "@/lib/i18n-server";
+import { getSypRate } from "@/lib/shop";
 
 /** الشريط العلوي: زر القائمة + الرصيد (مع زر + للإيداع) + الإشعارات، واسم المتجر صغيراً في الطرف الآخر. */
 export async function Header() {
-  const [viewer, settings, { t }] = await Promise.all([getViewer(), getSettings(), getT()]);
+  const [viewer, settings, { t }, rate] = await Promise.all([getViewer(), getSettings(), getT(), getSypRate()]);
   const logoUrl = safeUrl(settings.logo_url);
   return (
     <header className="topbar">
@@ -16,7 +17,7 @@ export async function Header() {
       {viewer ? <>
         <Link href="/account/wallet" className="tb-wallet" aria-label={t("محفظتي")}>
           <span className="tb-plus"><Icon name="plus" size={16} /></span>
-          <span dir="ltr">{viewer.currency === "SYP" ? `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(viewer.balance * (awaitRatePlaceholder))} ل.س` : `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(viewer.balance)}`}</span>
+          <span dir="ltr">{viewer.currency === "SYP" ? `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(viewer.balance * rate)} ل.س` : `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(viewer.balance)}`}</span>
         </Link>
         {viewer.isAdmin && <Link href="/admin/dashboard" className="tb-btn tb-admin" aria-label={t("لوحة تحكم الإدارة")} title={t("لوحة تحكم الإدارة")}><Icon name="shield" /><span>{t("الإدارة")}</span></Link>}
         <Link href="/account/notifications" className="tb-btn" aria-label={t("الإشعارات")}>
