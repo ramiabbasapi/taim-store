@@ -9,7 +9,7 @@ export const getViewer = cache(async () => {
     const { data: { user } } = await sb.auth.getUser();
     if (!user) return null;
     const [{ data: p }, { count }] = await Promise.all([
-      sb.from("profiles").select("balance,name,vip_level").eq("id", user.id).single(),
+      sb.from("profiles").select("balance,name,vip_level,is_admin").eq("id", user.id).single(),
       sb.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
     ]);
     return {
@@ -17,6 +17,7 @@ export const getViewer = cache(async () => {
       name: (p?.name as string | undefined) ?? "",
       balance: p ? Number(p.balance) : 0,
       vip: p?.vip_level != null ? Number(p.vip_level) : 1,
+      isAdmin: p?.is_admin === true,
       unread: count ?? 0,
     };
   } catch { return null; }
