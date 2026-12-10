@@ -3,51 +3,56 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const migrationDir = path.join(root, 'supabase');
-const expected = Array.from({ length: 27 }, (_, i) => String(i).padStart(3, '0'));
-const entries = await readdir(migrationDir, { withFileTypes: true });
-const migrations = entries
-  .filter(entry => entry.isFile() && /^\d{3}_.+\.sql$/.test(entry.name))
-  .map(entry => entry.name)
-  .sort();
-const errors = [];
-const actualPrefixes = migrations.map(name => name.slice(0, 3));
+const supabaseDir = path.join(root, 'supabase');
+const migrationDir = path.join(supabaseDir, 'migrations');
 
-for (const prefix of expected) {
-  const matches = migrations.filter(name => name.startsWith(`${prefix}_`));
-  if (matches.length !== 1) errors.push(`Expected exactly one migration ${prefix}_*.sql; found ${matches.length}`);
-}
-for (const prefix of actualPrefixes) {
-  if (!expected.includes(prefix)) errors.push(`Unexpected migration prefix ${prefix}`);
-}
-
-for (const name of migrations) {
-  const content = await readFile(path.join(migrationDir, name), 'utf8');
-  if (!content.trim()) errors.push(`${name} is empty`);
-  if (!/^\d{3}_[a-z0-9_]+\.sql$/.test(name)) errors.push(`${name} does not follow the migration filename convention`);
-}
-
-const requiredSqlTests = [
-  'tests/013_rbac_privilege_escalation_guard.sql',
-  'tests/014_merchant_api_quota.sql',
-  'tests/015_financial_integrity.sql',
-  'tests/016_provider_payment_methods.sql',
-  'tests/018_favorites.sql',
-  'tests/019_financial_operations.sql',
-  'tests/020_stock_code_fulfillment.sql',
-  'tests/021_legacy_rpc_security.sql',
-  'tests/022_dynamic_checkout_recipient.sql',
-  'tests/023_explicit_purchase_models.sql',
-  'tests/024_provider_status_polling.sql',
-  'tests/025_banner_duration_control.sql',
-  'tests/026_provider_catalog_audit.sql',
+const expected = [
+  '20261210133704_20261210000100_core_identity_catalog.sql',
+  '20261210133711_20261210000200_commerce_finance_fulfillment.sql',
+  '20261210133712_20261210000300_integrations_support_admin.sql',
+  '20261210133713_20261210000400_admin_financial_operations.sql',
+  '20261210133715_20261210000500_application_compatibility_and_security.sql',
 ];
-for (const relative of requiredSqlTests) {
+
+const errors = [];
+const migrations = (await readdir(migrationDir)).filter(name => name.endsWith('.sql')).sort();
+if (JSON.stringify(migrations) !== JSON.stringify(expected)) {
+  errors.push('Migration directory does not exactly match the five ordered, tracked migrations.');
+  errors.push(`Found: ${migrations.join(', ') || '(none)'}`);
+}
+
+const rootEntries = await readdir(supabaseDir, { withFileTypes: true });
+for (const entry of rootEntries) {
+  if (entry.isFile() && /^\d{3}_.+\.sql$/.test(entry.name)) {
+    errors.push(`Legacy root migration must not remain: supabase/${entry.name}`);
+  }
+  if (entry.isDirectory() && entry.name === 'bundles') {
+    errors.push('Legacy supabase/bundles directory must not remain.');
+  }
+}
+
+for (const name of expected) {
   try {
-    const content = await readFile(path.join(migrationDir, relative), 'utf8');
-    if (!content.trim()) errors.push(`${relative} is empty`);
+    const content = await readFile(path.join(migrationDir, name), 'utf8');
+    if (!content.trim()) errors.push(`${name} is empty`);
+    if (!content.includes('create table') && !content.includes('create or replace function') && !content.includes('alter table')) {
+      errors.push(`${name} does not appear to contain schema changes`);
+    }
   } catch {
-    errors.push(`Missing SQL regression test: ${relative}`);
+    errors.push(`Missing migration: ${name}`);
+  }
+}
+
+const requiredTests = [
+  '001_schema_contract.sql',
+  '002_financial_checkout_atomicity.sql',
+];
+for (const name of requiredTests) {
+  try {
+    const content = await readFile(path.join(supabaseDir, 'tests', name), 'utf8');
+    if (!content.trim()) errors.push(`supabase/tests/${name} is empty`);
+  } catch {
+    errors.push(`Missing SQL regression test: supabase/tests/${name}`);
   }
 }
 
@@ -57,5 +62,5 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log(`Migration package verification passed: ${migrations.length} ordered migration files (000–${String(migrations.length-1).padStart(3, '0')}) and ${requiredSqlTests.length} SQL regression test files found.`);
-console.log('This is a repository consistency check only; it does not inspect the live Supabase migration history or execute SQL.');
+console.log(`Migration package verification passed: ${expected.length} tracked migrations and ${requiredTests.length} SQL regression tests.`);
+console.log('This checks repository consistency; it does not apply SQL or replace live Supabase security/integration tests.');
