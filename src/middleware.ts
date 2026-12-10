@@ -4,6 +4,7 @@ import { updateSession } from "@/lib/supabase/middleware";
 export function middleware(req: NextRequest) {
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-pathname", req.nextUrl.pathname);
+  requestHeaders.set("x-search", req.nextUrl.search);
   const request = new NextRequest(req, { headers: requestHeaders });
   return updateSession(request);
 }
