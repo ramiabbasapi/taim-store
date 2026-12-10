@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import "./globals.css";
 import "./storefront.css";
 import { Header } from "@/components/Header";
@@ -15,8 +15,6 @@ import { getLang } from "@/lib/i18n-server";
 import { contactLinks, getSettings, safeUrl } from "@/lib/settings";
 import { getSypRate } from "@/lib/shop";
 import { getViewer } from "@/lib/viewer";
-import { supabaseServer } from "@/lib/supabase/server";
-import { hasPublicSupabaseEnv } from "@/lib/env";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
@@ -30,11 +28,9 @@ export const viewport: Viewport = { themeColor: "#050817", width: "device-width"
 function isAuthRoute(path: string) { return ["/login", "/register", "/forgot-password", "/reset-password"].some((p) => path === p || path.startsWith(p + "/")); }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies();
   const settings = await getSettings();
   const lang = await getLang();
   const theme = "dark" as const;
-  void cookieStore;
   const pathname = (await headers()).get("x-pathname") || "/";
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
   const bare = isAdminRoute || isAuthRoute(pathname);
@@ -53,7 +49,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="shell">
             <StorefrontSidebar
               viewer={viewer ? { name: viewer.name, balance: viewer.balance, vip: viewer.vip, isAdmin: viewer.isAdmin } : null}
-              storeName={settings.store_name || "TAIM STORE"} logoUrl={safeUrl(settings.logo_url)} rate={rate} theme={theme}
+              storeName={settings.store_name || "TAIM STORE"} logoUrl={safeUrl(settings.logo_url)} rate={rate}
               whatsapp={whatsapp} telegram={telegram} googleAction={signInWithGoogle} signOutAction={signOut} langAction={setLang} />
             <div className="shell-main">
               <Header />
