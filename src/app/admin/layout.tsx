@@ -26,7 +26,7 @@ const ITEMS = [
 ] as const;
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const [viewer, { t }] = await Promise.all([getViewer(), getT()]);
+  const [viewer, { t, lang }] = await Promise.all([getViewer(), getT()]);
   const sb = await supabaseServer();
   const checks = viewer?.isAdmin
     ? ITEMS.map(() => ({ data: true }))
@@ -43,7 +43,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     title: group.title,
     items: links.filter(([href]) => group.paths.includes(href)).map(([href, label, icon]) => ({ href, label: t(label), icon })),
   })).filter((group) => group.items.length > 0);
-  return <div className="admin-shell" dir="rtl">
+  return <div className="admin-shell" dir={lang === "en" ? "ltr" : "rtl"}>
     <aside className="admin-sidebar">
       <Link href="/admin/dashboard" className="admin-brand"><span className="admin-brand-mark">T</span><span><b>TAIM STORE</b><small>{t("لوحة الإدارة")}</small></span></Link>
       <div className="admin-side-label">{t("القائمة الرئيسية")}</div>
