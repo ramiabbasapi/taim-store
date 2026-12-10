@@ -372,3 +372,40 @@ grant execute on function public.admin_set_user(uuid,boolean,boolean) to authent
 
 grant all on public.topups,public.withdrawals,public.ledger,public.orders,public.order_items,public.order_status_history to service_role;
 grant usage,select on all sequences in schema public to service_role;
+
+
+-- Storage policies are scoped to the three pre-provisioned empty buckets.
+drop policy if exists deposit_proofs_delete_own on storage.objects;
+drop policy if exists deposit_proofs_insert_own on storage.objects;
+drop policy if exists deposit_proofs_read_own_or_review on storage.objects;
+drop policy if exists product_images_admin_delete on storage.objects;
+drop policy if exists product_images_admin_insert on storage.objects;
+drop policy if exists product_images_public_read on storage.objects;
+drop policy if exists product_images_admin_update on storage.objects;
+drop policy if exists receipts_rd on storage.objects;
+drop policy if exists receipts_up on storage.objects;
+drop policy if exists receipts_delete_own on storage.objects;
+
+create policy product_images_public_read on storage.objects
+for select to anon,authenticated using (bucket_id='product-images');
+create policy product_images_admin_insert on storage.objects
+for insert to authenticated with check (bucket_id='product-images' and (select private.is_admin()));
+create policy product_images_admin_update on storage.objects
+for update to authenticated using (bucket_id='product-images' and (select private.is_admin()))
+with check (bucket_id='product-images' and (select private.is_admin()));
+create policy product_images_admin_delete on storage.objects
+for delete to authenticated using (bucket_id='product-images' and (select private.is_admin()));
+
+create policy deposit_proofs_insert_own on storage.objects
+for insert to authenticated with check (bucket_id='deposit-proofs' and owner_id=(select auth.uid())::text);
+create policy deposit_proofs_read_own_or_review on storage.objects
+for select to authenticated using (bucket_id='deposit-proofs' and (owner_id=(select auth.uid())::text or (select private.is_admin())));
+create policy deposit_proofs_delete_own on storage.objects
+for delete to authenticated using (bucket_id='deposit-proofs' and (owner_id=(select auth.uid())::text or (select private.is_admin())));
+
+create policy receipts_up on storage.objects
+for insert to authenticated with check (bucket_id='receipts' and owner_id=(select auth.uid())::text);
+create policy receipts_rd on storage.objects
+for select to authenticated using (bucket_id='receipts' and (owner_id=(select auth.uid())::text or (select private.is_admin())));
+create policy receipts_delete_own on storage.objects
+for delete to authenticated using (bucket_id='receipts' and (owner_id=(select auth.uid())::text or (select private.is_admin())));
