@@ -95,6 +95,8 @@ npm run worker
 - `products.provider_field_map`: يربط اسم الحقل الخارجي بمسار المصدر. `products.required_fields` و`products.optional_fields` يدعمان التحقق من الحقول والأنواع والأنماط والقيم الافتراضية. المسارات المتاحة: `order.id`, `order.order_no`, `order.target`, `order.qty`, `order.recipient.*`, `product.id`, `product.sku`, `product.name`, `provider_product.sku`, `provider_product.id`.
 - `products.provider_product_id`: ربط اختياري بسجل `provider_products` لاستعمال SKU الخارجي. صفحة `/admin/mapping` تتيح تعريف `required_fields` و`optional_fields` لكل منتج.
 
+استيراد الكتالوج العام: اضبط `request_config.catalog_endpoint` كمسار GET نسبي، و`catalog_products_path` لمسار مصفوفة المنتجات (الافتراضي `data.products`)، و`catalog_mapping` لمسارات `id/name/price/currency/active`. يمكن تحديد `catalog_metadata_paths` لحفظ حقول موثقة إضافية في `raw_meta`. ثم استخدم زر «استيراد / تحديث الكتالوج» من لوحة المزودين. لا يتم تعطيل خدمات قديمة تلقائياً عند غيابها عن استجابة جديدة.
+
 مثال `request_config`:
 
 ```json
@@ -386,3 +388,7 @@ The migration also allows refunds only for failed/rejected orders, requires a de
 ## Banner duration control — Migration 025
 
 `supabase/025_banner_duration_control.sql` adds a per-banner `duration_seconds` setting (2–30 seconds, default 5). Admin → Banners can configure the duration for each slide; the homepage slider applies the configured duration to that slide. Existing banners retain the five-second default. Apply this migration before deploying the updated banner editor.
+
+### MEGA catalog mapping example
+
+For the documented MEGA products endpoint, configure the provider with `auth_type=api_key_header`, `request_config.api_key_header=apiToken`, `catalog_endpoint=/api/fastapi/products`, `catalog_products_path=data.products`, and `catalog_mapping={"id":"id","name":"name","price":"price","currency":"currency","active":"isActive"}`. Optionally map `daynamicFields`, `minCount`, `maxCount`, `game_id`, and `gameName` through `catalog_metadata_paths`. Store the actual token only as a Railway server environment variable referenced by `secret_ref`; never commit it. This config imports the product catalog only and does not enable order fulfillment.
