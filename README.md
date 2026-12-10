@@ -47,6 +47,7 @@
 24. `supabase/023_explicit_purchase_models.sql` (تعريف نموذج الشراء لكل منتج وإعدادات الباقات؛ راجع القسم أدناه)
 25. `supabase/024_provider_status_polling.sql` (فحص حالة الطلبات المقبولة من المزود حتى اكتمالها؛ راجع القسم أدناه)
 26. `supabase/025_banner_duration_control.sql` (تحديد مدة عرض كل شريحة من لوحة الإدارة؛ راجع القسم أدناه)
+27. `supabase/026_provider_catalog_audit.sql` (تسجيل عمليات استيراد كتالوج المزودين بصلاحيات محددة؛ راجع القسم أدناه)
 
 إذا كان `000_base_schema.sql` قد طُبّق سابقاً، لا تعِد تشغيله لأنه ملف تأسيسي وليس Migration قابلاً لإعادة التشغيل. طبّق فقط ملفات الترحيل التي لم تُطبّق بعد، مع نسخة احتياطية ومراجعة سجل migrations أولاً. بعد تجهيز Auth وتأكيد البريد، اتبع `ADMIN_ACCOUNT_SETUP.md` لتفعيل أول مدير عبر SQL Editor؛ لا يوجد حساب أدمن افتراضي.
 
@@ -392,3 +393,8 @@ The migration also allows refunds only for failed/rejected orders, requires a de
 ### MEGA catalog mapping example
 
 For the documented MEGA products endpoint, configure the provider with `auth_type=api_key_header`, `request_config.api_key_header=apiToken`, `catalog_endpoint=/api/fastapi/products`, `catalog_products_path=data.products`, and `catalog_mapping={"id":"id","name":"name","price":"price","currency":"currency","active":"isActive"}`. Optionally map `daynamicFields`, `minCount`, `maxCount`, `game_id`, and `gameName` through `catalog_metadata_paths`. Store the actual token only as a Railway server environment variable referenced by `secret_ref`; never commit it. This config imports the product catalog only and does not enable order fulfillment.
+
+
+## Provider catalog audit — Migration 026
+
+`supabase/026_provider_catalog_audit.sql` extends the provider audit allowlist with a narrowly validated `provider_catalog_synced` action and product count. Apply this migration before using the provider catalog import action so the audit write can complete.
