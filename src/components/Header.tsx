@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { BrandMark } from "@/components/BrandMark";
 import { SidebarToggle } from "@/components/SidebarToggle";
 import { Icon } from "@/components/icons";
 import { getViewer } from "@/lib/viewer";
@@ -28,7 +29,7 @@ export async function Header() {
         <Link href="/login" className="tb-btn" aria-label={t("تسجيل الدخول")}><Icon name="user" /></Link>
       )}
       <Link href="/" className="tb-brand" aria-label={settings.store_name || "TAIM STORE"}>
-        {logoUrl ? <Image src={logoUrl} alt="" width={30} height={30} unoptimized className="h-[30px] w-[30px] rounded-lg object-contain" /> : <span className="tb-brand-mark">T</span>}
+        {logoUrl ? <Image src={logoUrl} alt="" width={30} height={30} unoptimized className="h-[30px] w-[30px] rounded-lg object-contain" /> : <BrandMark size={32} />}
         <span>{settings.store_name_en || "TAIM STORE"}</span>
       </Link>
     </header>
