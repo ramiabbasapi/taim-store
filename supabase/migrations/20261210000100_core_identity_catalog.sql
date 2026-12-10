@@ -130,7 +130,6 @@ create table public.products (
   target_label text not null default 'ID',
   target_regex text not null default '^[0-9]{6,12}$',
   required_fields jsonb not null default '[{"key":"target","type":"string","required":true}]'::jsonb,
-  required_fields jsonb not null default '[{"key":"target","type":"string","required":true}]'::jsonb,
   optional_fields jsonb not null default '[]'::jsonb,
   fulfillment text not null default 'manual' check (fulfillment in ('manual','api','stock_codes','staff')),
   delivery_type text not null default 'manual' check (delivery_type in ('manual','api','stock_codes','staff')),
