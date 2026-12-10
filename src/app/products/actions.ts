@@ -16,7 +16,7 @@ const schema = z.object({
   currency: z.enum(["USD", "SYP"]).default("USD"),
 });
 
-/** السعر لا يُرسَل من المتصفح أبداً: يُحسب داخل place_order_v3 في قاعدة البيانات. */
+/** السعر لا يُرسل من المتصفح؛ قاعدة البيانات تعيد حسابه ذرياً وتخزن حقول المستلم في place_order_v4. */
 export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderState> {
   const entries = Object.fromEntries(fd);
   const fieldEntries: Record<string, string> = {};
@@ -45,7 +45,7 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
 
   const { data: product, error: productError } = await sb
     .from("products")
-    .select("id,target_label,target_regex,delivery_type,required_fields,optional_fields")
+    .select("id,target_label,target_regex,delivery_type,purchase_model,required_fields,optional_fields")
     .eq("id", r.data.product)
     .eq("active", true)
     .eq("is_archived", false)
@@ -95,7 +95,8 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
     if (maxLength !== null && value.length > maxLength) return { error: "أحد الحقول أطول من الحد المطلوب" };
   }
 
-  let target = r.data.target?.trim() || recipient.target?.trim() || "";
+  if (product.purchase_model === "fixed_packages_with_id" && !r.data.variant) return { error: "اختر إحدى الباقات قبل المتابعة" };
+  let target = product.purchase_model === "instant_purchase" ? "digital_code" : r.data.target?.trim() || recipient.target?.trim() || "";
   if (!target) {
     const first = requiredRaw.find((raw) => raw && typeof raw === "object" && typeof (raw as Record<string, unknown>).key === "string");
     if (first && typeof first === "object") {
@@ -103,7 +104,7 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
       if (typeof key === "string") target = recipient[key] || "";
     }
   }
-  if (product.delivery_type === "stock_codes" || product.delivery_type === "staff") target = target || "digital_code";
+  if (product.delivery_type === "stock_codes" || product.delivery_type === "staff" || product.purchase_model === "instant_purchase") target = target || "digital_code";
   if (!target) return { error: "أدخل المعرّف أو البيانات المطلوبة" };
   if (target.length > 64) return { error: "البيانات المدخلة طويلة جداً" };
   if (typeof product.target_regex === "string" && product.target_regex && target !== "digital_code") {
@@ -121,6 +122,10 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
   let data = v4.data;
   let error = v4.error;
   if (error && (error.code === "PGRST202" || /place_order_v4|Could not find the function/i.test(error.message))) {
+    // Never silently drop dynamic recipient fields: v3 has no recipient snapshot parameter.
+    if (Object.keys(recipient).length > 0) {
+      return { error: "ميزة حقول الشراء الإضافية تحتاج تحديث قاعدة البيانات (Migration 022). لم يتم إنشاء الطلب أو خصم الرصيد." };
+    }
     const v3 = await sb.rpc("place_order_v3", {
       p_product: r.data.product, p_variant: r.data.variant, p_target: target, p_qty: r.data.qty,
       p_idem: r.data.idem, p_currency: r.data.currency,

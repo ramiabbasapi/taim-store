@@ -30,25 +30,29 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
   const allowed = currencies.filter((c) => c.code === "USD" || rate > 0);
   const [currency, setCurrency] = useState<"USD" | "SYP">(allowed.some((c) => c.code === "SYP") ? "SYP" : "USD");
   const hasVariants = p.variants.length > 0;
+  const fixedPackage = p.purchaseModel === "fixed_packages_with_id";
+  const instantPurchase = p.purchaseModel === "instant_purchase";
+  const showQuantity = !fixedPackage && (!instantPurchase || p.maxQty > 1 || p.minQty > 1);
   const maxQty = p.deliveryType === "stock_codes" ? Math.min(100, p.maxQty) : p.maxQty;
   const [variantId, setVariantId] = useState<number | "">(p.variants[0]?.id ?? "");
-  const [qty, setQty] = useState<number>(hasVariants ? 1 : p.minQty);
+  const [qty, setQty] = useState<number>(fixedPackage || (instantPurchase && hasVariants) ? 1 : p.minQty);
 
   useDialogA11y(dialogRef, true, onClose);
 
-  const unit = hasVariants ? (p.variants.find((v) => v.id === variantId)?.price ?? 0) : p.unitPrice;
+  const useVariantPrice = hasVariants && (fixedPackage || instantPurchase);
+  const unit = useVariantPrice ? (p.variants.find((v) => v.id === variantId)?.price ?? 0) : p.unitPrice;
   const safeQty = Number.isFinite(qty) && qty > 0 ? qty : 0;
   const show = (usd: number) => (currency === "SYP" ? fmtSyp(usd * rate, t("ل.س")) : fmtUsd(usd));
   const kindLabel = p.purchaseKind === "topup" ? "شحن حساب" : p.purchaseKind === "card" ? "بطاقة رقمية" : "خدمة رقمية";
-  const kindHint = p.purchaseKind === "topup"
-    ? "أدخل Player ID أو رقم الحساب، ثم اختر الكمية أو الباقة."
-    : p.purchaseKind === "card"
-      ? "اختر الفئة والكمية، وسيتم تسليم الكود الرقمي إلى طلبك."
-      : "اختر الباقة والكمية المطلوبة، وأدخل بيانات التنفيذ إذا كانت مطلوبة.";
-  const fields = p.deliveryType === "stock_codes"
+  const kindHint = fixedPackage
+    ? "اختر باقة ثابتة ثم أدخل Player ID أو بيانات الحساب."
+    : instantPurchase
+      ? "اختر الفئة وحدد الكمية إذا كانت متاحة، ثم أكمل الشراء مباشرة."
+      : "أدخل المعرّف أو بيانات التنفيذ وحدد الكمية المطلوبة.";
+  const fields = p.deliveryType === "stock_codes" || instantPurchase
     ? []
     : [...p.requiredFields, ...p.optionalFields];
-  const displayFields = fields.length ? fields : (p.deliveryType === "stock_codes" ? [] : [{
+  const displayFields = fields.length ? fields : (p.deliveryType === "stock_codes" || instantPurchase ? [] : [{
     key: "target",
     label: p.targetLabel,
     type: "text" as const,
@@ -85,7 +89,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
           <input type="hidden" name="product" value={p.id} />
           <input type="hidden" name="idem" value={idem} />
           <input type="hidden" name="currency" value={currency} />
-          <input type="hidden" name="variant" value={variantId} />
+          <input type="hidden" name="variant" value={useVariantPrice ? variantId : ""} />
           <input type="hidden" name="fields" value={JSON.stringify(fieldValues)} />
 
           <p className="mg-kind-copy">{kindHint}</p>
@@ -94,18 +98,18 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
               {allowed.map((c) => <button type="button" key={c.code} className="mg-chip" aria-pressed={currency === c.code} onClick={() => setCurrency(c.code)}>{c.code === "SYP" ? t("ل.س") : t("$ دولار")}</button>)}
             </div>
           )}
-          {hasVariants && (
+          {useVariantPrice && (
             <div className="mg-chips" role="group" aria-label={t("الباقة")}>
               {p.variants.map((v) => <button type="button" key={v.id} className="mg-chip" aria-pressed={variantId === v.id} onClick={() => setVariantId(v.id)}>{v.name} · {show(v.price)}</button>)}
             </div>
           )}
 
           <div className="mg-grid">
-            <label className="mg-pill"><span>{t("العدد")}{p.unit ? ` (${p.unit})` : ""}</span>
+            {showQuantity ? <label className="mg-pill"><span>{t("العدد")}{p.unit ? ` (${p.unit})` : ""}</span>
               <input name="qty" type="number" inputMode="numeric" required value={qty || ""} min={hasVariants ? 1 : p.minQty} max={hasVariants ? Math.min(100, maxQty) : maxQty} onChange={(e) => setQty(Number(e.target.value))} />
-            </label>
+            </label> : <input type="hidden" name="qty" value="1" />}
             <div className="mg-pill"><span>{t("الإجمالي")}</span><output dir="ltr" style={{ textAlign: "start" }}>{show(unit * safeQty)}</output></div>
-            {p.deliveryType === "stock_codes"
+            {p.deliveryType === "stock_codes" || instantPurchase
               ? <input type="hidden" name="target" value="digital_code" />
               : displayFields.length === 0
                 ? <label className="mg-pill wide"><span>{p.targetLabel}</span>
@@ -141,7 +145,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
               {displayFields.map((field) => fieldValues[field.key] ? (
                 <div key={field.key}><span>{field.label}</span><strong dir="ltr">{fieldValues[field.key]}</strong></div>
               ) : null)}
-              {qty > 0 && <div><span>{t("الكمية")}</span><strong>{qty}</strong></div>}
+              {(showQuantity || fixedPackage) && <div><span>{fixedPackage ? "الباقة" : t("الكمية")}</span><strong>{fixedPackage ? (p.variants.find(v=>v.id===variantId)?.name || "—") : qty}</strong></div>}
             </div>
           )}
 

@@ -14,7 +14,7 @@ import { hasPublicSupabaseEnv } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
-const PCOLS = "id,name,name_en,image_url,unit,unit_price,min_qty,max_qty,target_label,delivery_type,fulfillment,required_fields,optional_fields,categories(title,emoji,c1,c2)";
+const PCOLS = "id,name,name_en,image_url,unit,unit_price,min_qty,max_qty,target_label,delivery_type,fulfillment,purchase_model,required_fields,optional_fields,categories(title,emoji,c1,c2)";
 
 export default async function Home() {
   if (!hasPublicSupabaseEnv()) {
@@ -31,7 +31,7 @@ export default async function Home() {
     getSettings(), getT(), getFavoriteIds(),
     getViewer(),
     selectTolerant<CatCard & { title_en?: string | null }>((cols) => sb.from("categories").select(cols).eq("active", true).is("parent_id", null).order("sort"), "id,title,title_en,emoji,c1,c2", "image_url"),
-    sb.from("banners").select("id,title_ar,subtitle_ar,image_url,link,starts_at,ends_at").eq("active", true).order("sort").limit(12),
+    sb.from("banners").select("id,title_ar,title_en,subtitle_ar,subtitle_en,image_url,link,starts_at,ends_at,duration_seconds").eq("active", true).order("sort").limit(12),
     sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).eq("is_featured", true).order("sort").limit(16),
     sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).order("id", { ascending: false }).limit(12),
     getCurrencies(),
@@ -39,14 +39,16 @@ export default async function Home() {
   ]);
   const cats = catsRaw.map((c) => ({ ...c, title: pick(lang, c.title, c.title_en) }));
   const featured = await toShopProducts((featR.data ?? []) as never[], lang);
-  const latest = await toShopProducts((newR.data ?? []) as never[], lang);
+  const featuredIds = new Set(featured.map((product) => product.id));
+  const latestRows = ((newR.data ?? []) as { id: number }[]).filter((product) => !featuredIds.has(product.id));
+  const latest = await toShopProducts(latestRows as never[], lang);
   const own = (key: string, fb: string) => (lang === "en" ? t(fb) : s[key]?.trim() || fb);
 
   const now = Date.now();
   const slides: Slide[] = (bannersR.data ?? [])
     .filter((b) => b.image_url && (!b.starts_at || Date.parse(b.starts_at) <= now) && (!b.ends_at || Date.parse(b.ends_at) >= now))
     .map((b) => ({
-      id: b.id, title: b.title_ar, subtitle: b.subtitle_ar, image: safeUrl(b.image_url) ?? "",
+      id: b.id, title: lang === "en" && b.title_en ? b.title_en : b.title_ar, subtitle: lang === "en" && b.subtitle_en ? b.subtitle_en : b.subtitle_ar, image: safeUrl(b.image_url) ?? "", durationSeconds: Number(b.duration_seconds)||5,
       link: b.link && (b.link.startsWith("/") && !b.link.startsWith("//") ? b.link : safeUrl(b.link)),
     }))
     .filter((b) => b.image);
@@ -71,11 +73,7 @@ export default async function Home() {
             <Link href="/products" className="rounded-2xl bg-white px-6 py-3 font-bold text-[#1b1650]">{t("تصفّح الخدمات")}</Link>
             {!viewer && <Link href="/register" className="rounded-2xl border-[1.5px] border-white/40 px-6 py-3 font-bold">{t("أنشئ حساباً")}</Link>}
           </div>
-          <div className="hero-meta" aria-label={t("إحصاءات المتجر")}>
-            <div><strong>{cats.length}</strong><span>{t("قسم متاح")}</span></div>
-            <div><strong>{featured.length + latest.length}</strong><span>{t("خدمة معروضة")}</span></div>
-            <div><strong>{viewer ? "VIP " + viewer.vip : "24/7"}</strong><span>{viewer ? t("مستواك الحالي") : t("خدمة متاحة")}</span></div>
-          </div>
+          <div className="hero-meta"><span>شحن رقمي · تنفيذ يدوي أو آلي · متابعة آمنة للطلبات</span></div>
         </section>
       )}
 

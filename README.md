@@ -42,6 +42,12 @@
 19. `supabase/018_favorites.sql` (المفضلة؛ بدونه يعمل المتجر لكن القلب لا يحفظ)
 20. `supabase/019_financial_operations_repair.sql` (إصلاحات تشغيلية مالية؛ راجع القسم أدناه)
 21. `supabase/020_stock_code_fulfillment_and_refund_guard.sql` (حماية الاسترداد وتنفيذ الأكواد الرقمية؛ راجع القسم أدناه)
+22. `supabase/021_legacy_rpc_security_hardening.sql` (إلغاء صلاحيات RPC القديمة وحماية سجل المزودين؛ راجع القسم أدناه)
+23. `supabase/022_dynamic_checkout_recipient.sql` (حفظ حقول المستلم الديناميكية مع الطلب؛ راجع القسم أدناه)
+24. `supabase/023_explicit_purchase_models.sql` (تعريف نموذج الشراء لكل منتج وإعدادات الباقات؛ راجع القسم أدناه)
+25. `supabase/024_provider_status_polling.sql` (فحص حالة الطلبات المقبولة من المزود حتى اكتمالها؛ راجع القسم أدناه)
+26. `supabase/025_banner_duration_control.sql` (تحديد مدة عرض كل شريحة من لوحة الإدارة؛ راجع القسم أدناه)
+27. `supabase/026_provider_catalog_audit.sql` (تسجيل عمليات استيراد كتالوج المزودين بصلاحيات محددة؛ راجع القسم أدناه)
 
 إذا كان `000_base_schema.sql` قد طُبّق سابقاً، لا تعِد تشغيله لأنه ملف تأسيسي وليس Migration قابلاً لإعادة التشغيل. طبّق فقط ملفات الترحيل التي لم تُطبّق بعد، مع نسخة احتياطية ومراجعة سجل migrations أولاً. بعد تجهيز Auth وتأكيد البريد، اتبع `ADMIN_ACCOUNT_SETUP.md` لتفعيل أول مدير عبر SQL Editor؛ لا يوجد حساب أدمن افتراضي.
 
@@ -64,7 +70,7 @@
 
 ## الوضع الحالي للميزات
 
-يشمل التطبيق الحالي واجهات العميل والإدارة، Checkout ذرياً عبر `place_order_v3`، تدفقات المحفظة والإيداع اليدوي والسحب، مسارات الإدارة المقيدة بالصلاحيات، مخزون الأكواد الرقمية، وطابور المزودين. الأقسام المرحلية أدناه تحتفظ ببعض ملاحظات التطوير التاريخية؛ لا تعتمد الادعاءات القديمة عن الميزات أو RPCs باعتبارها وصفاً للحالة الحالية.
+يشمل التطبيق الحالي واجهات العميل والإدارة، Checkout ذرياً عبر `place_order_v4` مع حفظ حقول المستلم، مع `place_order_v3` كمسار توافق فقط للطلبات التي لا تحتوي حقولاً إضافية، تدفقات المحفظة والإيداع اليدوي والسحب، مسارات الإدارة المقيدة بالصلاحيات، مخزون الأكواد الرقمية، وطابور المزودين. الأقسام المرحلية أدناه تحتفظ ببعض ملاحظات التطوير التاريخية؛ لا تعتمد الادعاءات القديمة عن الميزات أو RPCs باعتبارها وصفاً للحالة الحالية.
 
 القيود الخارجية والتحقق المتبقي موثقان في `COMPLETION_STATUS.md` و`FINAL_PRE_PRODUCTION_AUDIT.md`. لم تُنفذ migrations أو اختبارات SQL على PostgreSQL في هذا التدقيق، لذلك لا تعدّ واجهة أو دالة RPC دليلاً على نجاح RLS أو سلامة التشغيل الفعلية.
 
@@ -84,11 +90,13 @@ npm run worker
 - `providers.base_url`: عنوان HTTPS الأساسي للمزود.
 - `providers.auth_type`: `none` أو `bearer` أو `api_key_header` أو `basic`.
 - `providers.secret_ref`: اسم متغير البيئة الذي يحتوي السر، وليس قيمة السر. مثال `TAIM_PROVIDER_ACME_TOKEN`.
-- `providers.request_config`: كائن JSON يحتوي `order_endpoint` (مسار يبدأ بـ `/`)، و`method` (`POST` أو `PUT`)، و`timeout_ms`، و`field_map`، ويمكنه احتواء `idempotency_header`.
+- `providers.request_config`: كائن JSON يحتوي `order_endpoint` (مسار يبدأ بـ `/`)، و`method` (`GET` أو `POST` أو `PUT`)، و`timeout_ms`، و`field_map`، ويمكنه احتواء `idempotency_header`. وللطلبات غير المتزامنة يمكن ضبط `poll_endpoint` و`poll_field_map` و`poll_status_path` وقوائم `poll_success_values` و`poll_failure_values` و`poll_pending_values` و`poll_delay_seconds`.
 - `providers.response_config`: كائن JSON منفصل يحتوي `status_path` و`external_id_path` و`success_values` و`require_success_status`؛ عامل التنفيذ يقرأ هذا الحقل مباشرة.
 - `providers.headers_config`: ترويسات إضافية ثابتة غير سرية. لا تضع Authorization أو أسراراً أو API Keys هنا؛ المصادقة تتم من متغيرات الخادم.
 - `products.provider_field_map`: يربط اسم الحقل الخارجي بمسار المصدر. `products.required_fields` و`products.optional_fields` يدعمان التحقق من الحقول والأنواع والأنماط والقيم الافتراضية. المسارات المتاحة: `order.id`, `order.order_no`, `order.target`, `order.qty`, `order.recipient.*`, `product.id`, `product.sku`, `product.name`, `provider_product.sku`, `provider_product.id`.
 - `products.provider_product_id`: ربط اختياري بسجل `provider_products` لاستعمال SKU الخارجي. صفحة `/admin/mapping` تتيح تعريف `required_fields` و`optional_fields` لكل منتج.
+
+استيراد الكتالوج العام: اضبط `request_config.catalog_endpoint` كمسار GET نسبي، و`catalog_products_path` لمسار مصفوفة المنتجات (الافتراضي `data.products`)، و`catalog_mapping` لمسارات `id/name/price/currency/active`. يمكن تحديد `catalog_metadata_paths` لحفظ حقول موثقة إضافية في `raw_meta`. ثم استخدم زر «استيراد / تحديث الكتالوج» من لوحة المزودين. لا يتم تعطيل خدمات قديمة تلقائياً عند غيابها عن استجابة جديدة.
 
 مثال `request_config`:
 
@@ -340,7 +348,7 @@ See `FINANCIAL_INTEGRITY_PHASE18.md` and `COMPLETION_STATUS_PHASE18.md`. Migrati
 - In Admin → Providers, configure the provider base URL, server-side secret variable names, request mapping, response mapping, idempotency support and webhook secret reference.
 - For each API product, choose its provider, enter the supplier SKU (or linked provider product ID), and define its own `provider_field_map`. A product with manual fulfillment needs no provider.
 - In Admin → Wallet payment methods, choose manual or API. Manual methods continue to require proof and admin approval. API methods create a checkout link and are credited only after a valid HMAC-SHA256 webhook is received at `/api/webhooks/deposits/<provider-code>`. The provider's webhook payload paths and signature header are configured per payment method.
-- The generic connector supports HTTPS JSON POST/PUT with Bearer, API-Key header, or Basic authentication. It does not claim compatibility with arbitrary supplier APIs: each supplier's endpoint, field names, response paths, idempotency behavior, and webhook signature format must match the configured contract and be tested in sandbox.
+- The generic connector supports HTTPS GET requests (mapped fields are encoded as query parameters) and JSON POST/PUT requests, with Bearer, API-Key header, or Basic authentication. It does not claim compatibility with arbitrary supplier APIs: each supplier's endpoint, field names, response paths, idempotency behavior, and webhook signature format must match the configured contract and be tested in sandbox.
 
 
 ## Phase 19 — admin, storefront and provider-backed wallet methods
@@ -362,3 +370,31 @@ The migration also allows refunds only for failed/rejected orders, requires a de
 ## Legacy RPC hardening — Migration 021
 
 `supabase/021_legacy_rpc_security_hardening.sql` revokes obsolete legacy order, deposit and admin RPCs, disables the superseded service-role stock-code reservation entry point, restricts direct admin-log access, normalizes `SECURITY DEFINER` search paths, and adds a permission-checked provider audit RPC. Provider admin actions now use that narrow audit RPC. Review migration history and apply only missing migrations on a known disposable/staging database; do not execute migration 021 against production or an unknown database. `supabase/tests/021_legacy_rpc_security.sql` checks grants and guarded order, refund, fulfillment, ownership, and admin-log behavior, but has not been executed against PostgreSQL. See `FINAL_PRE_PRODUCTION_AUDIT.md` for exact ACL intent, validation steps and remaining release blockers.
+
+
+## Explicit purchase models — Migration 023
+
+`supabase/023_explicit_purchase_models.sql` adds `products.purchase_model` with three explicit values: `fixed_packages_with_id`, `instant_purchase`, and `manual_quantity_with_id`. Existing products are classified using stock-code fulfillment and existing variants as a conservative starting point; review each product in Admin → Products after applying the migration. The product editor now manages package/category rows with price, cost and amount fields. Removed package rows are disabled rather than deleted so historical orders are preserved. Apply and test on staging after checking migration history.
+
+## Dynamic checkout recipient — Migration 022
+
+`supabase/022_dynamic_checkout_recipient.sql` adds `place_order_v4`, which records validated dynamic recipient fields in `orders.recipient` in the same database transaction as the order, wallet debit and ledger entry. The storefront must apply this migration before selling products that require additional dynamic fields. If the RPC is unavailable, the application refuses the purchase when recipient fields are present; it does not silently fall back to v3 and discard those fields. Requests without extra recipient fields may still use v3 as a compatibility path. Apply this migration only after checking the live migration history and testing it on staging.
+
+
+## Provider status polling — Migration 024
+
+`supabase/024_provider_status_polling.sql` adds a bounded polling counter and the service-role-only `defer_provider_job` RPC. When a provider returns an accepted/pending status plus an external order reference and a configured `poll_endpoint`, the worker stores the reference and schedules a later status check instead of resubmitting the purchase. Polling uses `poll_field_map` to build GET query parameters and configured status values to classify completed, failed, pending or ambiguous outcomes. The default poll limit is 20; after the limit, the order moves to manual review. No provider is automatically enabled by this migration. Test provider-specific response paths and status meanings in sandbox before enabling live fulfillment.
+
+
+## Banner duration control — Migration 025
+
+`supabase/025_banner_duration_control.sql` adds a per-banner `duration_seconds` setting (2–30 seconds, default 5). Admin → Banners can configure the duration for each slide; the homepage slider applies the configured duration to that slide. Existing banners retain the five-second default. Apply this migration before deploying the updated banner editor.
+
+### MEGA catalog mapping example
+
+For the documented MEGA products endpoint, configure the provider with `auth_type=api_key_header`, `request_config.api_key_header=apiToken`, `catalog_endpoint=/api/fastapi/products`, `catalog_products_path=data.products`, and `catalog_mapping={"id":"id","name":"name","price":"price","currency":"currency","active":"isActive"}`. Optionally map `daynamicFields`, `minCount`, `maxCount`, `game_id`, and `gameName` through `catalog_metadata_paths`. Store the actual token only as a Railway server environment variable referenced by `secret_ref`; never commit it. This config imports the product catalog only and does not enable order fulfillment.
+
+
+## Provider catalog audit — Migration 026
+
+`supabase/026_provider_catalog_audit.sql` extends the provider audit allowlist with a narrowly validated `provider_catalog_synced` action and product count. Apply this migration before using the provider catalog import action so the audit write can complete.

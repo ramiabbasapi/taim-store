@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { executeProviderOrder } from './provider-adapter.mjs';
+import { checkProviderOrder, executeProviderOrder } from './provider-adapter.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -35,6 +35,8 @@ async function processOne() {
   };
 
   try {
+    const { data: queueState, error: queueReadError } = await db.from('provider_queue').select('external_ref,poll_attempts,max_poll_attempts').eq('id', job.queue_id).single();
+    if (queueReadError || !queueState) throw new Error('Unable to load provider polling state');
     const { data: order, error: orderError } = await db.from('orders').select('*, products:products(id,name,provider_sku,provider_field_map,provider_product_id,required_fields,optional_fields), providers:providers(*)').eq('id', job.order_id).single();
     if (orderError || !order) throw new Error('Order or linked product not found');
     const provider = order.providers;
@@ -49,10 +51,15 @@ async function processOne() {
       providerProduct = data;
     }
 
-    const result = await executeProviderOrder({ provider, order, product: order.products, providerProduct });
+    const result = queueState.external_ref
+      ? await checkProviderOrder({ provider, order, product: order.products, providerProduct, externalRef: queueState.external_ref })
+      : await executeProviderOrder({ provider, order, product: order.products, providerProduct });
     await logProvider({ providerId: provider.id, orderId: order.id, ok: result.outcome === 'completed', ...result });
     if (result.outcome === 'completed') {
       const { error } = await db.rpc('complete_provider_job', { p_queue_id: job.queue_id, p_lock_token: job.lock_token, p_external_ref: result.externalRef });
+      if (error) throw error;
+    } else if (result.outcome === 'pending') {
+      const { error } = await db.rpc('defer_provider_job', { p_queue_id: job.queue_id, p_lock_token: job.lock_token, p_external_ref: result.externalRef, p_delay_seconds: result.pollDelaySeconds || 30 });
       if (error) throw error;
     } else if (result.outcome === 'failed') {
       await fail(result.error, false, false);
@@ -60,10 +67,10 @@ async function processOne() {
       await fail(result.error, true, false);
     }
     await db.from('providers').update({
-      connection_status: result.outcome === 'completed' ? 'ok' : 'failed',
+      connection_status: result.outcome === 'completed' ? 'ok' : result.outcome === 'pending' ? provider.connection_status : 'failed',
       last_checked_at: new Date().toISOString(), health_checked_at: new Date().toISOString(),
-      last_error: result.outcome === 'completed' ? null : result.error,
-      consecutive_failures: result.outcome === 'completed' ? 0 : (provider.consecutive_failures || 0) + 1,
+      last_error: result.outcome === 'completed' || result.outcome === 'pending' ? null : result.error,
+      consecutive_failures: result.outcome === 'completed' || result.outcome === 'pending' ? 0 : (provider.consecutive_failures || 0) + 1,
     }).eq('id', provider.id);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unexpected worker error';

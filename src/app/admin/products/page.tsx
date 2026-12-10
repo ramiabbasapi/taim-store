@@ -6,6 +6,8 @@ export const dynamic = "force-dynamic";
 
 type ProductRow = {
   id: number;
+  purchase_model: string;
+  product_variants?: {id:number;name_ar:string;name_en:string;amount:number|string;price:number|string;cost_price:number|string;provider_sku:string|null;provider_product_id:number|null;sort:number;active:boolean}[];
   name: string;
   name_en: string | null;
   category_id: number;
@@ -42,7 +44,7 @@ export default async function AdminProducts() {
   const { sb } = await requirePermission("products.manage");
   const [{ data: productData, error }, { data: categoryData, error: categoryError }, { data: providerData, error: providerError }] = await Promise.all([
     sb.from("products")
-      .select("id,name,name_en,category_id,unit_price,min_qty,max_qty,active,is_featured,image_url,short_description_ar,short_description_en,description_ar,description_en,unit,target_label,target_regex,requirements_ar,requirements_en,delivery_type,fulfillment,sort,provider_id,provider_sku,provider_product_id,provider_field_map,required_fields,optional_fields")
+      .select("id,name,name_en,category_id,unit_price,min_qty,max_qty,active,is_featured,image_url,short_description_ar,short_description_en,description_ar,description_en,unit,target_label,target_regex,requirements_ar,requirements_en,delivery_type,fulfillment,sort,provider_id,provider_sku,provider_product_id,provider_field_map,required_fields,optional_fields,purchase_model,product_variants(id,name_ar,name_en,amount,price,cost_price,provider_sku,provider_product_id,sort,active)")
       .order("id", { ascending: false }).limit(100),
     sb.from("categories").select("id,title,title_en,parent_id").order("sort"),
     sb.from("providers").select("id,name,code,active,mode").order("name"),
@@ -81,6 +83,7 @@ export default async function AdminProducts() {
         <label className="text-sm sm:col-span-2">English description<textarea name="description_en" rows={3} defaultValue={product?.description_en || ""} className="field mt-1" /></label>
         <label className="text-sm">تعليمات الشراء بالعربية<input name="requirements_ar" defaultValue={product?.requirements_ar || ""} className="field mt-1" /></label>
         <label className="text-sm">Purchase instructions EN<input name="requirements_en" defaultValue={product?.requirements_en || ""} className="field mt-1" /></label>
+        <label className="text-sm">نموذج الشراء<select name="purchase_model" defaultValue={product?.purchase_model || "manual_quantity_with_id"} className="field mt-1"><option value="fixed_packages_with_id">باقات ثابتة + Player ID</option><option value="instant_purchase">شراء فوري — بطاقة/فئة وكمية</option><option value="manual_quantity_with_id">كمية يدوية + ID</option></select></label>
         <label className="text-sm">نموذج البيع والتنفيذ
           <select name="delivery_type" defaultValue={deliveryType} className="field mt-1">
             <option value="manual">خدمة رقمية — تنفيذ يدوي</option><option value="api">شحن حساب — مزود API</option>
@@ -103,6 +106,7 @@ export default async function AdminProducts() {
           <textarea name="required_fields" rows={6} defaultValue={JSON.stringify(product?.required_fields || [{ key:"target",label_ar:"المعرّف أو رقم الحساب",label_en:"Account ID",type:"text",required:true,min_length:6,max_length:64 }], null, 2)} className="field mt-1 font-mono text-xs" dir="ltr" />
           <span className="mt-1 block text-xs text-muted">كل حقل يحتاج key وlabel_ar وlabel_en ونوع text أو number أو email أو tel. تدعم حقول pattern وmin_length وmax_length وplaceholder_ar وhelp_ar.</span>
         </label>
+        <label className="text-sm sm:col-span-2">الباقات / الفئات بصيغة JSON<textarea name="variants_json" rows={6} defaultValue={JSON.stringify((product?.product_variants||[]).filter(v=>v.active).map(v=>({...v,price:Number(v.price),cost_price:Number(v.cost_price),amount:Number(v.amount)})),null,2)} className="field mt-1 font-mono text-xs" dir="ltr" placeholder={'[{"name_ar":"60 UC","price":1.5,"cost_price":1.2,"amount":60}]'}/><span className="mt-1 block text-xs text-muted">أضف الباقات أو الفئات مع السعر والتكلفة والكمية. الباقات المحذوفة تُعطّل ولا تُحذف من سجل قاعدة البيانات.</span></label>
         <label className="text-sm sm:col-span-2">حقول الشراء الاختيارية بصيغة JSON
           <textarea name="optional_fields" rows={5} defaultValue={JSON.stringify(product?.optional_fields || [], null, 2)} className="field mt-1 font-mono text-xs" dir="ltr" />
         </label>

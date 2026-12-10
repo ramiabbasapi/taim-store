@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { executeProviderOrder } from './provider-adapter.mjs';
+import { checkProviderOrder, executeProviderOrder } from './provider-adapter.mjs';
 
 test('refuses non-HTTPS provider URLs in production', async () => {
   const old = process.env.NODE_ENV;
@@ -122,5 +122,70 @@ test('uses the dedicated response_config saved by the provider admin form', asyn
     });
     assert.equal(result.outcome, 'completed');
     assert.equal(result.externalRef, 'R-900');
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test('supports GET providers by encoding mapped fields as query parameters without a body', async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url: new URL(String(url)), options };
+    return new Response(JSON.stringify({ status: 'completed', order_id: 'MEGA-1' }), { status: 200 });
+  };
+  try {
+    const result = await executeProviderOrder({
+      provider: {
+        adapter_code: 'generic_http', base_url: 'https://provider.example', auth_type: 'none',
+        request_config: { order_endpoint: '/api/order', method: 'GET', field_map: { product_id: 'provider_product.id', qty: 'order.qty', uuid: 'order.idempotency_key' } },
+        response_config: { status_path: 'status', external_id_path: 'order_id', success_values: ['completed'] },
+      },
+      order: { id: 12, order_no: 'TS-12', idempotency_key: 'stable-uuid', target: '123456', qty: 2 },
+      product: {}, providerProduct: { id: 77 },
+    });
+    assert.equal(result.outcome, 'completed');
+    assert.equal(captured.options.method, 'GET');
+    assert.equal(captured.options.body, undefined);
+    assert.equal(captured.url.pathname, '/api/order');
+    assert.equal(captured.url.searchParams.get('product_id'), '77');
+    assert.equal(captured.url.searchParams.get('qty'), '2');
+    assert.equal(captured.url.searchParams.get('uuid'), 'stable-uuid');
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test('returns pending for accepted asynchronous orders when polling is configured', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ status: 'processing', order_number: 'MG-100' }), { status: 201 });
+  try {
+    const result = await executeProviderOrder({
+      provider: { adapter_code: 'generic_http', base_url: 'https://provider.example', auth_type: 'none',
+        request_config: { order_endpoint: '/orders', poll_endpoint: '/check', method: 'GET', response_external_id_path: 'order_number' },
+        response_config: { status_path: 'status', pending_values: ['processing'] } },
+      order: { id: 100, target: '123456', qty: 1 }, product: { provider_field_map: { player: 'order.target' } }, providerProduct: null,
+    });
+    assert.equal(result.outcome, 'pending');
+    assert.equal(result.externalRef, 'MG-100');
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('polls provider status by configured GET query mapping and classifies completion', async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url: new URL(String(url)), options };
+    return new Response(JSON.stringify({ data: { status: 'completed' } }), { status: 200 });
+  };
+  try {
+    const result = await checkProviderOrder({
+      provider: { adapter_code: 'generic_http', base_url: 'https://provider.example', auth_type: 'none',
+        request_config: { poll_endpoint: '/checkordersbyuuid', poll_field_map: { uuids: 'order.idempotency_key' }, poll_status_path: 'data.status' } },
+      order: { id: 101, order_no: 'TS-101', idempotency_key: 'stable-uuid', target: '123456', qty: 1 },
+      providerProduct: null, externalRef: 'MG-101',
+    });
+    assert.equal(result.outcome, 'completed');
+    assert.equal(captured.options.method, 'GET');
+    assert.equal(captured.url.searchParams.get('uuids'), 'stable-uuid');
+    assert.equal(captured.options.body, undefined);
   } finally { globalThis.fetch = originalFetch; }
 });

@@ -21,7 +21,7 @@ function buildAuth(provider, secret) {
   if (provider.auth_type === 'bearer') headers.authorization = `Bearer ${secret}`;
   else if (provider.auth_type === 'api_key_header') {
     const headerName = provider.request_config?.api_key_header || 'x-api-key';
-    if (!SAFE_HEADER.test(headerName)) throw new Error('Invalid API key header name');
+    if (!SAFE_HEADER.test(headerName) || /^(authorization|host|content-length|cookie)$/i.test(headerName)) throw new Error('Invalid API key header name');
     headers[headerName] = secret;
   } else if (provider.auth_type === 'basic') {
     headers.authorization = `Basic ${Buffer.from(secret).toString('base64')}`;
@@ -62,7 +62,7 @@ function buildPayload(order, provider, product, providerProduct) {
     }
   }
   const source = {
-    order: { id: order.id, order_no: order.order_no, target: order.target, qty: order.qty, recipient },
+    order: { id: order.id, order_no: order.order_no, idempotency_key: order.idempotency_key, target: order.target, qty: order.qty, recipient },
     product: { id: product?.id, sku: product?.provider_sku, name: product?.name },
     provider_product: { sku: providerProduct?.external_sku, id: providerProduct?.id },
   };
@@ -89,22 +89,35 @@ export async function executeProviderOrder({ provider, order, product, providerP
 
   const secret = resolveSecret(provider);
   if (provider.auth_type !== 'none' && !secret) throw new Error('Provider credentials are not configured (secret_ref)');
-  const headers = { 'content-type': 'application/json', accept: 'application/json', ...buildAuth(provider, secret) };
+  const method = String(config.method || 'POST').toUpperCase();
+  if (!['GET', 'POST', 'PUT'].includes(method)) throw new Error('Provider method must be GET, POST, or PUT');
+  const headers = { accept: 'application/json', ...buildAuth(provider, secret) };
   const idempotencyHeader = config.idempotency_header;
   if (provider.supports_idempotency && typeof idempotencyHeader === 'string' && SAFE_HEADER.test(idempotencyHeader)) {
     headers[idempotencyHeader] = `taim-order-${order.id}`;
   }
   const body = buildPayload(order, provider, product, providerProduct);
+  let requestUrl = url;
+  let requestBody;
+  if (method === 'GET') {
+    for (const [key, value] of Object.entries(body)) {
+      if (!/^[a-zA-Z0-9_.-]{1,80}$/.test(key)) throw new Error('Invalid provider query parameter name');
+      requestUrl.searchParams.set(key, typeof value === 'string' ? value : JSON.stringify(value));
+    }
+  } else {
+    headers['content-type'] = 'application/json';
+    requestBody = JSON.stringify(body);
+  }
   const timeoutMs = Math.max(3000, Math.min(Number(config.timeout_ms) || 20000, 60000));
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const started = Date.now();
   let response;
   try {
-    response = await fetch(url, { method: config.method === 'PUT' ? 'PUT' : 'POST', headers, body: JSON.stringify(body), signal: controller.signal, redirect: 'error' });
+    response = await fetch(requestUrl, { method, headers, ...(requestBody === undefined ? {} : { body: requestBody }), signal: controller.signal, redirect: 'error' });
   } catch (error) {
     const timeoutOrNetwork = error?.name === 'AbortError' || error instanceof TypeError;
-    return { outcome: 'ambiguous', error: timeoutOrNetwork ? 'Network/timeout: provider outcome unknown' : 'Provider request failed', durationMs: Date.now() - started, requestSummary: { endpoint, method: config.method === 'PUT' ? 'PUT' : 'POST', payloadKeys: Object.keys(body) } };
+    return { outcome: 'ambiguous', error: timeoutOrNetwork ? 'Network/timeout: provider outcome unknown' : 'Provider request failed', durationMs: Date.now() - started, requestSummary: { endpoint, method, payloadKeys: Object.keys(body) } };
   } finally {
     clearTimeout(timeout);
   }
@@ -121,11 +134,71 @@ export async function executeProviderOrder({ provider, order, product, providerP
   const success = response.ok && (requireSuccessStatus === false || successValues.map(value => String(value).toLowerCase()).includes(String(providerStatus).toLowerCase()));
   const externalId = getPath(data, responseConfig.external_id_path || config.response_external_id_path || 'id');
   const safeSummary = { status: response.status, provider_status: providerStatus ?? null, response_keys: data && typeof data === 'object' ? Object.keys(data).slice(0, 30) : [] };
-  if (success) return { outcome: 'completed', externalRef: externalId == null ? null : String(externalId).slice(0, 200), durationMs: Date.now() - started, requestSummary: { endpoint, method: config.method === 'PUT' ? 'PUT' : 'POST', payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
+  const externalRef = externalId == null ? null : String(externalId).slice(0, 200);
+  const pendingValues = responseConfig.pending_values || config.pending_values || ['processing', 'pending', 'awaiting_response'];
+  if (response.ok && pendingValues.map(value => String(value).toLowerCase()).includes(String(providerStatus).toLowerCase()) && typeof config.poll_endpoint === 'string' && config.poll_endpoint.startsWith('/')) {
+    if (!externalRef) return { outcome: 'ambiguous', error: 'Provider accepted the order but returned no external reference for status polling', durationMs: Date.now() - started, requestSummary: { endpoint, method, payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
+    return { outcome: 'pending', externalRef, pollDelaySeconds: Number(config.poll_delay_seconds) || 30, durationMs: Date.now() - started, requestSummary: { endpoint, method, payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
+  }
+  if (success) return { outcome: 'completed', externalRef, durationMs: Date.now() - started, requestSummary: { endpoint, method, payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
 
   // Explicit 4xx responses are treated as definitive rejection. 5xx/202/other uncertain states require review.
   if (response.status >= 400 && response.status < 500) {
-    return { outcome: 'failed', error: `Provider rejected request (HTTP ${response.status})`, durationMs: Date.now() - started, httpStatus: response.status, requestSummary: { endpoint, payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
+    return { outcome: 'failed', error: `Provider rejected request (HTTP ${response.status})`, durationMs: Date.now() - started, httpStatus: response.status, requestSummary: { endpoint, method, payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
   }
-  return { outcome: 'ambiguous', error: `Provider response does not confirm completion (HTTP ${response.status})`, durationMs: Date.now() - started, httpStatus: response.status, requestSummary: { endpoint, payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
+  return { outcome: 'ambiguous', error: `Provider response does not confirm completion (HTTP ${response.status})`, durationMs: Date.now() - started, httpStatus: response.status, requestSummary: { endpoint, method, payloadKeys: Object.keys(body) }, responseSummary: safeSummary };
+}
+
+
+/** Poll a previously accepted provider order. The configured endpoint and mappings are data, not executable code. */
+export async function checkProviderOrder({ provider, order, providerProduct, externalRef }) {
+  if (provider.adapter_code !== 'generic_http') throw new Error('Unsupported provider adapter');
+  const config = provider.request_config || {};
+  const endpoint = config.poll_endpoint;
+  if (typeof endpoint !== 'string' || !endpoint.startsWith('/') || endpoint.startsWith('//')) throw new Error('request_config.poll_endpoint must be a relative path');
+  const base = assertSafeProviderBaseUrl(provider.base_url, { allowHttpLocal: process.env.NODE_ENV !== 'production' });
+  const url = new URL(endpoint, base);
+  if (url.origin !== base.origin) throw new Error('Provider polling endpoint must remain on configured base_url origin');
+  const secret = resolveSecret(provider);
+  if (provider.auth_type !== 'none' && !secret) throw new Error('Provider credentials are not configured (secret_ref)');
+  const headers = { accept: 'application/json', ...buildAuth(provider, secret) };
+  const source = {
+    order: { id: order.id, order_no: order.order_no, idempotency_key: order.idempotency_key, target: order.target, qty: order.qty, recipient: order.recipient || {} },
+    provider_order: { external_ref: externalRef },
+    provider_product: { sku: providerProduct?.external_sku, id: providerProduct?.id },
+  };
+  const map = config.poll_field_map || { external_ref: 'provider_order.external_ref' };
+  for (const [key, sourcePath] of Object.entries(map)) {
+    if (!/^[a-zA-Z0-9_.-]{1,80}$/.test(key)) throw new Error('Invalid provider polling query parameter name');
+    const value = getPath(source, sourcePath);
+    if (value !== undefined) url.searchParams.set(key, typeof value === 'string' ? value : JSON.stringify(value));
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), Math.max(3000, Math.min(Number(config.timeout_ms) || 20000, 60000)));
+  const started = Date.now();
+  let response;
+  try {
+    response = await fetch(url, { method: 'GET', headers, signal: controller.signal, redirect: 'error' });
+  } catch (error) {
+    return { outcome: 'ambiguous', error: error?.name === 'AbortError' ? 'Provider status polling timed out' : 'Provider status polling failed', durationMs: Date.now() - started, requestSummary: { endpoint, method: 'GET', queryKeys: [...url.searchParams.keys()] } };
+  } finally { clearTimeout(timeout); }
+  const raw = await response.text();
+  let data;
+  try { data = raw ? JSON.parse(raw) : {}; } catch { return { outcome: 'ambiguous', error: 'Provider status response is not valid JSON', durationMs: Date.now() - started, httpStatus: response.status, requestSummary: { endpoint, method: 'GET', queryKeys: [...url.searchParams.keys()] } }; }
+  const responseConfig = provider.response_config || {};
+  const statusPath = config.poll_status_path || responseConfig.poll_status_path || responseConfig.status_path || 'status';
+  const status = getPath(data, statusPath);
+  const value = String(status ?? '').toLowerCase();
+  const successValues = (config.poll_success_values || responseConfig.poll_success_values || ['completed', 'success', 'done']).map(x => String(x).toLowerCase());
+  const failureValues = (config.poll_failure_values || responseConfig.poll_failure_values || ['failed', 'cancelled', 'rejected']).map(x => String(x).toLowerCase());
+  const pendingValues = (config.poll_pending_values || responseConfig.poll_pending_values || ['processing', 'pending', 'awaiting_response']).map(x => String(x).toLowerCase());
+  const summary = { status: response.status, provider_status: status ?? null, response_keys: data && typeof data === 'object' ? Object.keys(data).slice(0, 30) : [] };
+  const requestSummary = { endpoint, method: 'GET', queryKeys: [...url.searchParams.keys()] };
+  if (!response.ok) return response.status >= 400 && response.status < 500
+    ? { outcome: 'failed', error: `Provider status check rejected (HTTP ${response.status})`, durationMs: Date.now() - started, httpStatus: response.status, requestSummary, responseSummary: summary }
+    : { outcome: 'ambiguous', error: `Provider status check uncertain (HTTP ${response.status})`, durationMs: Date.now() - started, httpStatus: response.status, requestSummary, responseSummary: summary };
+  if (successValues.includes(value)) return { outcome: 'completed', externalRef, durationMs: Date.now() - started, requestSummary, responseSummary: summary };
+  if (failureValues.includes(value)) return { outcome: 'failed', error: `Provider reports final failure: ${String(status).slice(0,100)}`, durationMs: Date.now() - started, requestSummary, responseSummary: summary };
+  if (pendingValues.includes(value)) return { outcome: 'pending', externalRef, pollDelaySeconds: Number(config.poll_delay_seconds) || 30, durationMs: Date.now() - started, requestSummary, responseSummary: summary };
+  return { outcome: 'ambiguous', error: 'Provider status value is not recognized; manual review required', durationMs: Date.now() - started, requestSummary, responseSummary: summary };
 }

@@ -1,5 +1,5 @@
 import { requirePermission } from "@/lib/auth";
-import { requeueProviderJob, saveProvider, testProvider, toggleProvider } from "./actions";
+import { requeueProviderJob, saveProvider, syncProviderCatalog, testProvider, toggleProvider } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +73,7 @@ export default async function AdminProvidersPage() {
         {p.last_error && <p className="mt-2 text-sm text-red-400">آخر خطأ: {p.last_error}</p>}
         <div className="mt-4 flex flex-wrap gap-2">
           <form action={testProvider}><input type="hidden" name="id" value={p.id}/><button className="rounded-lg border border-line px-3 py-2 text-sm font-semibold hover:border-acc">اختبار الاتصال</button></form>
+          <form action={syncProviderCatalog}><input type="hidden" name="id" value={p.id}/><button className="rounded-lg border border-line px-3 py-2 text-sm font-semibold hover:border-acc">استيراد / تحديث الكتالوج</button></form>
           <form action={toggleProvider}><input type="hidden" name="id" value={p.id}/><input type="hidden" name="active" value={String(!p.active)}/><button className="rounded-lg border border-line px-3 py-2 text-sm font-semibold hover:border-acc">{p.active ? "تعطيل" : "تفعيل"}</button></form>
         </div>
         <details className="mt-4"><summary className="cursor-pointer text-sm font-semibold text-acc">تعديل إعدادات المزود</summary>
