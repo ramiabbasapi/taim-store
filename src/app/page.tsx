@@ -51,14 +51,16 @@ export default async function Home() {
     if (!url) return null;
     try {
       const parsed = new URL(url);
-      const githubBlob = parsed.hostname === "github.com"
-        ? parsed.pathname.match(/^\\/ramiabbasapi\\/taim-store\\/blob\\/main\\/public\\/(images\\/banners\\/[^?#]+)$/)
-        : null;
-      if (githubBlob) return `/${githubBlob[1]}`;
-      const githubRaw = parsed.hostname === "raw.githubusercontent.com"
-        ? parsed.pathname.match(/^\\/ramiabbasapi\\/taim-store\\/main\\/public\\/(images\\/banners\\/[^?#]+)$/)
-        : null;
-      if (githubRaw) return `/${githubRaw[1]}`;
+      const blobPrefix = "/ramiabbasapi/taim-store/blob/main/public/";
+      const rawPrefix = "/ramiabbasapi/taim-store/main/public/";
+      if (parsed.hostname === "github.com" && parsed.pathname.startsWith(blobPrefix)) {
+        const assetPath = parsed.pathname.slice(blobPrefix.length);
+        if (assetPath.startsWith("images/banners/")) return `/${assetPath}`;
+      }
+      if (parsed.hostname === "raw.githubusercontent.com" && parsed.pathname.startsWith(rawPrefix)) {
+        const assetPath = parsed.pathname.slice(rawPrefix.length);
+        if (assetPath.startsWith("images/banners/")) return `/${assetPath}`;
+      }
       return url;
     } catch { return null; }
   };
