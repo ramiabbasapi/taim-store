@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   }
 
   const tokenHash = createHash("sha256").update(token).digest("hex");
-  const admin = supabaseAdmin();
+  const admin = supabaseAdmin() as any;
   const { data: link, error } = await admin.from("telegram_link_tokens")
     .select("id,user_id,expires_at,consumed_at")
     .eq("token_hash", tokenHash).maybeSingle();
