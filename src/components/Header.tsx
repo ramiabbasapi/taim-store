@@ -17,7 +17,7 @@ export async function Header() {
       {viewer ? <>
         <Link href="/account/wallet" className="tb-wallet" aria-label={t("محفظتي")}>
           <span className="tb-plus"><Icon name="plus" size={16} /></span>
-          <span dir="ltr">{viewer.currency === "SYP" ? `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(viewer.balance * rate)} ل.س` : `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(viewer.balance)}`}</span>
+          <span dir="ltr">{viewer.currency === "SYP" && rate > 0 ? `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(viewer.balance * rate)} ل.س` : `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(viewer.balance)}`}</span>
         </Link>
         {viewer.isAdmin && <Link href="/admin/dashboard" className="tb-btn tb-admin" aria-label={t("لوحة تحكم الإدارة")} title={t("لوحة تحكم الإدارة")}><Icon name="shield" /><span>{t("الإدارة")}</span></Link>}
         <Link href="/account/notifications" className="tb-btn" aria-label={t("الإشعارات")}>
