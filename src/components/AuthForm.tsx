@@ -55,6 +55,7 @@ export function AuthForm({ mode, action, next, notice, googleAction }: Props) {
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
   const [shaking, setShaking] = useState(false);
   const [back, setBack] = useState(false);
+  const [currency, setCurrency] = useState<"USD" | "SYP">("USD");
 
   const c = COPY[mode];
   const fields = FIELDS[mode];
@@ -126,6 +127,16 @@ export function AuthForm({ mode, action, next, notice, googleAction }: Props) {
           <Field id="au-name" name="name" label="الاسم" icon="👤" autoComplete="name" required
             value={v.name} onValue={set("name")} onBlur={blur("name")}
             error={shown("name")} valid={!errs.name && !!v.name} />
+        )}
+
+        {mode === "register" && (
+          <label className="block text-sm font-medium">عملة الحساب المفضلة
+            <select name="currency" value={currency} onChange={(e) => setCurrency(e.target.value as "USD" | "SYP")} className="field mt-1 w-full">
+              <option value="USD">الدولار الأمريكي (USD)</option>
+              <option value="SYP">الليرة السورية (SYP)</option>
+            </select>
+            <span className="mt-1 block text-xs text-muted">يمكنك تغييرها لاحقاً من صفحة حسابي.</span>
+          </label>
         )}
 
         {fields.includes("email") && (
