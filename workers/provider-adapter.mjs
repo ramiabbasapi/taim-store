@@ -21,7 +21,7 @@ function buildAuth(provider, secret) {
   if (provider.auth_type === 'bearer') headers.authorization = `Bearer ${secret}`;
   else if (provider.auth_type === 'api_key_header') {
     const headerName = provider.request_config?.api_key_header || 'x-api-key';
-    if (!SAFE_HEADER.test(headerName)) throw new Error('Invalid API key header name');
+    if (!SAFE_HEADER.test(headerName) || /^(authorization|host|content-length|cookie)$/i.test(headerName)) throw new Error('Invalid API key header name');
     headers[headerName] = secret;
   } else if (provider.auth_type === 'basic') {
     headers.authorization = `Basic ${Buffer.from(secret).toString('base64')}`;
