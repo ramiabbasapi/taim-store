@@ -91,7 +91,7 @@ async function processTelegramNotification() {
   if (error) throw error;
   if (!events?.length) return false;
 
-  const statusLabels = {
+  const statusLabels: Record<string, string> = {
     pending_confirmation: 'بانتظار تأكيد الطلب',
     queued: 'قيد الانتظار',
     processing: 'قيد التنفيذ',
