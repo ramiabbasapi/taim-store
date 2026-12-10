@@ -27,7 +27,7 @@ export async function Header() {
       )}
       <Link href="/" className="tb-brand" aria-label={settings.store_name || "TAIM STORE"}>
         {logoUrl ? <Image src={logoUrl} alt="" width={30} height={30} unoptimized className="h-[30px] w-[30px] rounded-lg object-contain" /> : <span className="tb-brand-mark">T</span>}
-        <span>{settings.store_name_en || settings.store_name || "TAIM STORE"}</span>
+        <span>{settings.store_name_en || "TAIM STORE"}</span>
       </Link>
     </header>
   );
