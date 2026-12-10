@@ -8,9 +8,11 @@ export async function updateProfile(formData: FormData) {
  const phone=String(formData.get("phone")||"").trim().slice(0,40);
  const preferred_language=String(formData.get("preferred_language")||"ar").trim();
  const preferred_theme="dark";
+ const preferred_currency=String(formData.get("preferred_currency")||"USD").trim();
  if(name.length<2)throw new Error("الاسم يجب أن يتكون من حرفين على الأقل");
  if(!["ar","en"].includes(preferred_language))throw new Error("اللغة غير صالحة");
- const {error}=await sb.from("profiles").update({name,phone,preferred_language,preferred_theme,updated_at:new Date().toISOString()}).eq("id",user.id);
+ if(!["USD","SYP"].includes(preferred_currency))throw new Error("العملة غير مدعومة");
+ const {error}=await sb.from("profiles").update({name,phone,preferred_language,preferred_theme,preferred_currency,updated_at:new Date().toISOString()}).eq("id",user.id);
  if(error)throw new Error("تعذر حفظ بيانات الحساب");
  revalidatePath("/account/security");
  revalidatePath("/");
