@@ -12,7 +12,7 @@ import { hasPublicSupabaseEnv } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
-const PCOLS = "id,name,name_en,image_url,unit,unit_price,min_qty,max_qty,target_label,delivery_type,fulfillment,required_fields,optional_fields,category_id,categories(title,emoji,c1,c2)";
+const PCOLS = "id,name,name_en,image_url,unit,unit_price,min_qty,max_qty,target_label,delivery_type,fulfillment,purchase_model,required_fields,optional_fields,category_id,categories(title,emoji,c1,c2)";
 type Cat = CatCard & { parent_id: number | null; title_en?: string | null };
 
 /**
