@@ -8,7 +8,6 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getSiteUrl } from "@/lib/site-url";
 
 export type DepositState = { error?: string; ok?: string; paymentUrl?: string } | undefined;
-export type WithdrawalState = { error?: string; ok?: string } | undefined;
 type JsonRecord = Record<string, unknown>;
 type AutomaticPaymentProvider = {
   id:number; code:string; base_url:string; active:boolean; auth_type:string; secret_ref:string|null;
@@ -156,39 +155,4 @@ export async function submitDeposit(_: DepositState, formData: FormData): Promis
   }
   revalidatePath("/account/wallet");
   return { ok: `تم تسجيل طلب الإيداع رقم #${data} وهو بانتظار مراجعة الإدارة.` };
-}
-
-export async function requestWithdrawal(_: WithdrawalState, formData: FormData): Promise<WithdrawalState> {
-  const amountText = String(formData.get("amount") || "").trim();
-  const method = String(formData.get("method") || "").trim();
-  const account = String(formData.get("account") || "").trim();
-  const amount = Number(amountText);
-  if (!/^(?:\d+)(?:\.\d{1,3})?$/.test(amountText) || !Number.isFinite(amount) || amount <= 0 || amount > 1_000_000_000) {
-    return { error: "أدخل مبلغاً صحيحاً حتى ثلاث منازل عشرية" };
-  }
-  if (method.length < 2 || method.length > 80 || account.length < 3 || account.length > 300) {
-    return { error: "تحقق من طريقة الاستلام وبيانات الحساب" };
-  }
-
-  const sb = await supabaseServer();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) redirect("/login?next=/account/wallet");
-  const { data, error } = await sb.rpc("request_withdrawal", {
-    p_amount: amount,
-    p_method: method,
-    p_account: account,
-  });
-  if (error) {
-    const code = error.message.match(/[A-Z_]{4,}/)?.[0] ?? "";
-    const messages: Record<string, string> = {
-      BAD_AMOUNT: "المبلغ خارج الحدود المسموحة",
-      BAD_PAYOUT_DETAILS: "بيانات الاستلام غير صالحة",
-      LOW_BALANCE: "رصيد المحفظة غير كافٍ",
-      TOO_MANY_PENDING: "لديك بالفعل ثلاثة طلبات سحب معلقة",
-      BANNED: "تعذر تنفيذ الطلب على هذا الحساب",
-    };
-    return { error: messages[code] ?? "تعذر إرسال طلب السحب. حاول مجدداً أو تواصل مع الدعم." };
-  }
-  revalidatePath("/account/wallet");
-  return { ok: `تم إرسال طلب السحب #${data} للمراجعة. سيظهر تحديث الحالة في سجل السحوبات.` };
 }
