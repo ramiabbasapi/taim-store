@@ -153,4 +153,14 @@ export const EN: Record<string, string> = {
   "سبب التعديل": "Reason for change", "حفظ المستوى": "Save level", 
    
     
+
+  "التنقل السريع": "Quick navigation", "جميع المنتجات": "All products", "تفاصيل المنتج": "Product details",
+  "شحن ألعاب وحسابات": "Game and account top-ups", "بطاقات رقمية": "Digital cards", "خدمات رقمية": "Digital services",
+  "أكواد رقمية": "Digital codes", "دفعاتي": "My payments", "متابعة الدفع": "Continue payment",
+  "رصيدك الحالي": "Your current balance", "إجمالي المشتريات": "Total purchases", "إجمالي الإيداعات": "Total deposits",
+  "إيداعات قيد المراجعة": "Deposits under review", "نوع الحركة": "Transaction type", "الإجمالي المعروض": "Displayed total",
+  "يُعرض آخر": "Showing the latest", "حركة. ضيّق نطاق التاريخ أو صدّر الملف لرؤية الكل.": "transactions. Narrow the date range or export to see all.",
+  "إضافة رصيد": "Add balance", "تُضاف وسائل الدفع من لوحة الإدارة": "Payment methods are managed from the admin panel",
+  "لا توجد وسائل إيداع مفعّلة حالياً": "No deposit methods are currently available",
+  "شحن الرصيد": "Top up balance", "سجل المعاملات": "Transaction history",
 };
