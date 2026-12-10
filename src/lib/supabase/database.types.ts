@@ -1590,8 +1590,12 @@ export type Database = {
           lifetime_spend: number
           name: string
           phone: string | null
+          preferred_currency: string
           preferred_language: string
           preferred_theme: string
+          telegram_chat_id: string | null
+          telegram_linked_at: string | null
+          telegram_username: string | null
           updated_at: string
           vip_level: number
           vip_manual_note: string | null
