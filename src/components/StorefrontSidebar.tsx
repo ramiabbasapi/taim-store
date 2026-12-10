@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons";
 import { InstallApp } from "@/components/InstallApp";
 import { useLang, useT } from "@/components/I18n";
@@ -31,19 +31,16 @@ const infoItems: Item[] = [
 ];
 
 export function StorefrontSidebar(props: {
-  viewer: Viewer; storeName: string; logoUrl: string | null; rate: number; theme: "dark" | "light";
+  viewer: Viewer; storeName: string; logoUrl: string | null; rate: number;
   whatsapp: string | null; telegram: string | null;
   googleAction: () => Promise<void>; signOutAction: () => Promise<void>; langAction: (f: FormData) => Promise<void>;
 }) {
   const t = useT();
   const lang = useLang();
-  const { viewer, storeName, logoUrl, rate, theme, whatsapp, telegram } = props;
+  const { viewer, storeName, logoUrl, rate, whatsapp, telegram } = props;
   const path = usePathname();
-  const search = useSearchParams();
   const active = (href: string) => {
     if (href === "/") return path === "/";
-    if (href === "/products") return path === "/products" && !search.get("all") && !search.get("cat");
-    if (href === "/products?all=1") return path === "/products" && search.get("all") === "1";
     if (href === "/account/wallet") return path === href || (path.startsWith(href + "/") && !path.startsWith("/account/wallet/deposit"));
     return path === href || path.startsWith(href + "/");
   };
@@ -87,7 +84,7 @@ export function StorefrontSidebar(props: {
       )}
 
       <nav className="side-nav">{(viewer ? memberItems : guestItems).map(link)}</nav>
-      {viewer?.isAdmin && <nav className="side-nav side-admin-nav"><Link href="/admin/dashboard" onClick={closeSidebarOnMobile} className={path.startsWith("/admin") ? "active" : ""}><Icon name="shield" color="#38bdf8" size={21} /><span>لوحة تحكم الإدارة</span><em className="side-badge">ADMIN</em></Link></nav>}
+      {viewer?.isAdmin && <nav className="side-nav side-admin-nav"><Link href="/admin/dashboard" onClick={closeSidebarOnMobile} className={path.startsWith("/admin") ? "active" : ""}><Icon name="shield" color="#38bdf8" size={21} /><span>{t("لوحة تحكم الإدارة")}</span><em className="side-badge">ADMIN</em></Link></nav>}
       <nav className="side-nav side-secondary-nav">
         {infoItems.map(link)}
         {telegram
