@@ -6,7 +6,6 @@ import { KINDS, KIND_LABEL, parseRange } from "@/lib/wallet-range";
 import { Icon } from "@/components/icons";
 import { PageHead } from "@/components/shop/PageHead";
 import { fmtDateTime, fmtSyp, fmtUsd } from "@/components/shop/format";
-import { WithdrawalRequestForm } from "@/components/shop/WithdrawalRequestForm";
 
 export const dynamic = "force-dynamic";
 const SHOW = 200;
@@ -18,11 +17,10 @@ export default async function Wallet({ searchParams }: { searchParams: Promise<{
   const { t } = await getT();
   const { sb, user } = await requireUser();
   const r = parseRange(sp);
-  const [{ data: p }, { data, error }, { data: pending }, { data: withdrawals, error: withdrawalError }, rate] = await Promise.all([
+  const [{ data: p }, { data, error }, { data: pending }, rate] = await Promise.all([
     sb.from("profiles").select("balance").eq("id", user.id).single(),
     sb.from("ledger").select("id,kind,amount,note,created_at,balance_after").gte("created_at", r.gte).lt("created_at", r.lt).order("id", { ascending: false }).limit(2000),
     sb.from("topups").select("credit").eq("status", "pending"),
-    sb.from("withdrawals").select("id,amount,method,status,note,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20),
     getSypRate(),
   ]);
   const all = (data ?? []) as Row[];
@@ -52,35 +50,6 @@ export default async function Wallet({ searchParams }: { searchParams: Promise<{
           </div>
         ))}
       </div>
-
-      <section className="mt-6 space-y-3">
-        <div>
-          <h2 className="m-0 text-xl font-bold">طلب سحب</h2>
-          <p className="mt-1 text-sm text-muted">تُراجع الطلبات يدوياً، ويجب توثيق مرجع التحويل قبل اعتماد الدفع.</p>
-        </div>
-        <WithdrawalRequestForm />
-      </section>
-
-      <section className="mt-6 space-y-3">
-        <h2 className="m-0 text-xl font-bold">سجل السحوبات</h2>
-        {withdrawalError ? <div role="alert" className="empty-state"><b>تعذّر تحميل سجل السحوبات</b><span>حاول مجدداً بعد قليل.</span></div> :
-          !withdrawals?.length ? <div className="empty-state"><b>لا توجد طلبات سحب بعد</b></div> :
-            <div className="tx-list">
-              {withdrawals.map((withdrawal) => (
-                <div className="tx-row" key={withdrawal.id}>
-                  <div>
-                    <b>طلب سحب #{withdrawal.id} · {withdrawal.method}</b>
-                    <p>{withdrawal.note || "—"}</p>
-                    <p>{fmtDateTime(withdrawal.created_at)}</p>
-                  </div>
-                  <div className="tx-amt neg">
-                    {fmtUsd(Number(withdrawal.amount))}
-                    <small>{withdrawal.status}</small>
-                  </div>
-                </div>
-              ))}
-            </div>}
-      </section>
 
       <form className="filters-form" action="/account/wallet">
         <label className="date-field">{t("إلى تاريخ")}<input type="date" name="to" defaultValue={r.to} /></label>
