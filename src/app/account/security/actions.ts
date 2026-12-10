@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { ensureTelegramWebhook, telegramBotUsername } from "@/lib/telegram";
+import { ensureTelegramWebhook, telegramApi } from "@/lib/telegram";
 
 export async function createTelegramLink(): Promise<{ url?: string; error?: string }> {
   const { user } = await requireUser();
@@ -12,7 +12,7 @@ export async function createTelegramLink(): Promise<{ url?: string; error?: stri
   try {
     // Ask Telegram for the canonical bot username instead of trusting a separately
     // configured username that may be missing or mistyped in Railway.
-    const bot = await (await import("@/lib/telegram")).telegramApi<{
+    const bot = await telegramApi<{
       id: number;
       is_bot: boolean;
       username?: string;
