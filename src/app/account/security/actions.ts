@@ -1,4 +1,45 @@
 "use server";
+import { createHash, randomBytes } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { requireUser } from "@/lib/auth";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { ensureTelegramWebhook, telegramBotUsername } from "@/lib/telegram";
+
+export async function createTelegramLink(): Promise<{ url?: string; error?: string }> {
+  const { user } = await requireUser();
+  try {
+    const username = telegramBotUsername();
+    await ensureTelegramWebhook();
+    const token = randomBytes(32).toString("base64url");
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const admin = supabaseAdmin();
+    await admin.from("telegram_link_tokens").delete().eq("user_id", user.id).is("consumed_at", null);
+    const { error } = await admin.from("telegram_link_tokens").insert({
+      user_id: user.id,
+      token_hash: tokenHash,
+      expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+    });
+    if (error) throw error;
+    return { url: `https://t.me/${username}?start=${token}` };
+  } catch (error) {
+    console.error("Telegram link creation failed:", error);
+    return { error: "تعذر إنشاء رابط الربط. تأكد من متغيرات البوت في Railway ثم حاول مجدداً." };
+  }
+}
+
+export async function disconnectTelegram(): Promise<{ ok?: boolean; error?: string }> {
+  const { user } = await requireUser();
+  const admin = supabaseAdmin();
+  const { error } = await admin.from("profiles").update({
+    telegram_chat_id: null,
+    telegram_username: null,
+    telegram_linked_at: null,
+  }).eq("id", user.id);
+  if (error) return { error: "تعذر فصل حساب تلغرام. حاول مجدداً." };
+  revalidatePath("/account/security");
+  return { ok: true };
+}
+
 import {revalidatePath} from "next/cache";
 import {redirect} from "next/navigation";
 import {requireUser} from "@/lib/auth";
