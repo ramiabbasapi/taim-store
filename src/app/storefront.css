@@ -1100,3 +1100,82 @@ nav[aria-label="التنقل السريع"]{display:none}
   .admin-content .grid{min-width:0}
   .admin-content table{display:block;max-width:100%;overflow-x:auto}
 }
+
+
+/* TAIM STORE responsive hardening — mobile-safe navigation and controls */
+@media(max-width:900px){
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding-inline:12px;
+    overflow:visible;
+  }
+  .topbar .tb-brand{
+    position:static;
+    inset:auto;
+    transform:none;
+    order:5;
+    margin-inline-start:auto;
+    max-width:min(42%,180px);
+    flex:0 1 auto;
+    white-space:nowrap;
+  }
+  .topbar .tb-btn,.topbar .tb-wallet{flex:0 0 auto}
+  .store-main{min-width:0;width:100%;overflow-x:clip}
+  .store-main>*{min-width:0;max-width:100%}
+  nav[aria-label="التنقل السريع"]{
+    left:0!important;
+    right:0!important;
+    bottom:0!important;
+    width:100%!important;
+    max-width:none!important;
+    transform:none!important;
+    border-radius:0!important;
+    padding:6px 6px max(6px,env(safe-area-inset-bottom))!important;
+    margin:0!important;
+  }
+  nav[aria-label="التنقل السريع"] ul{
+    display:flex;
+    align-items:stretch;
+    justify-content:space-between;
+    width:100%;
+    max-width:none;
+    margin:0;
+    padding:0;
+    list-style:none;
+    gap:2px;
+  }
+  nav[aria-label="التنقل السريع"] li{flex:1 1 0;min-width:0;margin:0;padding:0}
+  nav[aria-label="التنقل السريع"] li>a{
+    display:flex;
+    width:100%;
+    min-width:0;
+    flex:1 1 0;
+    align-items:center;
+    justify-content:center;
+    padding:7px 2px;
+    gap:2px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  nav[aria-label="التنقل السريع"] li>a span{line-height:1.2}
+  .side-admin-nav{margin-top:10px;padding-top:8px;border-top:1px solid #222D46}
+}
+@media(max-width:520px){
+  .topbar{height:60px;min-height:60px}
+  .topbar .tb-brand{font-size:10px;letter-spacing:.04em;gap:5px}
+  .topbar .tb-brand img,.topbar .tb-brand-mark{width:26px;height:26px;flex:none}
+  .topbar .tb-wallet{gap:5px;padding-inline:5px 8px;font-size:12px}
+  .topbar .tb-btn{width:38px;height:38px}
+  .store-main{padding:8px 10px 104px}
+  nav[aria-label="التنقل السريع"] li>a{font-size:10px;min-height:54px}
+}
+@media(max-width:360px){
+  .topbar{gap:5px;padding-inline:8px}
+  .topbar .tb-brand{max-width:34%;font-size:9px}
+  .topbar .tb-wallet{font-size:11px}
+  nav[aria-label="التنقل السريع"] li>a{font-size:9px}
+}
