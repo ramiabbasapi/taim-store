@@ -7,7 +7,7 @@ import { InstallApp } from "@/components/InstallApp";
 import { useLang, useT } from "@/components/I18n";
 import { closeSidebarOnMobile } from "@/components/sidebar-state";
 
-type Viewer = { name: string; balance: number; vip: number; isAdmin: boolean } | null;
+type Viewer = { name: string; balance: number; vip: number; isAdmin: boolean; currency: "USD" | "SYP" } | null;
 type Item = { href: string; icon: IconName; color: string; label: string; badge?: string };
 
 const memberItems: Item[] = [
