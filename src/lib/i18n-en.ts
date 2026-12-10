@@ -44,7 +44,7 @@ export const EN: Record<string, string> = {
   "الرصيد بعد الحركة": "Balance after", "يُعرض آخر": "Showing the latest", "حركة. ضيّق نطاق التاريخ أو صدّر الملف لرؤية الكل.": "transactions. Narrow the date range or export the file to see all.",
   "رصيد متوقع": "Expected credit", "تعذّر تحميل الدفعات": "Couldn't load payments", "تعذّر تحميل الطلبات": "Couldn't load orders", "ابدأ من صفحة الخدمات": "Start from the services page",
   "تم إنشاء طلبك بنجاح.": "Your order was created successfully.", "الكمية": "Qty", "صرف": "rate", "خصم": "discount",
-  "سحب": "Withdrawal", "استرداد": "Refund", "تعديل إداري": "Admin adjustment",
+  "سحب": "Withdrawal", "استرداد": "Refund", "تعديل إداري": "Admin adjustment", "هدية من الإدارة": "Admin gift", "خصم إداري": "Admin debit",
   "قيد المراجعة": "Under review", "مقبول": "Approved", "مرفوض": "Rejected", "بانتظار المعالجة": "Pending", "بانتظار الدفع": "Awaiting payment", "مدفوع": "Paid",
   "قيد التنفيذ": "In progress", "في الطابور": "Queued", "جارٍ الإرسال": "Sending", "مكتمل": "Completed", "فشل": "Failed", "ملغى": "Cancelled", "مُسترد": "Refunded",
   // الإشعارات والدعم
