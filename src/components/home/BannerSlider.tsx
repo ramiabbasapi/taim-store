@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-export type Slide = { id: number; title: string; subtitle: string; image: string; link: string | null };
+export type Slide = { id: number; title: string; subtitle: string; image: string; link: string | null; durationSeconds?: number };
 
 function Wrap({ link, children }: { link: string | null; children: React.ReactNode }) {
   if (!link) return <>{children}</>;
@@ -17,9 +17,10 @@ export function BannerSlider({ slides }: { slides: Slide[] }) {
   const n = slides.length;
   useEffect(() => {
     if (n < 2 || paused) return;
-    const t = setInterval(() => setI((x) => (x + 1) % n), 5000);
-    return () => clearInterval(t);
-  }, [n, paused]);
+    const duration = Math.max(2000, Math.min(30000, (slides[i]?.durationSeconds || 5) * 1000));
+    const t = window.setTimeout(() => setI((x) => (x + 1) % n), duration);
+    return () => window.clearTimeout(t);
+  }, [n, paused, i, slides]);
 
   return (
     <section className="slider" aria-roledescription="carousel" aria-label="العروض"
