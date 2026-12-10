@@ -100,7 +100,7 @@ export default async function Home() {
 
       {latest.length > 0 && <>
         <div className="section-head"><h2>{own("home_latest_title", "أحدث المنتجات")}</h2><Link href="/products">{t("المزيد")}</Link></div>
-        <ProductShelf products={latest} currencies={currencies} rate={rate} loggedIn={!!viewer} favorites={favorites} />
+        <ProductShelf products={latest} currencies={currencies} rate={rate} loggedIn={!!viewer} currency={viewer?.currency ?? "USD"} favorites={favorites} />
       </>}
 
       <div className="section-head"><h2>{own("home_features_title", "لماذا TAIM STORE؟")}</h2></div>
