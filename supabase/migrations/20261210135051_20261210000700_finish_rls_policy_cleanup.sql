@@ -1,0 +1,10 @@
+begin;
+drop policy if exists user_roles_admin_all on public.user_roles;
+create policy user_roles_admin_insert on public.user_roles for insert to authenticated with check ((select private.is_admin()));
+create policy user_roles_admin_update on public.user_roles for update to authenticated using ((select private.is_admin())) with check ((select private.is_admin()));
+create policy user_roles_admin_delete on public.user_roles for delete to authenticated using ((select private.is_admin()));
+drop policy if exists vip_levels_admin_all on public.vip_levels;
+create policy vip_levels_admin_insert on public.vip_levels for insert to authenticated with check ((select private.is_admin()));
+create policy vip_levels_admin_update on public.vip_levels for update to authenticated using ((select private.is_admin())) with check ((select private.is_admin()));
+create policy vip_levels_admin_delete on public.vip_levels for delete to authenticated using ((select private.is_admin()));
+commit;
