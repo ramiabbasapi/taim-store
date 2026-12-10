@@ -38,22 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const pathname = (await headers()).get("x-pathname") || "/";
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
   const bare = isAdminRoute || isAuthRoute(pathname);
-  const [viewer, rate, categories] = bare
-    ? [null, 0, []]
-    : await Promise.all([
-        getViewer(),
-        getSypRate(),
-        (async () => {
-          if (!hasPublicSupabaseEnv()) return [];
-          const sb = await supabaseServer();
-          const { data } = await sb.from("categories").select("id,title,title_en,emoji").eq("active", true).is("parent_id", null).order("sort").limit(8);
-          return (data ?? []).map((category) => ({
-            id: Number(category.id),
-            title: lang === "en" && category.title_en ? String(category.title_en) : String(category.title),
-            emoji: typeof category.emoji === "string" ? category.emoji : null,
-          }));
-        })(),
-      ]);
+  const [viewer, rate] = bare ? [null, 0] : await Promise.all([getViewer(), getSypRate()]);
   const { whatsapp, telegram } = contactLinks(settings);
   return (
     <html lang={lang} dir={lang === "en" ? "ltr" : "rtl"} data-theme={theme}>
@@ -69,7 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <StorefrontSidebar
               viewer={viewer ? { name: viewer.name, balance: viewer.balance, vip: viewer.vip, isAdmin: viewer.isAdmin } : null}
               storeName={settings.store_name || "TAIM STORE"} logoUrl={safeUrl(settings.logo_url)} rate={rate} theme={theme}
-              whatsapp={whatsapp} telegram={telegram} googleAction={signInWithGoogle} signOutAction={signOut} langAction={setLang} categories={categories} />
+              whatsapp={whatsapp} telegram={telegram} googleAction={signInWithGoogle} signOutAction={signOut} langAction={setLang} />
             <div className="shell-main">
               <Header />
               <main className="store-main">{children}<Footer /></main>
