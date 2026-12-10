@@ -62,7 +62,7 @@ function buildPayload(order, provider, product, providerProduct) {
     }
   }
   const source = {
-    order: { id: order.id, order_no: order.order_no, target: order.target, qty: order.qty, recipient },
+    order: { id: order.id, order_no: order.order_no, idempotency_key: order.idempotency_key, target: order.target, qty: order.qty, recipient },
     product: { id: product?.id, sku: product?.provider_sku, name: product?.name },
     provider_product: { sku: providerProduct?.external_sku, id: providerProduct?.id },
   };
@@ -163,7 +163,7 @@ export async function checkProviderOrder({ provider, order, providerProduct, ext
   if (provider.auth_type !== 'none' && !secret) throw new Error('Provider credentials are not configured (secret_ref)');
   const headers = { accept: 'application/json', ...buildAuth(provider, secret) };
   const source = {
-    order: { id: order.id, order_no: order.order_no, target: order.target, qty: order.qty, recipient: order.recipient || {} },
+    order: { id: order.id, order_no: order.order_no, idempotency_key: order.idempotency_key, target: order.target, qty: order.qty, recipient: order.recipient || {} },
     provider_order: { external_ref: externalRef },
     provider_product: { sku: providerProduct?.external_sku, id: providerProduct?.id },
   };
