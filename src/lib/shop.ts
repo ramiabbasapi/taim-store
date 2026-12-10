@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { supabaseServer } from "@/lib/supabase/server";
 import { pick, type Lang } from "@/lib/i18n";
-import type { ShopProduct, ShopCurrency, ShopVariant } from "@/components/shop/types";
+import type { ShopProduct, ShopCurrency, ShopVariant, PurchaseField } from "@/components/shop/types";
 
 /** آخر سعر صرف USD→SYP. القيمة 0 تعني: غير مضبوط (نخفي عرض الليرة بدل أن نخمّن رقماً). */
 export const getSypRate = cache(async (): Promise<number> => {
@@ -39,8 +39,34 @@ type RawProduct = {
   id: number; name: string; name_en?: string | null; image_url: string | null; unit: string | null; unit_price: number | string;
   min_qty: number | null; max_qty: number | null; target_label: string | null; short_description_ar?: string | null;
   delivery_type?: string | null; fulfillment?: string | null;
+  required_fields?: unknown; optional_fields?: unknown;
   categories?: { title: string; emoji: string | null; c1: string | null; c2: string | null } | null;
 };
+
+function normalizeField(raw: unknown, lang: Lang, required: boolean): PurchaseField | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const key = typeof r.key === "string" ? r.key.trim() : "";
+  if (!key || key.length > 64) return null;
+  const type = r.type === "number" || r.type === "email" || r.type === "tel" ? r.type : "text";
+  const labelAr = typeof r.label_ar === "string" ? r.label_ar : "";
+  const labelEn = typeof r.label_en === "string" ? r.label_en : "";
+  const placeholderAr = typeof r.placeholder_ar === "string" ? r.placeholder_ar : "";
+  const placeholderEn = typeof r.placeholder_en === "string" ? r.placeholder_en : "";
+  const helpAr = typeof r.help_ar === "string" ? r.help_ar : "";
+  const helpEn = typeof r.help_en === "string" ? r.help_en : "";
+  return {
+    key,
+    label: pick(lang, labelAr || key, labelEn || labelAr || key),
+    type,
+    required: required || r.required === true,
+    placeholder: pick(lang, placeholderAr, placeholderEn),
+    pattern: typeof r.pattern === "string" ? r.pattern.slice(0, 250) : undefined,
+    minLength: typeof r.minLength === "number" ? r.minLength : typeof r.min_length === "number" ? r.min_length : undefined,
+    maxLength: typeof r.maxLength === "number" ? r.maxLength : typeof r.max_length === "number" ? r.max_length : undefined,
+    help: pick(lang, helpAr, helpEn),
+  };
+}
 
 /** يحوّل صفوف المنتجات إلى الشكل الذي تحتاجه نافذة الشراء، مع باقات كل منتج (استعلام واحد لا N استعلام). */
 export async function toShopProducts(rows: RawProduct[], lang: Lang = "ar"): Promise<ShopProduct[]> {
@@ -66,6 +92,8 @@ export async function toShopProducts(rows: RawProduct[], lang: Lang = "ar"): Pro
     purchaseKind,
     emoji: r.categories?.emoji ?? "🎮", c1: r.categories?.c1 ?? "#6d3df0", c2: r.categories?.c2 ?? "#22d3ee",
     variants: byProduct.get(r.id) ?? [],
+    requiredFields: Array.isArray(r.required_fields) ? r.required_fields.map((x) => normalizeField(x, lang, true)).filter((x): x is PurchaseField => !!x) : [],
+    optionalFields: Array.isArray(r.optional_fields) ? r.optional_fields.map((x) => normalizeField(x, lang, false)).filter((x): x is PurchaseField => !!x) : [],
     } as ShopProduct;
   });
 }

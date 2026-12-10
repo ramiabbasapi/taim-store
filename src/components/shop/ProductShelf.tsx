@@ -15,8 +15,13 @@ export function ProductShelf({ products, currencies, rate, loggedIn, favorites =
           <span className="app-ic" style={{ background: `linear-gradient(135deg, ${p.c1}, ${p.c2})` }}>
             {p.image ? <Image src={p.image} alt="" fill unoptimized sizes="(max-width:640px) 30vw, 160px" /> : <span className="app-emoji" aria-hidden="true">{p.emoji}</span>}
             <span className="app-type">{p.purchaseKind === "topup" ? "شحن" : p.purchaseKind === "card" ? "بطاقة" : "رقمي"}</span>
+            <span className="app-status">{p.deliveryType === "manual" ? "تنفيذ يدوي" : p.deliveryType === "api" ? "مزود موصول" : p.deliveryType === "stock_codes" ? "تسليم رقمي" : "خدمة مخصصة"}</span>
           </span>
           <span className="app-name">{p.name}</span>
+          <span className="app-price" dir="ltr">
+            {p.variants.length ? "من " : ""}
+            ${new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : p.unitPrice)}
+          </span>
         </button>
       ))}
     </div>

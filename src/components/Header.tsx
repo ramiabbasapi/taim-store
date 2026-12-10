@@ -1,13 +1,15 @@
 import Link from "next/link";
+import Image from "next/image";
 import { SidebarToggle } from "@/components/SidebarToggle";
 import { Icon } from "@/components/icons";
 import { getViewer } from "@/lib/viewer";
-import { getSettings } from "@/lib/settings";
+import { getSettings, safeUrl } from "@/lib/settings";
 import { getT } from "@/lib/i18n-server";
 
 /** الشريط العلوي: زر القائمة + الرصيد (مع زر + للإيداع) + الإشعارات، واسم المتجر صغيراً في الطرف الآخر. */
 export async function Header() {
   const [viewer, settings, { t }] = await Promise.all([getViewer(), getSettings(), getT()]);
+  const logoUrl = safeUrl(settings.logo_url);
   return (
     <header className="topbar">
       <SidebarToggle />
@@ -22,7 +24,10 @@ export async function Header() {
       </> : (
         <Link href="/login" className="tb-btn" aria-label={t("تسجيل الدخول")}><Icon name="user" /></Link>
       )}
-      <span className="tb-brand">{settings.store_name_en || settings.store_name || "TAIM STORE"}</span>
+      <Link href="/" className="tb-brand" aria-label={settings.store_name || "TAIM STORE"}>
+        {logoUrl ? <Image src={logoUrl} alt="" width={30} height={30} unoptimized className="h-[30px] w-[30px] rounded-lg object-contain" /> : <span className="tb-brand-mark">T</span>}
+        <span>{settings.store_name_en || settings.store_name || "TAIM STORE"}</span>
+      </Link>
     </header>
   );
 }

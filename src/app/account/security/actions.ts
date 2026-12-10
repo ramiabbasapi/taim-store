@@ -2,6 +2,20 @@
 import {revalidatePath} from "next/cache";
 import {requireUser} from "@/lib/auth";
 
+export async function updateProfile(formData: FormData) {
+ const {sb,user}=await requireUser();
+ const name=String(formData.get("name")||"").trim().slice(0,100);
+ const phone=String(formData.get("phone")||"").trim().slice(0,40);
+ const preferred_language=String(formData.get("preferred_language")||"ar").trim();
+ const preferred_theme="dark";
+ if(name.length<2)throw new Error("الاسم يجب أن يتكون من حرفين على الأقل");
+ if(!["ar","en"].includes(preferred_language))throw new Error("اللغة غير صالحة");
+ const {error}=await sb.from("profiles").update({name,phone,preferred_language,preferred_theme,updated_at:new Date().toISOString()}).eq("id",user.id);
+ if(error)throw new Error("تعذر حفظ بيانات الحساب");
+ revalidatePath("/account/security");
+ revalidatePath("/");
+}
+
 type ActionState={error?:string;ok?:string}|undefined;
 export async function beginTotpEnrollment():Promise<{id:string;qrCode:string;secret:string}|{error:string}>{
  const {sb}=await requireUser();

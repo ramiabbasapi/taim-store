@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useActionState, useMemo, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { placeOrder } from "@/app/products/actions";
 import { toggleFavorite } from "@/app/products/favorite-actions";
 import { useT } from "@/components/I18n";
@@ -21,6 +21,10 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
   const dialogRef = useRef<HTMLDivElement>(null);
   const [fav, setFav] = useState(favorite);
   const [, startFav] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [reviewPhase, setReviewPhase] = useState<"idle" | "countdown" | "ready">("idle");
+  const [countdown, setCountdown] = useState(10);
+  const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const heart = () => { if (!loggedIn) return; const next = !fav; setFav(next); startFav(async () => { const r = await toggleFavorite(p.id); if (!r.ok) setFav(!next); else if (r.on !== undefined) setFav(r.on); }); };
   const idem = useMemo(uuid, []);
   const allowed = currencies.filter((c) => c.code === "USD" || rate > 0);
@@ -41,17 +45,48 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
     : p.purchaseKind === "card"
       ? "اختر الفئة والكمية، وسيتم تسليم الكود الرقمي إلى طلبك."
       : "اختر الباقة والكمية المطلوبة، وأدخل بيانات التنفيذ إذا كانت مطلوبة.";
+  const fields = p.deliveryType === "stock_codes"
+    ? []
+    : [...p.requiredFields, ...p.optionalFields];
+  const displayFields = fields.length ? fields : (p.deliveryType === "stock_codes" ? [] : [{
+    key: "target",
+    label: p.targetLabel,
+    type: "text" as const,
+    required: true,
+    placeholder: p.targetLabel,
+  }]);
+
+  useEffect(() => {
+    if (reviewPhase !== "countdown") return;
+    if (countdown <= 0) {
+      setReviewPhase("ready");
+      return;
+    }
+    const timer = window.setTimeout(() => setCountdown((value) => value - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [reviewPhase, countdown]);
+
+  const beginReview = () => {
+    if (!formRef.current?.reportValidity()) return;
+    setCountdown(10);
+    setReviewPhase("countdown");
+  };
+  const cancelReview = () => {
+    setCountdown(10);
+    setReviewPhase("idle");
+  };
 
   return (
     <div className="modal-back" onClick={onClose}>
       <div ref={dialogRef} tabIndex={-1} className="modal-glass" role="dialog" aria-modal="true" aria-label={p.name} onClick={(e) => e.stopPropagation()}>
         <div className="mg-head"><div><span className="mg-kind">{kindLabel}</span><h3 style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 5 }}>{p.name}{loggedIn && <button type="button" onClick={heart} aria-pressed={fav} aria-label={t("المفضلة")} style={{ border: 0, background: "none", color: "inherit", cursor: "pointer", display: "grid", placeItems: "center", padding: 0 }}><Icon name="heart" size={22} fill={fav ? "currentColor" : "none"} /></button>}</h3></div><span className="price-pill">{show(unit)}</span></div>
 
-        <form action={run}>
+        <form ref={formRef} action={run}>
           <input type="hidden" name="product" value={p.id} />
           <input type="hidden" name="idem" value={idem} />
           <input type="hidden" name="currency" value={currency} />
           <input type="hidden" name="variant" value={variantId} />
+          <input type="hidden" name="fields" value={JSON.stringify(fieldValues)} />
 
           <p className="mg-kind-copy">{kindHint}</p>
           {allowed.length > 1 && (
@@ -72,19 +107,53 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
             <div className="mg-pill"><span>{t("الإجمالي")}</span><output dir="ltr" style={{ textAlign: "start" }}>{show(unit * safeQty)}</output></div>
             {p.deliveryType === "stock_codes"
               ? <input type="hidden" name="target" value="digital_code" />
-              : <label className="mg-pill wide"><span>{p.targetLabel}</span>
-                  <input name="target" required dir="ltr" maxLength={64} autoComplete="off" autoFocus placeholder={p.targetLabel} />
-                </label>}
+              : displayFields.length === 0
+                ? <label className="mg-pill wide"><span>{p.targetLabel}</span>
+                    <input name="target" required dir="ltr" maxLength={64} autoComplete="off" placeholder={p.targetLabel} />
+                  </label>
+                : null}
+            {displayFields.map((field) => (
+              <label className="mg-pill wide" key={field.key}>
+                <span>{field.label}{field.help ? ` · ${field.help}` : ""}</span>
+                <input
+                  name={`field_${field.key}`}
+                  type={field.type}
+                  required={field.required}
+                  pattern={field.pattern}
+                  minLength={field.minLength}
+                  maxLength={field.maxLength ?? 64}
+                  dir={field.type === "number" || field.type === "tel" || field.type === "email" ? "ltr" : undefined}
+                  autoComplete="off"
+                  placeholder={field.placeholder}
+                  value={fieldValues[field.key] ?? ""}
+                  onChange={(event) => setFieldValues((values) => ({ ...values, [field.key]: event.target.value }))}
+                />
+              </label>
+            ))}
           </div>
 
           {p.deliveryType === "stock_codes" && <p className="mg-note">{t("سيتم تسليم الكود الرقمي تلقائياً في تفاصيل الطلب بعد إتمام الشراء.")}</p>}
           {state?.error && <p role="alert" className="mg-msg err">{state.error}</p>}
+          {reviewPhase !== "idle" && (
+            <div className="mg-review" role="region" aria-label={t("مراجعة الطلب")}>
+              <b>{t("مراجعة قبل التأكيد")}</b>
+              <div><span>{p.name}</span><strong dir="ltr">{show(unit * safeQty)}</strong></div>
+              {displayFields.map((field) => fieldValues[field.key] ? (
+                <div key={field.key}><span>{field.label}</span><strong dir="ltr">{fieldValues[field.key]}</strong></div>
+              ) : null)}
+              {qty > 0 && <div><span>{t("الكمية")}</span><strong>{qty}</strong></div>}
+            </div>
+          )}
 
           <div className="mg-actions">
             {loggedIn
-              ? <button className="btn-buy" disabled={pending}>{pending ? t("جارٍ الإرسال…") : t("شراء")}</button>
+              ? reviewPhase === "idle"
+                ? <button type="button" className="btn-buy" onClick={beginReview}>{t("شراء")}</button>
+                : reviewPhase === "countdown"
+                  ? <button type="button" className="btn-buy" disabled>{t("تأكيد الشراء خلال")} {countdown}</button>
+                  : <button type="submit" className="btn-buy" disabled={pending}>{pending ? t("جارٍ الإرسال…") : t("تأكيد الشراء")}</button>
               : <Link href={`/login?next=/products/${p.id}`} className="btn-buy">{t("سجّل الدخول للشراء")}</Link>}
-            <button type="button" className="btn-cancel" onClick={onClose}>{t("الغاء")}</button>
+            <button type="button" className="btn-cancel" onClick={reviewPhase === "idle" ? onClose : cancelReview}>{t("الغاء")}</button>
           </div>
         </form>
         <p className="mg-note">{t("السعر النهائي يُحسب عند تأكيد الطلب (قد يتضمن خصم VIP وسعر الصرف المعتمد).")}</p>

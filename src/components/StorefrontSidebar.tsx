@@ -10,20 +10,20 @@ import { closeSidebarOnMobile } from "@/components/sidebar-state";
 
 type Viewer = { name: string; balance: number; vip: number } | null;
 type Item = { href: string; icon: IconName; color: string; label: string; badge?: string };
+type Category = { id: number; title: string; emoji: string | null };
 
 const memberItems: Item[] = [
-  { href: "/", icon: "home", color: "#34d399", label: "الرئيسية" },
-  { href: "/products", icon: "grid", color: "#60a5fa", label: "التصنيفات" },
+  { href: "/", icon: "home", color: "#9333EA", label: "الرئيسية" },
+  { href: "/products", icon: "grid", color: "#2563EB", label: "التصنيفات" },
   { href: "/products?all=1", icon: "grid", color: "#9333EA", label: "جميع المنتجات" },
-  { href: "/account/favorites", icon: "heart", color: "#f87171", label: "المفضلة" },
-  { href: "/account/wallet/deposit", icon: "addcard", color: "#38bdf8", label: "شحن المحفظة", badge: "جديد" },
-  { href: "/account/payments", icon: "card", color: "#22d3ee", label: "دفعاتي" },
-  { href: "/account/wallet", icon: "wallet", color: "#fbbf24", label: "محفظتي" },
-  { href: "/account/orders", icon: "clipboard", color: "#f472b6", label: "الطلبات الرقمية" },
-  { href: "/account/notifications", icon: "bell", color: "#fb923c", label: "الإشعارات" },
-  { href: "/account/security", icon: "shield", color: "#4ade80", label: "الحماية" },
-  { href: "/account/developer", icon: "key", color: "#a78bfa", label: "ربط API" },
-  { href: "/account/support", icon: "headset", color: "#2dd4bf", label: "الدعم الفني" },
+  { href: "/about#agents", icon: "globe", color: "#2563EB", label: "وكلاؤنا" },
+  { href: "/account/wallet", icon: "wallet", color: "#9333EA", label: "محفظتي" },
+  { href: "/account/wallet/deposit", icon: "addcard", color: "#2563EB", label: "شحن الرصيد", badge: "جديد" },
+  { href: "/account/wallet", icon: "card", color: "#7C3AED", label: "سجل المعاملات" },
+  { href: "/account/orders", icon: "clipboard", color: "#9333EA", label: "طلباتي" },
+  { href: "/account/notifications", icon: "bell", color: "#2563EB", label: "الإشعارات" },
+  { href: "/account/security", icon: "shield", color: "#7C3AED", label: "حسابي" },
+  { href: "/account/support", icon: "headset", color: "#2563EB", label: "الدعم والتواصل" },
 ];
 const guestItems: Item[] = [
   { href: "/", icon: "home", color: "#34d399", label: "الرئيسية" },
@@ -39,6 +39,7 @@ export function StorefrontSidebar(props: {
   viewer: Viewer; storeName: string; logoUrl: string | null; rate: number; theme: "dark" | "light";
   whatsapp: string | null; telegram: string | null;
   googleAction: () => Promise<void>; signOutAction: () => Promise<void>; langAction: (f: FormData) => Promise<void>;
+  categories?: Category[];
 }) {
   const t = useT();
   const lang = useLang();
@@ -90,6 +91,34 @@ export function StorefrontSidebar(props: {
       )}
 
       <nav className="side-nav">{(viewer ? memberItems : guestItems).map(link)}</nav>
+      {!!props.categories?.length && (
+        <>
+          <div className="side-sep" />
+          <div className="side-category-nav" aria-label={t("الأقسام")}>
+            <span className="side-category-title">{t("الأقسام")}</span>
+            {props.categories.slice(0, 8).map((category) => (
+              <Link key={category.id} href={`/products?cat=${category.id}`} onClick={closeSidebarOnMobile}>
+                <span aria-hidden="true">{category.emoji || "◆"}</span>
+                <span>{category.title}</span>
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
+      {(viewer || telegram) && (
+        <nav className="side-nav">
+          {telegram
+            ? <a href={telegram} target="_blank" rel="noopener noreferrer" onClick={closeSidebarOnMobile}><Icon name="telegram" color="#2563EB" size={21} /><span>{t("التلجرام")}</span></a>
+            : <Link href="/account/support" onClick={closeSidebarOnMobile}><Icon name="telegram" color="#2563EB" size={21} /><span>{t("التلجرام")}</span></Link>}
+        </nav>
+      )}
+      {viewer && (
+        <nav className="side-nav">
+          <form action={props.signOutAction}>
+            <button type="submit"><Icon name="logout" color="#9333EA" size={21} /><span>{t("تسجيل الخروج")}</span></button>
+          </form>
+        </nav>
+      )}
       <div className="side-sep" />
       <nav className="side-nav">{infoItems.map(link)}</nav>
       <div className="side-sep" />

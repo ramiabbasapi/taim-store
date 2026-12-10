@@ -4,6 +4,7 @@ import { Icon } from "@/components/icons";
 import { PageHead } from "@/components/shop/PageHead";
 import { fmtDateTime, fmtUsd } from "@/components/shop/format";
 import { DeliveredCodes } from "@/components/shop/DeliveredCodes";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 const ST: Record<string, string> = {
@@ -16,7 +17,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
   const { sb } = await requireUser();
   const { t } = await getT();
   const sp = await searchParams;
-  const { data: orderData, error } = await sb.from("orders").select("id,order_no,product_name,target,qty,price,status,created_at,currency_code,currency_amount,exchange_rate_snapshot,vip_level_snapshot,vip_discount_percent,delivery_type").order("id", { ascending: false }).limit(50);
+  const { data: orderData, error } = await sb.from("orders").select("id,order_no,product_name,target,recipient,qty,price,status,created_at,currency_code,currency_amount,exchange_rate_snapshot,vip_level_snapshot,vip_discount_percent,delivery_type").order("id", { ascending: false }).limit(50);
   const orderIds = (orderData ?? []).map((order) => order.id);
   const { data: codeData, error: codeError } = orderIds.length
     ? await sb.from("digital_codes").select("order_id,code_value").in("order_id", orderIds).eq("status", "sold").order("id")
@@ -36,7 +37,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
       {error ? <div className="empty-state"><b>{t("تعذّر تحميل الطلبات")}</b></div> : !data?.length ? <div className="empty-state"><Icon name="clipboard" size={92} /><b>{t("لا توجد عناصر")}</b><span>{t("ابدأ من صفحة الخدمات")}</span></div> :
         <div className="tx-list">
           {data.map((o) => (
-            <div className="tx-row" key={o.id}>
+            <Link className="tx-row" key={o.id} href={`/account/orders/${o.id}`}>
               <div className="min-w-0 flex-1"><b>{o.product_name}</b><p dir="ltr" style={{ textAlign: "start" }}>{o.order_no} · {o.delivery_type === "stock_codes" ? "أكواد رقمية" : o.target}</p><p>{fmtDateTime(o.created_at)} · {t("الكمية")} {o.qty}</p>
                 {codesByOrder.has(o.id) && <DeliveredCodes codes={codesByOrder.get(o.id) ?? []} />}
                 {o.delivery_type === "stock_codes" && codeError && <p role="alert" className="mt-2 text-xs text-red-500">تعذر تحميل الأكواد المسلّمة. أعد المحاولة لاحقاً أو تواصل مع الدعم.</p>}
@@ -45,7 +46,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
                 <small>{o.currency_code === "SYP" ? `${Number(o.currency_amount ?? 0).toLocaleString("en-US")} {t("ل.س")} · {t("صرف")} ${Number(o.exchange_rate_snapshot).toLocaleString("en-US")}` : ""}</small>
                 <small>VIP {o.vip_level_snapshot} · {t("خصم")} {Number(o.vip_discount_percent ?? 0)}%</small>
                 <span className={`st ${tone(o.status)}`}>{t(ST[o.status] ?? o.status)}</span></div>
-            </div>
+            </Link>
           ))}
         </div>}
     </div>

@@ -10,12 +10,22 @@ import { BannerSlider, type Slide } from "@/components/home/BannerSlider";
 import { ProductShelf } from "@/components/shop/ProductShelf";
 import { CategoryCard, type CatCard } from "@/components/shop/CategoryCard";
 import { SearchPill } from "@/components/shop/PageHead";
+import { hasPublicSupabaseEnv } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
-const PCOLS = "id,name,name_en,image_url,unit,unit_price,min_qty,max_qty,target_label,delivery_type,fulfillment,categories(title,emoji,c1,c2)";
+const PCOLS = "id,name,name_en,image_url,unit,unit_price,min_qty,max_qty,target_label,delivery_type,fulfillment,required_fields,optional_fields,categories(title,emoji,c1,c2)";
 
 export default async function Home() {
+  if (!hasPublicSupabaseEnv()) {
+    return (
+      <div className="empty-state" style={{ minHeight: "60vh" }}>
+        <b>بيئة المتجر غير متصلة بقاعدة البيانات حالياً</b>
+        <p>تحتاج متغيرات Supabase العامة لتظهر الأقسام والمنتجات الحقيقية.</p>
+        <Link href="/about" className="btn-ghost">معلومات المتجر</Link>
+      </div>
+    );
+  }
   const sb = await supabaseServer();
   const [s, { t, lang }, favorites, viewer, catsRaw, bannersR, featR, newR, currencies, rate] = await Promise.all([
     getSettings(), getT(), getFavoriteIds(),
@@ -54,11 +64,17 @@ export default async function Home() {
 
       {slides.length ? <BannerSlider slides={slides} /> : (
         <section className="hero">
+          <span className="hero-kicker">{t("متجر رقمي موثوق")}</span>
           <h1 className="m-0 max-w-xl text-3xl font-bold leading-snug md:text-4xl">{own("hero_title_ar", "اشحن ألعابك وتطبيقاتك من محفظة واحدة")}</h1>
           <p className="mt-3 max-w-lg text-[#d9e4ff]">{own("hero_subtitle_ar", "اختر المنتج، أدخل بياناتك، وتابع طلبك من حسابك.")}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/products" className="rounded-2xl bg-white px-6 py-3 font-bold text-[#1b1650]">{t("تصفّح الخدمات")}</Link>
             {!viewer && <Link href="/register" className="rounded-2xl border-[1.5px] border-white/40 px-6 py-3 font-bold">{t("أنشئ حساباً")}</Link>}
+          </div>
+          <div className="hero-meta" aria-label={t("إحصاءات المتجر")}>
+            <div><strong>{cats.length}</strong><span>{t("قسم متاح")}</span></div>
+            <div><strong>{featured.length + latest.length}</strong><span>{t("خدمة معروضة")}</span></div>
+            <div><strong>{viewer ? "VIP " + viewer.vip : "24/7"}</strong><span>{viewer ? t("مستواك الحالي") : t("خدمة متاحة")}</span></div>
           </div>
         </section>
       )}

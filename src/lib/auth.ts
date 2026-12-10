@@ -3,7 +3,12 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export async function requireUser() {
-  const sb = await supabaseServer();
+  let sb: Awaited<ReturnType<typeof supabaseServer>>;
+  try {
+    sb = await supabaseServer();
+  } catch {
+    redirect("/login");
+  }
   const { data: { user } } = await sb.auth.getUser();
   if (!user) redirect("/login");
   return { sb, user };

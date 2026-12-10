@@ -30,12 +30,24 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const canManageProducts = ITEMS.some((item, index) => item[3] === "products.manage" && checks[index].data === true);
   const canManageProviders = ITEMS.some((item, index) => item[3] === "providers.manage" && checks[index].data === true);
   const links = ITEMS.filter((item, index) => checks[index].data === true && (item[0] !== "/admin/mapping" || (canManageProducts && canManageProviders)));
+  const groups = [
+    { title: "العمليات", paths: ["/admin/dashboard", "/admin/orders", "/admin/deposits", "/admin/withdrawals", "/admin/support"] },
+    { title: "الكتالوج", paths: ["/admin/products", "/admin/stock-codes", "/admin/categories", "/admin/providers", "/admin/mapping", "/admin/payment-methods", "/admin/pricing", "/admin/banners"] },
+    { title: "الحسابات والإعدادات", paths: ["/admin/users", "/admin/vip", "/admin/roles", "/admin/settings", "/admin/logs"] },
+  ];
   return <div className="admin-shell" dir="rtl">
     <aside className="admin-sidebar">
       <Link href="/admin/dashboard" className="admin-brand"><span className="admin-brand-mark">T</span><span><b>TAIM STORE</b><small>لوحة الإدارة</small></span></Link>
       <div className="admin-side-label">القائمة الرئيسية</div>
       <nav className="admin-nav" aria-label="قائمة الإدارة">
-        {links.map(([href, label, icon]) => <Link key={href} href={href} className="admin-nav-link"><span aria-hidden="true">{icon}</span>{label}</Link>)}
+        {groups.map((group) => {
+          const groupLinks = links.filter(([href]) => group.paths.includes(href));
+          if (!groupLinks.length) return null;
+          return <div className="admin-nav-group" key={group.title}>
+            <span className="admin-nav-label">{group.title}</span>
+            {groupLinks.map(([href, label, icon]) => <Link key={href} href={href} className="admin-nav-link"><span aria-hidden="true">{icon}</span>{label}</Link>)}
+          </div>;
+        })}
       </nav>
       <div className="admin-sidebar-bottom"><span className="admin-online-dot"/> <span>جلسة آمنة · {viewer?.name || "مدير النظام"}</span><Link href="/" className="admin-store-link">العودة إلى المتجر ←</Link></div>
     </aside>

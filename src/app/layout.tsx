@@ -16,6 +16,8 @@ import { getLang } from "@/lib/i18n-server";
 import { contactLinks, getSettings, safeUrl } from "@/lib/settings";
 import { getSypRate } from "@/lib/shop";
 import { getViewer } from "@/lib/viewer";
+import { supabaseServer } from "@/lib/supabase/server";
+import { hasPublicSupabaseEnv } from "@/lib/env";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
@@ -32,14 +34,37 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const cookieStore = await cookies();
   const settings = await getSettings();
   const lang = await getLang();
-  const storedTheme = cookieStore.get("theme")?.value;
-  const theme = storedTheme === "light" || storedTheme === "dark" ? storedTheme : settings.default_theme === "light" ? "light" : "dark";
-  const color = (value: string | undefined, fallback: string) => value && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
-  const themeVars = { "--acc": color(settings.primary_color, "#8b7cff"), "--acc2": color(settings.accent_color, "#5b4ce1") } as CSSProperties;
+  const theme = "dark" as const;
+  void cookieStore;
+  const themeVars = {
+    "--bg": "#080B16",
+    "--panel": "#11182B",
+    "--panel2": "#0D1222",
+    "--line": "#222D46",
+    "--ink": "#FFFFFF",
+    "--muted": "#A8B1C5",
+    "--acc": "#7C3AED",
+    "--acc2": "#2563EB",
+  } as CSSProperties;
   const pathname = (await headers()).get("x-pathname") || "/";
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
   const bare = isAdminRoute || isAuthRoute(pathname);
-  const [viewer, rate] = bare ? [null, 0] : await Promise.all([getViewer(), getSypRate()]);
+  const [viewer, rate, categories] = bare
+    ? [null, 0, []]
+    : await Promise.all([
+        getViewer(),
+        getSypRate(),
+        (async () => {
+          if (!hasPublicSupabaseEnv()) return [];
+          const sb = await supabaseServer();
+          const { data } = await sb.from("categories").select("id,title,title_en,emoji").eq("active", true).is("parent_id", null).order("sort").limit(8);
+          return (data ?? []).map((category) => ({
+            id: Number(category.id),
+            title: lang === "en" && category.title_en ? String(category.title_en) : String(category.title),
+            emoji: typeof category.emoji === "string" ? category.emoji : null,
+          }));
+        })(),
+      ]);
   const { whatsapp, telegram } = contactLinks(settings);
   return (
     <html lang={lang} dir={lang === "en" ? "ltr" : "rtl"} data-theme={theme} style={themeVars}>
@@ -55,14 +80,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <StorefrontSidebar
               viewer={viewer ? { name: viewer.name, balance: viewer.balance, vip: viewer.vip } : null}
               storeName={settings.store_name || "TAIM STORE"} logoUrl={safeUrl(settings.logo_url)} rate={rate} theme={theme}
-              whatsapp={whatsapp} telegram={telegram} googleAction={signInWithGoogle} signOutAction={signOut} langAction={setLang} />
+              whatsapp={whatsapp} telegram={telegram} googleAction={signInWithGoogle} signOutAction={signOut} langAction={setLang} categories={categories} />
             <div className="shell-main">
               <Header />
               <main className="store-main">{children}<Footer /></main>
             </div>
           </div>
           <FloatingMenu whatsapp={whatsapp} telegram={telegram} />
-          <BottomNav loggedIn={!!viewer} />
+          <BottomNav loggedIn={!!viewer} telegram={telegram} />
           {settings.popup_notice?.trim() && <NoticeModal text={settings.popup_notice.trim()} />}
         </>}</I18nProvider>
       </body>

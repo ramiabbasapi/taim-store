@@ -15,6 +15,14 @@ export function publicEnv() {
   return r.data;
 }
 
+export function hasPublicSupabaseEnv() {
+  const r = publicSchema.safeParse({
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  });
+  return r.success;
+}
+
 /** مفتاح service_role: للخادم فقط. */
 export function serviceKey() {
   const k = process.env.SUPABASE_SERVICE_ROLE_KEY;

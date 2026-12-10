@@ -1,17 +1,36 @@
 import { requireUser } from "@/lib/auth";
 import { PageHead } from "@/components/shop/PageHead";
 import { TotpManager } from "./TotpManager";
+import { updateProfile } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function AccountSecurity({ searchParams }: { searchParams: Promise<{ mfa?: string }> }) {
   const { mfa } = await searchParams;
-  const { sb } = await requireUser();
-  const [{ data: factorData }, { data: aal }] = await Promise.all([sb.auth.mfa.listFactors(), sb.auth.mfa.getAuthenticatorAssuranceLevel()]);
+  const { sb, user } = await requireUser();
+  const [{ data: factorData }, { data: aal }, { data: profile }] = await Promise.all([
+    sb.auth.mfa.listFactors(),
+    sb.auth.mfa.getAuthenticatorAssuranceLevel(),
+    sb.from("profiles").select("name,phone,preferred_language,preferred_theme").eq("id", user.id).maybeSingle(),
+  ]);
   const factors = (factorData?.totp || []).map((f) => ({ id: f.id, friendly_name: f.friendly_name, status: f.status }));
   return (
     <div>
       <PageHead title="الحماية" icon="shield" back="/" />
+      <div className="panel">
+        <h2>بيانات الحساب</h2>
+        <form action={updateProfile} className="grid gap-3 sm:grid-cols-2 mt-3">
+          <label className="text-sm">الاسم<input name="name" required minLength={2} maxLength={100} defaultValue={profile?.name || ""} className="field mt-1" /></label>
+          <label className="text-sm">رقم الهاتف<input name="phone" maxLength={40} dir="ltr" defaultValue={profile?.phone || ""} className="field mt-1" placeholder="+963..." /></label>
+          <label className="text-sm">اللغة المفضلة
+            <select name="preferred_language" defaultValue={profile?.preferred_language || "ar"} className="field mt-1">
+              <option value="ar">العربية</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+          <button className="btn-solid sm:col-span-2">حفظ بيانات الحساب</button>
+        </form>
+      </div>
       <div className="panel">
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginBottom: 12 }}>
           <h2 style={{ margin: 0 }}>المصادقة الثنائية (TOTP)</h2>

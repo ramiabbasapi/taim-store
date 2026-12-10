@@ -30,6 +30,8 @@ type ProductRow = {
   provider_sku: string | null;
   provider_product_id: number | null;
   provider_field_map: Record<string, unknown> | null;
+  required_fields: unknown;
+  optional_fields: unknown;
   sort: number;
 };
 
@@ -40,7 +42,7 @@ export default async function AdminProducts() {
   const { sb } = await requirePermission("products.manage");
   const [{ data: productData, error }, { data: categoryData, error: categoryError }, { data: providerData, error: providerError }] = await Promise.all([
     sb.from("products")
-      .select("id,name,name_en,category_id,unit_price,min_qty,max_qty,active,is_featured,image_url,short_description_ar,short_description_en,description_ar,description_en,unit,target_label,target_regex,requirements_ar,requirements_en,delivery_type,fulfillment,sort,provider_id,provider_sku,provider_product_id,provider_field_map")
+      .select("id,name,name_en,category_id,unit_price,min_qty,max_qty,active,is_featured,image_url,short_description_ar,short_description_en,description_ar,description_en,unit,target_label,target_regex,requirements_ar,requirements_en,delivery_type,fulfillment,sort,provider_id,provider_sku,provider_product_id,provider_field_map,required_fields,optional_fields")
       .order("id", { ascending: false }).limit(100),
     sb.from("categories").select("id,title,title_en,parent_id").order("sort"),
     sb.from("providers").select("id,name,code,active,mode").order("name"),
@@ -96,6 +98,13 @@ export default async function AdminProducts() {
         <label className="text-sm sm:col-span-2">خريطة حقول API بصيغة JSON
           <textarea name="provider_field_map" rows={4} defaultValue={JSON.stringify(product?.provider_field_map || {}, null, 2)} className="field mt-1 font-mono text-xs" dir="ltr" placeholder={'{\n  "player_id": "order.target",\n  "service": "product.sku",\n  "quantity": "order.qty"\n}'} />
           <span className="mt-1 block text-xs text-muted">مفاتيح JSON هي أسماء الحقول التي يتوقعها المزود، والقيم مسارات البيانات داخل order / product / provider_product.</span>
+        </label>
+        <label className="text-sm sm:col-span-2">حقول الشراء المطلوبة بصيغة JSON
+          <textarea name="required_fields" rows={6} defaultValue={JSON.stringify(product?.required_fields || [{ key:"target",label_ar:"المعرّف أو رقم الحساب",label_en:"Account ID",type:"text",required:true,min_length:6,max_length:64 }], null, 2)} className="field mt-1 font-mono text-xs" dir="ltr" />
+          <span className="mt-1 block text-xs text-muted">كل حقل يحتاج key وlabel_ar وlabel_en ونوع text أو number أو email أو tel. تدعم حقول pattern وmin_length وmax_length وplaceholder_ar وhelp_ar.</span>
+        </label>
+        <label className="text-sm sm:col-span-2">حقول الشراء الاختيارية بصيغة JSON
+          <textarea name="optional_fields" rows={5} defaultValue={JSON.stringify(product?.optional_fields || [], null, 2)} className="field mt-1 font-mono text-xs" dir="ltr" />
         </label>
         <label className="text-sm">الترتيب<input name="sort" type="number" defaultValue={product?.sort || 0} className="field mt-1" /></label>
         <div className="flex flex-wrap items-center gap-4 text-sm">

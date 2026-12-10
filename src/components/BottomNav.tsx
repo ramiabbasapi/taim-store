@@ -2,10 +2,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function BottomNav({ loggedIn }: { loggedIn: boolean }) {
+export function BottomNav({ loggedIn, telegram }: { loggedIn: boolean; telegram: string | null }) {
   const path = usePathname();
   const items = loggedIn
-    ? [["/", "⌂", "الرئيسية"], ["/account/wallet", "◉", "محفظتي"], ["/account/support", "◌", "التلجرام"], ["/account/notifications", "♢", "الإشعارات"], ["/account/orders", "▣", "طلباتي"]]
+    ? [["/", "⌂", "الرئيسية"], ["/account/wallet", "◉", "محفظتي"], [telegram || "/account/support", "◌", "التلجرام"], ["/account/notifications", "♢", "الإشعارات"], ["/account/orders", "▣", "طلباتي"]]
     : [["/", "⌂", "الرئيسية"], ["/login", "◉", "محفظتي"], ["/account/support", "◌", "التلجرام"], ["/login", "♢", "الإشعارات"], ["/login", "▣", "طلباتي"]];
   return (
     <nav aria-label="التنقل السريع" className="glass fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-line md:hidden"
