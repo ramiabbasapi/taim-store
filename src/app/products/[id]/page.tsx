@@ -41,8 +41,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           <span className="product-kind">{shop.purchaseKind === "topup" ? "شحن ألعاب وحسابات" : shop.purchaseKind === "card" ? "بطاقات رقمية" : "خدمات رقمية"}</span>
           <h2>{shop.name}</h2>
           {desc && <p>{desc}</p>}
-          <div className="price">{shop.variants.length ? t("ابتداءً من") + " " : ""}{fmtUsd(from)}{rate > 0 && <small style={{ marginInlineStart: 10, fontSize: 13, color: "var(--muted)", fontWeight: 500 }}>≈ {fmtSyp(from * rate, t("ل.س"))}</small>}</div>
-          <ProductBuy product={shop} currencies={currencies} rate={rate} loggedIn={!!viewer} favorite={favorites.includes(shop.id)} />
+          <div className="price">{shop.variants.length ? t("ابتداءً من") + " " : ""}{viewer?.currency === "SYP" && rate > 0 ? fmtSyp(from * rate, t("ل.س")) : fmtUsd(from)}</div>
+          <ProductBuy product={shop} currencies={currencies} rate={rate} loggedIn={!!viewer} preferredCurrency={viewer?.currency ?? "USD"} favorite={favorites.includes(shop.id)} />
         </div>
       </div>
       {reqs && <div className="panel"><h2>{t("المتطلبات")}</h2><p className="sub" style={{ margin: 0, lineHeight: 1.9, whiteSpace: "pre-wrap" }}>{reqs}</p></div>}
