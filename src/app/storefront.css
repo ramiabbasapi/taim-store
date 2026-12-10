@@ -618,8 +618,8 @@ body.sb-open .side-scrim{
 .app-ic{border-radius:18px}
 .app-grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:16px 10px}
 .app-name{font-size:12px}
-.store-main nav[aria-label="التنقل السريع"],
-nav[aria-label="التنقل السريع"]{
+.store-main .bottom-nav,
+.bottom-nav{
   position:fixed;
   z-index:60;
   left:50%;
@@ -634,8 +634,8 @@ nav[aria-label="التنقل السريع"]{
   padding:5px 4px;
   padding-bottom:max(5px,env(safe-area-inset-bottom));
 }
-nav[aria-label="التنقل السريع"] ul{max-width:none;width:100%}
-nav[aria-label="التنقل السريع"] a{
+.bottom-nav ul{max-width:none;width:100%}
+.bottom-nav a{
   min-width:0;
   flex:1;
   min-height:52px;
@@ -643,7 +643,7 @@ nav[aria-label="التنقل السريع"] a{
   font-size:10.5px;
   border-radius:18px;
 }
-nav[aria-label="التنقل السريع"] a.text-acc{
+.bottom-nav a.text-acc{
   color:#cfd5ff;
   background:linear-gradient(180deg,rgba(97,88,224,.28),rgba(53,91,215,.18));
 }
@@ -665,8 +665,8 @@ nav[aria-label="التنقل السريع"] a.text-acc{
   .rail .app-tile{flex-basis:94px}
   .app-ic{border-radius:16px}
   .app-name{font-size:10.5px}
-  nav[aria-label="التنقل السريع"]{bottom:7px;width:calc(100% - 16px);border-radius:21px}
-  nav[aria-label="التنقل السريع"] a{min-height:50px;font-size:9.5px}
+  .bottom-nav{bottom:7px;width:calc(100% - 16px);border-radius:21px}
+  .bottom-nav a{min-height:50px;font-size:9.5px}
   .app-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
 }
 
@@ -881,7 +881,7 @@ body.sb-closed .sidebar{
 .empty-state,.empty-state b,.bubble{color:#A8B1C5}
 .empty-state b{color:#FFFFFF}
 .bubble.staff{background:rgba(124,58,237,.12);border-color:#7C3AED}
-nav[aria-label="التنقل السريع"]{display:none}
+.bottom-nav{display:none}
 .fab-wrap{bottom:18px}
 .store-foot{border-color:#222D46;color:#A8B1C5}
 
@@ -910,7 +910,7 @@ nav[aria-label="التنقل السريع"]{display:none}
     background:rgba(3,5,14,.68);
   }
   .store-main{padding:8px 12px 92px}
-  nav[aria-label="التنقل السريع"]{
+  .bottom-nav{
     display:flex;
     position:fixed;
     z-index:60;
@@ -1125,7 +1125,7 @@ nav[aria-label="التنقل السريع"]{display:none}
   .topbar .tb-btn,.topbar .tb-wallet{flex:0 0 auto}
   .store-main{min-width:0;width:100%;overflow-x:clip}
   .store-main>*{min-width:0;max-width:100%}
-  nav[aria-label="التنقل السريع"]{
+  .bottom-nav{
     left:0!important;
     right:0!important;
     bottom:0!important;
@@ -1136,7 +1136,7 @@ nav[aria-label="التنقل السريع"]{display:none}
     padding:6px 6px max(6px,env(safe-area-inset-bottom))!important;
     margin:0!important;
   }
-  nav[aria-label="التنقل السريع"] ul{
+  .bottom-nav ul{
     display:flex;
     align-items:stretch;
     justify-content:space-between;
@@ -1147,8 +1147,8 @@ nav[aria-label="التنقل السريع"]{display:none}
     list-style:none;
     gap:2px;
   }
-  nav[aria-label="التنقل السريع"] li{flex:1 1 0;min-width:0;margin:0;padding:0}
-  nav[aria-label="التنقل السريع"] li>a{
+  .bottom-nav li{flex:1 1 0;min-width:0;margin:0;padding:0}
+  .bottom-nav li>a{
     display:flex;
     width:100%;
     min-width:0;
@@ -1161,7 +1161,7 @@ nav[aria-label="التنقل السريع"]{display:none}
     overflow:hidden;
     text-overflow:ellipsis;
   }
-  nav[aria-label="التنقل السريع"] li>a span{line-height:1.2}
+  .bottom-nav li>a span{line-height:1.2}
   .side-admin-nav{margin-top:10px;padding-top:8px;border-top:1px solid #222D46}
 }
 @media(max-width:520px){
@@ -1171,13 +1171,13 @@ nav[aria-label="التنقل السريع"]{display:none}
   .topbar .tb-wallet{gap:5px;padding-inline:5px 8px;font-size:12px}
   .topbar .tb-btn{width:38px;height:38px}
   .store-main{padding:8px 10px 104px}
-  nav[aria-label="التنقل السريع"] li>a{font-size:10px;min-height:54px}
+  .bottom-nav li>a{font-size:10px;min-height:54px}
 }
 @media(max-width:360px){
   .topbar{gap:5px;padding-inline:8px}
   .topbar .tb-brand{max-width:34%;font-size:9px}
   .topbar .tb-wallet{font-size:11px}
-  nav[aria-label="التنقل السريع"] li>a{font-size:9px}
+  .bottom-nav li>a{font-size:9px}
 }
 
 @media(max-width:900px){
