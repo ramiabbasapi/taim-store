@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
+import { BrandMark } from "@/components/BrandMark";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons";
 import { InstallApp } from "@/components/InstallApp";
@@ -56,7 +57,7 @@ export function StorefrontSidebar(props: {
     <button type="button" className="side-scrim" onClick={closeSidebarOnMobile} aria-label={t("إغلاق القائمة")} />
     <aside className="sidebar" aria-label={t("القائمة الرئيسية")}>
       <Link href="/" className="side-brand" onClick={closeSidebarOnMobile}>
-        {logoUrl ? <Image src={logoUrl} alt="" width={42} height={42} unoptimized /> : <span className="side-mark">T</span>}
+        {logoUrl ? <Image src={logoUrl} alt="" width={42} height={42} unoptimized /> : <BrandMark size={44} />}
         <span><b>{storeName}</b><small>{t("متجرك الرقمي الموثوق")}</small></span>
       </Link>
 
