@@ -20,6 +20,30 @@ alter table public.provider_products
 create unique index provider_products_provider_external_sku_uq
   on public.provider_products(provider_id,external_sku);
 
+-- Keep the normalized legacy mapping columns and the current catalog-sync columns in sync.
+create or replace function private.sync_provider_product_aliases()
+returns trigger language plpgsql
+set search_path=pg_catalog,public
+as $
+begin
+  new.external_product_id:=coalesce(nullif(new.external_sku,''),new.external_product_id);
+  new.external_sku:=coalesce(nullif(new.external_sku,''),new.external_product_id);
+  new.name:=coalesce(nullif(new.external_name,''),new.name,new.external_sku);
+  new.external_name:=coalesce(nullif(new.external_name,''),new.name);
+  new.provider_price:=coalesce(new.cost_price,new.provider_price);
+  new.cost_price:=coalesce(new.cost_price,new.provider_price);
+  new.currency_code:=coalesce(nullif(new.currency,''),new.currency_code,'USD');
+  new.currency:=coalesce(nullif(new.currency,''),new.currency_code,'USD');
+  new.raw_catalog:=coalesce(new.raw_meta,new.raw_catalog,'{}'::jsonb);
+  new.raw_meta:=coalesce(new.raw_meta,new.raw_catalog,'{}'::jsonb);
+  return new;
+end
+$;
+revoke all on function private.sync_provider_product_aliases() from public,anon,authenticated;
+create trigger provider_products_sync_aliases
+before insert or update on public.provider_products
+for each row execute function private.sync_provider_product_aliases();
+
 alter table public.provider_logs
   add column ok boolean,
   add column http_status integer,
