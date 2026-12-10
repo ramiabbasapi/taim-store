@@ -31,7 +31,7 @@ export default async function Home() {
     getSettings(), getT(), getFavoriteIds(),
     getViewer(),
     selectTolerant<CatCard & { title_en?: string | null }>((cols) => sb.from("categories").select(cols).eq("active", true).is("parent_id", null).order("sort"), "id,title,title_en,emoji,c1,c2", "image_url"),
-    sb.from("banners").select("id,title_ar,subtitle_ar,image_url,link,starts_at,ends_at,duration_seconds").eq("active", true).order("sort").limit(12),
+    sb.from("banners").select("id,title_ar,title_en,subtitle_ar,subtitle_en,image_url,link,starts_at,ends_at,duration_seconds").eq("active", true).order("sort").limit(12),
     sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).eq("is_featured", true).order("sort").limit(16),
     sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).order("id", { ascending: false }).limit(12),
     getCurrencies(),
@@ -48,7 +48,7 @@ export default async function Home() {
   const slides: Slide[] = (bannersR.data ?? [])
     .filter((b) => b.image_url && (!b.starts_at || Date.parse(b.starts_at) <= now) && (!b.ends_at || Date.parse(b.ends_at) >= now))
     .map((b) => ({
-      id: b.id, title: b.title_ar, subtitle: b.subtitle_ar, image: safeUrl(b.image_url) ?? "", durationSeconds: Number(b.duration_seconds)||5,
+      id: b.id, title: lang === "en" && b.title_en ? b.title_en : b.title_ar, subtitle: lang === "en" && b.subtitle_en ? b.subtitle_en : b.subtitle_ar, image: safeUrl(b.image_url) ?? "", durationSeconds: Number(b.duration_seconds)||5,
       link: b.link && (b.link.startsWith("/") && !b.link.startsWith("//") ? b.link : safeUrl(b.link)),
     }))
     .filter((b) => b.image);
