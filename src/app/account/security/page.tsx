@@ -1,12 +1,12 @@
 import { requireUser } from "@/lib/auth";
 import { PageHead } from "@/components/shop/PageHead";
 import { TotpManager } from "./TotpManager";
-import { updateProfile } from "./actions";
+import { updateProfile, changeAccountPassword } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function AccountSecurity({ searchParams }: { searchParams: Promise<{ mfa?: string; error?: string; saved?: string }> }) {
-  const { mfa, error, saved } = await searchParams;
+export default async function AccountSecurity({ searchParams }: { searchParams: Promise<{ mfa?: string; error?: string; saved?: string; password?: string }> }) {
+  const { mfa, error, saved, password } = await searchParams;
   const { sb, user } = await requireUser();
   const [{ data: factorData }, { data: aal }, { data: profile }] = await Promise.all([
     sb.auth.mfa.listFactors(),
@@ -16,13 +16,13 @@ export default async function AccountSecurity({ searchParams }: { searchParams: 
   const factors = (factorData?.totp || []).map((f) => ({ id: f.id, friendly_name: f.friendly_name, status: f.status }));
   return (
     <div>
-      <PageHead title="الحماية" icon="shield" back="/" />
+      <PageHead title="حسابي" icon="user" back="/" />
       <div className="panel">
-        <h2>بيانات الحساب</h2>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 18 }}><div aria-hidden="true" style={{ width: 64, height: 64, borderRadius: "50%", display: "grid", placeItems: "center", background: "linear-gradient(135deg,var(--accent),#7c3aed)", color: "white", fontSize: 26, fontWeight: 800 }}>{(profile?.name || user.email || "T").trim()[0]?.toUpperCase() || "T"}</div><div><h2 style={{ margin: 0 }}>البيانات الشخصية</h2><p style={{ margin: "4px 0 0", color: "var(--muted)", fontSize: 13 }}>{user.email}</p></div></div>
         {saved === "1" && <p role="status" className="mg-msg" style={{ marginBottom: 12 }}>تم حفظ بيانات حسابك بنجاح.</p>}
         {error && <p role="alert" className="mg-msg err" style={{ marginBottom: 12 }}>{error === "profile-save" ? "تعذر حفظ بيانات الحساب. تحقق من الاتصال وحاول مجدداً." : error === "invalid-name" ? "الاسم يجب أن يتكون من حرفين على الأقل." : error === "invalid-language" ? "اللغة المختارة غير صالحة." : error === "invalid-currency" ? "العملة المختارة غير مدعومة." : "حدث خطأ أثناء حفظ البيانات."}</p>}
         <form action={updateProfile} className="grid gap-3 sm:grid-cols-2 mt-3">
-          <label className="text-sm">الاسم<input name="name" required minLength={2} maxLength={100} defaultValue={profile?.name || ""} className="field mt-1" /></label>
+          <label className="text-sm">الاسم الكامل<input name="name" required minLength={2} maxLength={100} defaultValue={profile?.name || ""} className="field mt-1" /></label>
           <label className="text-sm">رقم الهاتف<input name="phone" maxLength={40} dir="ltr" defaultValue={profile?.phone || ""} className="field mt-1" placeholder="+963..." /></label>
           <label className="text-sm">عملة العرض المفضلة
             <select name="preferred_currency" defaultValue={profile?.preferred_currency || "USD"} className="field mt-1">
