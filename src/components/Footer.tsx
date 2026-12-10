@@ -8,10 +8,10 @@ export async function Footer() {
   return <footer className="store-foot">
     {s.footer_text_ar ? <p style={{ margin: "0 0 10px" }}>{s.footer_text_ar}</p> : null}
     <nav aria-label={t("روابط التذييل")} className="flex flex-wrap justify-center gap-4 mb-3 text-sm">
-      <Link href="/about">من نحن</Link>
-      <Link href="/about#agents">وكلاؤنا</Link>
-      <Link href="/terms">سياسة الاستخدام</Link>
-      <Link href="/account/support">الدعم والتواصل</Link>
+      <Link href="/about">{t("من نحن")}</Link>
+      <Link href="/about#agents">{t("وكلاؤنا")}</Link>
+      <Link href="/terms">{t("سياسة الاستخدام")}</Link>
+      <Link href="/account/support">{t("الدعم والتواصل")}</Link>
     </nav>
     <p className="m-0">© {new Date().getFullYear()} {name}. {t("جميع الحقوق محفوظة.")}</p>
   </footer>;
