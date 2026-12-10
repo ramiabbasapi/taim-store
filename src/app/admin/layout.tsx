@@ -2,53 +2,56 @@ import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import { AdminNavigation } from "@/components/AdminNavigation";
+import { getT } from "@/lib/i18n-server";
 
 const ITEMS = [
   ["/admin/dashboard", "لوحة المعلومات", "▦", "reports.view"],
-  ["/admin/products", "المنتجات", "▣", "products.manage"],
-  ["/admin/stock-codes", "مخزون الأكواد", "⌑", "products.manage"],
-  ["/admin/categories", "الأقسام", "◫", "products.manage"],
+  ["/admin/products", "المنتجات", "▣", "catalog.manage"],
+  ["/admin/stock-codes", "مخزون الأكواد", "⌑", "catalog.manage"],
+  ["/admin/categories", "الأقسام", "◫", "catalog.manage"],
   ["/admin/providers", "مزودو API", "⌘", "providers.manage"],
-  ["/admin/mapping", "ربط المنتجات بالمزودين", "⇄", "products.manage"],
-  ["/admin/payment-methods", "طرق الإيداع", "◉", "payments.review"],
+  ["/admin/mapping", "ربط المنتجات بالمزودين", "⇄", "catalog.manage"],
+  ["/admin/payment-methods", "طرق الإيداع", "◉", "finance.manage"],
   ["/admin/orders", "الطلبات", "▤", "orders.manage"],
-  ["/admin/deposits", "الإيداعات", "＋", "payments.review"],
-  ["/admin/withdrawals", "السحوبات", "↗", "payments.review"],
-  ["/admin/users", "المستخدمون", "♙", "users.view"],
-  ["/admin/pricing", "العملات والأسعار", "＄", "prices.manage"],
-  ["/admin/banners", "البنرات والمحتوى", "▧", "cms.manage"],
+  ["/admin/deposits", "الإيداعات", "＋", "finance.manage"],
+  ["/admin/withdrawals", "السحوبات", "↗", "finance.manage"],
+  ["/admin/users", "المستخدمون", "♙", "users.manage"],
+  ["/admin/pricing", "العملات والأسعار", "＄", "catalog.manage"],
+  ["/admin/banners", "البنرات والمحتوى", "▧", "content.manage"],
   ["/admin/settings", "إعدادات المتجر", "⚙", "settings.manage"],
-  ["/admin/vip", "مستويات VIP", "◇", "users.vip.manage"],
-  ["/admin/support", "الدعم الفني", "✉", "support.view"],
-  ["/admin/roles", "الأدوار والصلاحيات", "♧", "roles.manage"],
-  ["/admin/logs", "سجل العمليات", "≡", "logs.view"],
+  ["/admin/vip", "مستويات VIP", "◇", "users.manage"],
+  ["/admin/support", "الدعم الفني", "✉", "support.manage"],
+  ["/admin/roles", "الأدوار والصلاحيات", "♧", "admin.access"],
+  ["/admin/logs", "سجل العمليات", "≡", "admin.access"],
 ] as const;
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const viewer = await getViewer();
+  const [viewer, { t }] = await Promise.all([getViewer(), getT()]);
   const sb = await supabaseServer();
-  const checks = await Promise.all(ITEMS.map((item) => sb.rpc("has_permission", { p: item[3] })));
+  const checks = viewer?.isAdmin
+    ? ITEMS.map(() => ({ data: true }))
+    : await Promise.all(ITEMS.map((item) => sb.rpc("has_permission", { p_code: item[3] })));
   const canManageProducts = ITEMS.some((item, index) => item[3] === "products.manage" && checks[index].data === true);
   const canManageProviders = ITEMS.some((item, index) => item[3] === "providers.manage" && checks[index].data === true);
   const links = ITEMS.filter((item, index) => checks[index].data === true && (item[0] !== "/admin/mapping" || (canManageProducts && canManageProviders)));
   const groups = [
-    { title: "العمليات", paths: ["/admin/dashboard", "/admin/orders", "/admin/deposits", "/admin/withdrawals", "/admin/support"] },
-    { title: "الكتالوج", paths: ["/admin/products", "/admin/stock-codes", "/admin/categories", "/admin/providers", "/admin/mapping", "/admin/payment-methods", "/admin/pricing", "/admin/banners"] },
-    { title: "الحسابات والإعدادات", paths: ["/admin/users", "/admin/vip", "/admin/roles", "/admin/settings", "/admin/logs"] },
+    { title: t("العمليات"), paths: ["/admin/dashboard", "/admin/orders", "/admin/deposits", "/admin/withdrawals", "/admin/support"] },
+    { title: t("الكتالوج"), paths: ["/admin/products", "/admin/stock-codes", "/admin/categories", "/admin/providers", "/admin/mapping", "/admin/payment-methods", "/admin/pricing", "/admin/banners"] },
+    { title: t("الحسابات والإعدادات"), paths: ["/admin/users", "/admin/vip", "/admin/roles", "/admin/settings", "/admin/logs"] },
   ];
   const navGroups = groups.map((group) => ({
     title: group.title,
-    items: links.filter(([href]) => group.paths.includes(href)).map(([href, label, icon]) => ({ href, label, icon })),
+    items: links.filter(([href]) => group.paths.includes(href)).map(([href, label, icon]) => ({ href, label: t(label), icon })),
   })).filter((group) => group.items.length > 0);
   return <div className="admin-shell" dir="rtl">
     <aside className="admin-sidebar">
-      <Link href="/admin/dashboard" className="admin-brand"><span className="admin-brand-mark">T</span><span><b>TAIM STORE</b><small>لوحة الإدارة</small></span></Link>
-      <div className="admin-side-label">القائمة الرئيسية</div>
+      <Link href="/admin/dashboard" className="admin-brand"><span className="admin-brand-mark">T</span><span><b>TAIM STORE</b><small>{t("لوحة الإدارة")}</small></span></Link>
+      <div className="admin-side-label">{t("القائمة الرئيسية")}</div>
       <AdminNavigation groups={navGroups} />
-      <div className="admin-sidebar-bottom"><span className="admin-online-dot"/> <span>جلسة آمنة · {viewer?.name || "مدير النظام"}</span><Link href="/" className="admin-store-link">العودة إلى المتجر ←</Link></div>
+      <div className="admin-sidebar-bottom"><span className="admin-online-dot"/> <span>{t("جلسة آمنة")} · {viewer?.name || t("مدير النظام")}</span><Link href="/" className="admin-store-link">{t("العودة إلى المتجر")} ←</Link></div>
     </aside>
     <section className="admin-workspace">
-      <div className="admin-topbar"><div><span className="admin-breadcrumb">TAIM STORE / CONTROL CENTER</span><b>مركز إدارة المتجر</b></div><Link href="/" className="admin-top-link">عرض المتجر ↗</Link></div>
+      <div className="admin-topbar"><div><span className="admin-breadcrumb">TAIM STORE / CONTROL CENTER</span><b>{t("مركز إدارة المتجر")}</b></div><Link href="/" className="admin-top-link">{t("عرض المتجر")} ↗</Link></div>
       <div className="admin-content">{children}</div>
     </section>
   </div>;
