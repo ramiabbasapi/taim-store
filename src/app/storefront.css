@@ -1179,3 +1179,9 @@ nav[aria-label="التنقل السريع"]{display:none}
   .topbar .tb-wallet{font-size:11px}
   nav[aria-label="التنقل السريع"] li>a{font-size:9px}
 }
+
+@media(max-width:900px){
+  .sidebar,body.sb-closed .sidebar{transform:translateX(110%)}
+  html[dir="ltr"] .sidebar,html[dir="ltr"] body.sb-closed .sidebar{transform:translateX(-110%)}
+  body.sb-open .sidebar,html[dir="ltr"] body.sb-open .sidebar{transform:translateX(0)}
+}
