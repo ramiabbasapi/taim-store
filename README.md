@@ -45,6 +45,7 @@
 22. `supabase/021_legacy_rpc_security_hardening.sql` (إلغاء صلاحيات RPC القديمة وحماية سجل المزودين؛ راجع القسم أدناه)
 23. `supabase/022_dynamic_checkout_recipient.sql` (حفظ حقول المستلم الديناميكية مع الطلب؛ راجع القسم أدناه)
 24. `supabase/023_explicit_purchase_models.sql` (تعريف نموذج الشراء لكل منتج وإعدادات الباقات؛ راجع القسم أدناه)
+25. `supabase/024_provider_status_polling.sql` (فحص حالة الطلبات المقبولة من المزود حتى اكتمالها؛ راجع القسم أدناه)
 
 إذا كان `000_base_schema.sql` قد طُبّق سابقاً، لا تعِد تشغيله لأنه ملف تأسيسي وليس Migration قابلاً لإعادة التشغيل. طبّق فقط ملفات الترحيل التي لم تُطبّق بعد، مع نسخة احتياطية ومراجعة سجل migrations أولاً. بعد تجهيز Auth وتأكيد البريد، اتبع `ADMIN_ACCOUNT_SETUP.md` لتفعيل أول مدير عبر SQL Editor؛ لا يوجد حساب أدمن افتراضي.
 
@@ -374,3 +375,8 @@ The migration also allows refunds only for failed/rejected orders, requires a de
 ## Dynamic checkout recipient — Migration 022
 
 `supabase/022_dynamic_checkout_recipient.sql` adds `place_order_v4`, which records validated dynamic recipient fields in `orders.recipient` in the same database transaction as the order, wallet debit and ledger entry. The storefront must apply this migration before selling products that require additional dynamic fields. If the RPC is unavailable, the application refuses the purchase when recipient fields are present; it does not silently fall back to v3 and discard those fields. Requests without extra recipient fields may still use v3 as a compatibility path. Apply this migration only after checking the live migration history and testing it on staging.
+
+
+## Provider status polling — Migration 024
+
+`supabase/024_provider_status_polling.sql` adds a bounded polling counter and the service-role-only `defer_provider_job` RPC. When a provider returns an accepted/pending status plus an external order reference and a configured `poll_endpoint`, the worker stores the reference and schedules a later status check instead of resubmitting the purchase. Polling uses `poll_field_map` to build GET query parameters and configured status values to classify completed, failed, pending or ambiguous outcomes. The default poll limit is 20; after the limit, the order moves to manual review. No provider is automatically enabled by this migration. Test provider-specific response paths and status meanings in sandbox before enabling live fulfillment.
