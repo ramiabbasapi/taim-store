@@ -21,7 +21,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   }
   const sb = await supabaseServer();
   const { data: p } = await sb.from("products")
-    .select("id,name,name_en,image_url,description_ar,description_en,requirements_en,unit,unit_price,min_qty,max_qty,target_label,delivery_type,fulfillment,required_fields,optional_fields,requirements_ar,category_id,categories(title,emoji,c1,c2)")
+    .select("id,name,name_en,image_url,description_ar,description_en,requirements_en,unit,unit_price,min_qty,max_qty,target_label,delivery_type,fulfillment,purchase_model,required_fields,optional_fields,requirements_ar,category_id,categories(title,emoji,c1,c2)")
     .eq("id", id.data).eq("active", true).eq("is_archived", false).maybeSingle();
   if (!p) notFound();
   const { t, lang } = await getT();
