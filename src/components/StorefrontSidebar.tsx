@@ -8,7 +8,7 @@ import { useLang, useT } from "@/components/I18n";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { closeSidebarOnMobile } from "@/components/sidebar-state";
 
-type Viewer = { name: string; balance: number; vip: number } | null;
+type Viewer = { name: string; balance: number; vip: number; isAdmin: boolean } | null;
 type Item = { href: string; icon: IconName; color: string; label: string; badge?: string };
 type Category = { id: number; title: string; emoji: string | null };
 
@@ -94,6 +94,7 @@ export function StorefrontSidebar(props: {
       )}
 
       <nav className="side-nav">{(viewer ? memberItems : guestItems).map(link)}</nav>
+      {viewer?.isAdmin && <nav className="side-nav side-admin-nav"><Link href="/admin/dashboard" onClick={closeSidebarOnMobile} className={path.startsWith("/admin") ? "active" : ""}><Icon name="shield" color="#38bdf8" size={21} /><span>لوحة تحكم الإدارة</span><em className="side-badge">ADMIN</em></Link></nav>}
       {!!props.categories?.length && (
         <>
           <div className="side-sep" />
