@@ -20,20 +20,30 @@ function translateTextNodes(lang: Lang) {
     const start = value.indexOf(key);
     node.nodeValue = value.slice(0, start) + translated + value.slice(start + key.length);
   };
+  const translateAttributes = (root: Node) => {
+    if (!(root instanceof Element)) return;
+    for (const name of ["placeholder", "title", "aria-label", "alt"]) {
+      const value = root.getAttribute(name);
+      if (value && dictionary[value]) root.setAttribute(name, dictionary[value]);
+    }
+  };
   const walk = (root: Node) => {
     if (root.nodeType === Node.TEXT_NODE) { translateNode(root); return; }
+    translateAttributes(root);
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let node: Node | null;
     while ((node = walker.nextNode())) translateNode(node);
+    if (root instanceof Element) root.querySelectorAll("*").forEach(translateAttributes);
   };
   walk(document.body);
   const observer = new MutationObserver((records) => {
     for (const record of records) {
       if (record.type === "characterData" && record.target.nodeType === Node.TEXT_NODE) translateNode(record.target);
+      if (record.type === "attributes") translateAttributes(record.target);
       for (const added of Array.from(record.addedNodes)) walk(added);
     }
   });
-  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "title", "aria-label", "alt"] });
   return () => observer.disconnect();
 }
 
