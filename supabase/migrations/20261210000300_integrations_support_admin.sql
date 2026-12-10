@@ -71,7 +71,7 @@ create table public.provider_queue (
 create or replace function private.enqueue_provider_order()
 returns trigger language plpgsql security definer
 set search_path=pg_catalog,public
-as $
+as $$
 begin
  if new.status='queued' and new.fulfillment='api' and new.provider_id is not null
     and (tg_op='INSERT' or old.status is distinct from new.status) then
@@ -82,7 +82,7 @@ begin
    on conflict(order_id) do nothing;
  end if;
  return new;
-end $;
+end $$;
 revoke all on function private.enqueue_provider_order() from public,anon,authenticated;
 create trigger orders_enqueue_provider after insert or update of status on public.orders
 for each row execute function private.enqueue_provider_order();
@@ -214,7 +214,7 @@ create or replace function public.claim_provider_job()
 returns setof public.provider_queue
 language plpgsql security definer
 set search_path=pg_catalog,public,private
-as $
+as $$
 declare v_job_id bigint; v_lock_token uuid := gen_random_uuid();
 begin
  if current_user not in ('postgres','service_role','supabase_admin') then
@@ -334,3 +334,4 @@ grant usage,select on all sequences in schema public to service_role;
 
 -- Functions that alter balances, roles or orders are not exposed as direct table writes.
 -- The service_role is the only role allowed to write operational integration data.
+
