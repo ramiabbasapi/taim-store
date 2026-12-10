@@ -7,7 +7,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { ensureTelegramWebhook, telegramApi } from "@/lib/telegram";
 
 export async function createTelegramLink(): Promise<{ url?: string; error?: string }> {
-  const { user } = await requireUser();
+  const { user, sb } = await requireUser();
   let stage: "telegram_auth" | "telegram_webhook" | "database" = "telegram_auth";
   try {
     // Ask Telegram for the canonical bot username instead of trusting a separately
@@ -27,18 +27,8 @@ export async function createTelegramLink(): Promise<{ url?: string; error?: stri
     stage = "database";
     const token = randomBytes(32).toString("base64url");
     const tokenHash = createHash("sha256").update(token).digest("hex");
-    const admin = supabaseAdmin() as any;
-    const { error: cleanupError } = await admin
-      .from("telegram_link_tokens")
-      .delete()
-      .eq("user_id", user.id)
-      .is("consumed_at", null);
-    if (cleanupError) throw cleanupError;
-
-    const { error: insertError } = await admin.from("telegram_link_tokens").insert({
-      user_id: user.id,
-      token_hash: tokenHash,
-      expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+    const { error: insertError } = await sb.rpc("create_telegram_link_token", {
+      p_token_hash: tokenHash,
     });
     if (insertError) throw insertError;
 
