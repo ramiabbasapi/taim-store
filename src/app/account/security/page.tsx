@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { PageHead } from "@/components/shop/PageHead";
 import { TotpManager } from "./TotpManager";
+import { TelegramConnect } from "./TelegramConnect";
 import { updateProfile, changeAccountPassword } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export default async function AccountSecurity({ searchParams }: { searchParams: 
   const [{ data: factorData }, { data: aal }, { data: profile }] = await Promise.all([
     sb.auth.mfa.listFactors(),
     sb.auth.mfa.getAuthenticatorAssuranceLevel(),
-    sb.from("profiles").select("name,phone,preferred_language,preferred_theme,preferred_currency").eq("id", user.id).maybeSingle(),
+    sb.from("profiles").select("name,phone,preferred_language,preferred_theme,preferred_currency,telegram_chat_id,telegram_username").eq("id", user.id).maybeSingle(),
   ]);
   const factors = (factorData?.totp || []).map((f) => ({ id: f.id, friendly_name: f.friendly_name, status: f.status }));
   return (
@@ -53,7 +54,7 @@ export default async function AccountSecurity({ searchParams }: { searchParams: 
       <div className="panel">
         <h2>ربط حساب تلغرام</h2>
         <p style={{ color: "var(--muted)", lineHeight: 1.8, margin: "8px 0 12px" }}>اربط حسابك ببوت TAIM STORE لتصلك إشعارات تأكيد الطلبات وتحديث حالتها مباشرة على تلغرام. ميزة الربط تحتاج إعداد بوت المتجر أولاً.</p>
-        <div className="mg-msg" role="status">ربط تلغرام غير مفعّل بعد — بانتظار إعداد بوت المتجر.</div>
+        <TelegramConnect linked={Boolean(profile?.telegram_chat_id)} username={profile?.telegram_username || null} botUsername={(process.env.TELEGRAM_BOT_USERNAME || "taim_store_2026_bot").replace(/^@/, "")} />
       </div>
       <div className="panel">
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginBottom: 12 }}>
