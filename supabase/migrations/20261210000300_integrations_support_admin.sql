@@ -77,7 +77,7 @@ begin
     and (tg_op='INSERT' or old.status is distinct from new.status) then
    insert into public.provider_queue(order_id,provider_id,status,request_idempotency_key,request_payload)
    values(new.id,new.provider_id,'queued',gen_random_uuid(),
-     jsonb_build_object('order_id',new.id,'product_id',new.product_id,'provider_product_id',new.product_id,
+     jsonb_build_object('order_id',new.id,'product_id',new.product_id,'provider_product_id',(select p.provider_product_id from public.products p where p.id=new.product_id),
        'target',new.target,'recipient',new.recipient,'dynamic_fields',new.dynamic_fields,'quantity',new.qty))
    on conflict(order_id) do nothing;
  end if;
