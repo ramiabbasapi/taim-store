@@ -5,17 +5,13 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons";
 import { InstallApp } from "@/components/InstallApp";
 import { useLang, useT } from "@/components/I18n";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { closeSidebarOnMobile } from "@/components/sidebar-state";
 
 type Viewer = { name: string; balance: number; vip: number; isAdmin: boolean } | null;
 type Item = { href: string; icon: IconName; color: string; label: string; badge?: string };
-type Category = { id: number; title: string; emoji: string | null };
 
 const memberItems: Item[] = [
   { href: "/", icon: "home", color: "#9333EA", label: "الرئيسية" },
-  { href: "/products", icon: "grid", color: "#2563EB", label: "التصنيفات" },
-  { href: "/products?all=1", icon: "grid", color: "#9333EA", label: "جميع المنتجات" },
   { href: "/about#agents", icon: "globe", color: "#2563EB", label: "وكلاؤنا" },
   { href: "/account/wallet", icon: "wallet", color: "#9333EA", label: "محفظتي" },
   { href: "/account/wallet/deposit", icon: "addcard", color: "#2563EB", label: "شحن الرصيد", badge: "جديد" },
@@ -28,8 +24,6 @@ const memberItems: Item[] = [
 ];
 const guestItems: Item[] = [
   { href: "/", icon: "home", color: "#34d399", label: "الرئيسية" },
-  { href: "/products", icon: "grid", color: "#60a5fa", label: "التصنيفات" },
-  { href: "/products?all=1", icon: "grid", color: "#9333EA", label: "جميع المنتجات" },
 ];
 const infoItems: Item[] = [
   { href: "/about", icon: "info", color: "#38bdf8", label: "من نحن" },
@@ -40,7 +34,6 @@ export function StorefrontSidebar(props: {
   viewer: Viewer; storeName: string; logoUrl: string | null; rate: number; theme: "dark" | "light";
   whatsapp: string | null; telegram: string | null;
   googleAction: () => Promise<void>; signOutAction: () => Promise<void>; langAction: (f: FormData) => Promise<void>;
-  categories?: Category[];
 }) {
   const t = useT();
   const lang = useLang();
@@ -95,32 +88,13 @@ export function StorefrontSidebar(props: {
 
       <nav className="side-nav">{(viewer ? memberItems : guestItems).map(link)}</nav>
       {viewer?.isAdmin && <nav className="side-nav side-admin-nav"><Link href="/admin/dashboard" onClick={closeSidebarOnMobile} className={path.startsWith("/admin") ? "active" : ""}><Icon name="shield" color="#38bdf8" size={21} /><span>لوحة تحكم الإدارة</span><em className="side-badge">ADMIN</em></Link></nav>}
-      {!!props.categories?.length && (
-        <>
-          <div className="side-sep" />
-          <div className="side-category-nav" aria-label={t("الأقسام")}>
-            <span className="side-category-title">{t("الأقسام")}</span>
-            {props.categories.slice(0, 8).map((category) => (
-              <Link key={category.id} href={`/products?cat=${category.id}`} onClick={closeSidebarOnMobile}>
-                <span aria-hidden="true">{category.emoji || "◆"}</span>
-                <span>{category.title}</span>
-              </Link>
-            ))}
-          </div>
-        </>
-      )}
-      {(viewer || telegram) && (
-        <nav className="side-nav">
-          {telegram
-            ? <a href={telegram} target="_blank" rel="noopener noreferrer" onClick={closeSidebarOnMobile}><Icon name="telegram" color="#2563EB" size={21} /><span>{t("التلجرام")}</span></a>
-            : <Link href="/account/support" onClick={closeSidebarOnMobile}><Icon name="telegram" color="#2563EB" size={21} /><span>{t("التلجرام")}</span></Link>}
-        </nav>
-      )}
-      <div className="side-sep" />
-      <nav className="side-nav">{infoItems.map(link)}</nav>
-      <div className="side-sep" />
-      <nav className="side-nav"><InstallApp /></nav>
-      <ThemeToggle initial={theme} />
+      <nav className="side-nav side-secondary-nav">
+        {infoItems.map(link)}
+        {telegram
+          ? <a href={telegram} target="_blank" rel="noopener noreferrer" onClick={closeSidebarOnMobile}><Icon name="telegram" color="#38BDF8" size={21} /><span>{t("التلجرام")}</span></a>
+          : viewer ? <Link href="/account/support" onClick={closeSidebarOnMobile}><Icon name="telegram" color="#38BDF8" size={21} /><span>{t("التلجرام")}</span></Link> : null}
+      </nav>
+      <nav className="side-nav side-utility-nav"><InstallApp /></nav>
       <form action={props.langAction} className="side-lang" aria-label={t("اللغة")}>
         <button name="lang" value="ar" aria-pressed={lang === "ar"}>العربية</button>
         <button name="lang" value="en" aria-pressed={lang === "en"}>English</button>
