@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import type { CSSProperties } from "react";
 import { cookies, headers } from "next/headers";
 import "./globals.css";
 import "./storefront.css";
@@ -36,16 +35,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const lang = await getLang();
   const theme = "dark" as const;
   void cookieStore;
-  const themeVars = {
-    "--bg": "#080B16",
-    "--panel": "#11182B",
-    "--panel2": "#0D1222",
-    "--line": "#222D46",
-    "--ink": "#FFFFFF",
-    "--muted": "#A8B1C5",
-    "--acc": "#7C3AED",
-    "--acc2": "#2563EB",
-  } as CSSProperties;
   const pathname = (await headers()).get("x-pathname") || "/";
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
   const bare = isAdminRoute || isAuthRoute(pathname);
@@ -67,7 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       ]);
   const { whatsapp, telegram } = contactLinks(settings);
   return (
-    <html lang={lang} dir={lang === "en" ? "ltr" : "rtl"} data-theme={theme} style={themeVars}>
+    <html lang={lang} dir={lang === "en" ? "ltr" : "rtl"} data-theme={theme}>
       <head>
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -78,7 +67,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <I18nProvider lang={lang}>{bare ? children : <>
           <div className="shell">
             <StorefrontSidebar
-              viewer={viewer ? { name: viewer.name, balance: viewer.balance, vip: viewer.vip } : null}
+              viewer={viewer ? { name: viewer.name, balance: viewer.balance, vip: viewer.vip, isAdmin: viewer.isAdmin } : null}
               storeName={settings.store_name || "TAIM STORE"} logoUrl={safeUrl(settings.logo_url)} rate={rate} theme={theme}
               whatsapp={whatsapp} telegram={telegram} googleAction={signInWithGoogle} signOutAction={signOut} langAction={setLang} categories={categories} />
             <div className="shell-main">
