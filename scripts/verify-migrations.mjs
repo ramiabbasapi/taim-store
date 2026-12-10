@@ -37,7 +37,7 @@ for (const name of expected) {
   try {
     const content = await readFile(path.join(migrationDir, name), 'utf8');
     if (!content.trim()) errors.push(`${name} is empty`);
-    if (!content.includes('create table') && !content.includes('create or replace function') && !content.includes('alter table')) {
+    if (!/create\\s+(table|policy|or\\s+replace\\s+function)|alter\\s+table|grant\\s+|revoke\\s+/i.test(content)) {
       errors.push(`${name} does not appear to contain schema changes`);
     }
   } catch {
