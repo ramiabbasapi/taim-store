@@ -8,6 +8,8 @@ export async function setLang(formData: FormData) {
   const v = formData.get("lang") === "en" ? "en" : "ar";
   (await cookies()).set("lang", v, { path: "/", maxAge: 31_536_000, sameSite: "lax" });
   revalidatePath("/", "layout");
-  const currentPath = (await headers()).get("x-pathname") || "/";
-  redirect(currentPath.startsWith("/") && !currentPath.startsWith("//") ? currentPath : "/");
+  const requestHeaders = await headers();
+  const currentPath = requestHeaders.get("x-pathname") || "/";
+  const currentSearch = requestHeaders.get("x-search") || "";
+  redirect(currentPath.startsWith("/") && !currentPath.startsWith("//") ? currentPath + currentSearch : "/");
 }
