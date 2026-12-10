@@ -31,7 +31,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const checks = viewer?.isAdmin
     ? ITEMS.map(() => ({ data: true }))
     : await Promise.all(ITEMS.map((item) => sb.rpc("has_permission", { p_code: item[3] })));
-  const canManageProducts = ITEMS.some((item, index) => item[3] === "products.manage" && checks[index].data === true);
+  const canManageProducts = ITEMS.some((item, index) => item[3] === "catalog.manage" && checks[index].data === true);
   const canManageProviders = ITEMS.some((item, index) => item[3] === "providers.manage" && checks[index].data === true);
   const links = ITEMS.filter((item, index) => checks[index].data === true && (item[0] !== "/admin/mapping" || (canManageProducts && canManageProviders)));
   const groups = [
