@@ -11,7 +11,7 @@ export default async function AccountSecurity({ searchParams }: { searchParams: 
   const [{ data: factorData }, { data: aal }, { data: profile }] = await Promise.all([
     sb.auth.mfa.listFactors(),
     sb.auth.mfa.getAuthenticatorAssuranceLevel(),
-    sb.from("profiles").select("name,phone,preferred_language,preferred_theme").eq("id", user.id).maybeSingle(),
+    sb.from("profiles").select("name,phone,preferred_language,preferred_theme,preferred_currency").eq("id", user.id).maybeSingle(),
   ]);
   const factors = (factorData?.totp || []).map((f) => ({ id: f.id, friendly_name: f.friendly_name, status: f.status }));
   return (
@@ -22,6 +22,12 @@ export default async function AccountSecurity({ searchParams }: { searchParams: 
         <form action={updateProfile} className="grid gap-3 sm:grid-cols-2 mt-3">
           <label className="text-sm">الاسم<input name="name" required minLength={2} maxLength={100} defaultValue={profile?.name || ""} className="field mt-1" /></label>
           <label className="text-sm">رقم الهاتف<input name="phone" maxLength={40} dir="ltr" defaultValue={profile?.phone || ""} className="field mt-1" placeholder="+963..." /></label>
+          <label className="text-sm">عملة العرض المفضلة
+            <select name="preferred_currency" defaultValue={profile?.preferred_currency || "USD"} className="field mt-1">
+              <option value="USD">الدولار الأمريكي (USD)</option>
+              <option value="SYP">الليرة السورية (SYP)</option>
+            </select>
+          </label>
           <label className="text-sm">اللغة المفضلة
             <select name="preferred_language" defaultValue={profile?.preferred_language || "ar"} className="field mt-1">
               <option value="ar">العربية</option>
