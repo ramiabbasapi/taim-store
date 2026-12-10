@@ -15,7 +15,7 @@ import type { ShopCurrency, ShopProduct } from "@/components/shop/types";
  * نافذة الشراء. السعر المعروض هنا للعرض فقط: الخادم (place_order_v3) يعيد حسابه من قاعدة البيانات
  * بما فيه خصم VIP وسعر الصرف، ولا يثق بأي رقم يأتي من المتصفح.
  */
-export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = false, onClose }: { product: ShopProduct; currencies: ShopCurrency[]; rate: number; loggedIn: boolean; favorite?: boolean; onClose: () => void }) {
+export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurrency = "USD", favorite = false, onClose }: { product: ShopProduct; currencies: ShopCurrency[]; rate: number; loggedIn: boolean; preferredCurrency?: "USD" | "SYP"; favorite?: boolean; onClose: () => void }) {
   const t = useT();
   const [state, run, pending] = useActionState(placeOrder, undefined);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -28,7 +28,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, favorite = fa
   const heart = () => { if (!loggedIn) return; const next = !fav; setFav(next); startFav(async () => { const r = await toggleFavorite(p.id); if (!r.ok) setFav(!next); else if (r.on !== undefined) setFav(r.on); }); };
   const idem = useMemo(uuid, []);
   const allowed = currencies.filter((c) => c.code === "USD" || rate > 0);
-  const [currency, setCurrency] = useState<"USD" | "SYP">(allowed.some((c) => c.code === "SYP") ? "SYP" : "USD");
+  const [currency, setCurrency] = useState<"USD" | "SYP">(preferredCurrency === "SYP" && rate > 0 && allowed.some((c) => c.code === "SYP") ? "SYP" : "USD");
   const hasVariants = p.variants.length > 0;
   const fixedPackage = p.purchaseModel === "fixed_packages_with_id";
   const instantPurchase = p.purchaseModel === "instant_purchase";
