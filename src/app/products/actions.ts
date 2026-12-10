@@ -16,7 +16,7 @@ const schema = z.object({
   currency: z.enum(["USD", "SYP"]).default("USD"),
 });
 
-/** السعر لا يُرسَل من المتصفح أبداً: يُحسب داخل place_order_v3 في قاعدة البيانات. */
+/** السعر لا يُرسل من المتصفح؛ قاعدة البيانات تعيد حسابه ذرياً وتخزن حقول المستلم في place_order_v4. */
 export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderState> {
   const entries = Object.fromEntries(fd);
   const fieldEntries: Record<string, string> = {};
@@ -121,6 +121,10 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
   let data = v4.data;
   let error = v4.error;
   if (error && (error.code === "PGRST202" || /place_order_v4|Could not find the function/i.test(error.message))) {
+    // Never silently drop dynamic recipient fields: v3 has no recipient snapshot parameter.
+    if (Object.keys(recipient).length > 0) {
+      return { error: "ميزة حقول الشراء الإضافية تحتاج تحديث قاعدة البيانات (Migration 022). لم يتم إنشاء الطلب أو خصم الرصيد." };
+    }
     const v3 = await sb.rpc("place_order_v3", {
       p_product: r.data.product, p_variant: r.data.variant, p_target: target, p_qty: r.data.qty,
       p_idem: r.data.idem, p_currency: r.data.currency,
