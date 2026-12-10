@@ -37,7 +37,6 @@ create table public.orders (
   status text not null default 'pending_confirmation'
     check (status in ('pending_confirmation','queued','processing','awaiting_response','completed','failed','cancelled','refunded','manual_review')),
   fulfillment text not null default 'manual' check (fulfillment in ('manual','api','stock_codes','staff')),
-  provider_id bigint,
   provider_ref text,
   error text,
   note text,
