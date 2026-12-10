@@ -5,7 +5,7 @@ import { placeOrder } from "@/app/products/actions";
 import { toggleFavorite } from "@/app/products/favorite-actions";
 import { useT } from "@/components/I18n";
 import { Icon } from "@/components/icons";
-import { fmtSyp, fmtUsd } from "@/components/shop/format";
+import { fmtCurrency } from "@/components/shop/format";
 import { uuid } from "@/components/shop/uuid";
 import { useDialogA11y } from "@/components/useDialogA11y";
 import type { ShopCurrency, ShopProduct } from "@/components/shop/types";
@@ -27,8 +27,8 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const heart = () => { if (!loggedIn) return; const next = !fav; setFav(next); startFav(async () => { const r = await toggleFavorite(p.id); if (!r.ok) setFav(!next); else if (r.on !== undefined) setFav(r.on); }); };
   const idem = useMemo(uuid, []);
-  const allowed = currencies.filter((c) => c.code === "USD" || rate > 0);
-  const [currency, setCurrency] = useState<"USD" | "SYP">(preferredCurrency === "SYP" && rate > 0 && allowed.some((c) => c.code === "SYP") ? "SYP" : "USD");
+  const allowed = currencies.filter((c) => c.code === "USD" || c.code === "SYP");
+  const [currency, setCurrency] = useState<"USD" | "SYP">(preferredCurrency);
   const hasVariants = p.variants.length > 0;
   const fixedPackage = p.purchaseModel === "fixed_packages_with_id";
   const instantPurchase = p.purchaseModel === "instant_purchase";
@@ -42,7 +42,8 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
   const useVariantPrice = hasVariants && (fixedPackage || instantPurchase);
   const unit = useVariantPrice ? (p.variants.find((v) => v.id === variantId)?.price ?? 0) : p.unitPrice;
   const safeQty = Number.isFinite(qty) && qty > 0 ? qty : 0;
-  const show = (usd: number) => (currency === "SYP" ? fmtSyp(usd * rate, t("ل.س")) : fmtUsd(usd));
+  const show = (usd: number) => fmtCurrency(usd, currency, rate, t("ل.س"));
+  const canCheckout = currency !== "SYP" || rate > 0;
   const kindLabel = p.purchaseKind === "topup" ? "شحن حساب" : p.purchaseKind === "card" ? "بطاقة رقمية" : "خدمة رقمية";
   const kindHint = fixedPackage
     ? "اختر باقة ثابتة ثم أدخل Player ID أو بيانات الحساب."
@@ -93,6 +94,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
           <input type="hidden" name="fields" value={JSON.stringify(fieldValues)} />
 
           <p className="mg-kind-copy">{kindHint}</p>
+          {currency === "SYP" && rate <= 0 && <p role="alert" className="mg-msg err">{t("سعر صرف الليرة غير مضبوط حالياً. لا يمكن تأكيد الطلب بهذه العملة حتى تضبط الإدارة سعر الصرف.")}</p>}
           {allowed.length > 1 && (
             <div className="mg-chips" role="group" aria-label={t("العملة")}>
               {allowed.map((c) => <button type="button" key={c.code} className="mg-chip" aria-pressed={currency === c.code} onClick={() => setCurrency(c.code)}>{c.code === "SYP" ? t("ل.س") : t("$ دولار")}</button>)}
@@ -152,10 +154,10 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
           <div className="mg-actions">
             {loggedIn
               ? reviewPhase === "idle"
-                ? <button type="button" className="btn-buy" onClick={beginReview}>{t("شراء")}</button>
+                ? <button type="button" className="btn-buy" onClick={beginReview} disabled={!canCheckout}>{t("شراء")}</button>
                 : reviewPhase === "countdown"
                   ? <button type="button" className="btn-buy" disabled>{t("تأكيد الشراء خلال")} {countdown}</button>
-                  : <button type="submit" className="btn-buy" disabled={pending}>{pending ? t("جارٍ الإرسال…") : t("تأكيد الشراء")}</button>
+                  : <button type="submit" className="btn-buy" disabled={pending || !canCheckout}>{pending ? t("جارٍ الإرسال…") : t("تأكيد الشراء")}</button>
               : <Link href={`/login?next=/products/${p.id}`} className="btn-buy">{t("سجّل الدخول للشراء")}</Link>}
             <button type="button" className="btn-cancel" onClick={reviewPhase === "idle" ? onClose : cancelReview}>{t("الغاء")}</button>
           </div>
