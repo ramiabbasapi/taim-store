@@ -48,7 +48,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
                 {codesByOrder.has(o.id) && <DeliveredCodes codes={codesByOrder.get(o.id) ?? []} />}
                 {o.delivery_type === "stock_codes" && codeError && <p role="alert" className="mt-2 text-xs text-red-500">تعذر تحميل الأكواد المسلّمة. أعد المحاولة لاحقاً أو تواصل مع الدعم.</p>}
               </div>
-              <div className="tx-amt" style={{ color: "var(--ink)" }}>{fmtUsd(Number(o.price))}
+              <div className="tx-amt" style={{ color: "var(--ink)" }}>{fmtCurrency(Number(o.price), currency, rate, t("ل.س"))}
                 <small>{o.currency_code === "SYP" ? `${Number(o.currency_amount ?? 0).toLocaleString("en-US")} {t("ل.س")} · {t("صرف")} ${Number(o.exchange_rate_snapshot).toLocaleString("en-US")}` : ""}</small>
                 <small>VIP {o.vip_level_snapshot} · {t("خصم")} {Number(o.vip_discount_percent ?? 0)}%</small>
                 <span className={`st ${tone(o.status)}`}>{t(ST[o.status] ?? o.status)}</span></div>
