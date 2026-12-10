@@ -168,3 +168,86 @@ export async function requeueProviderJob(formData: FormData) {
   revalidatePath("/admin/providers");
   revalidatePath("/admin/orders");
 }
+
+
+function providerValue(source: unknown, path: unknown): unknown {
+  if (typeof path !== "string" || !/^[a-zA-Z0-9_.-]{1,180}$/.test(path) || /(^|\.)(?:__proto__|constructor|prototype)(\.|$)/.test(path)) return undefined;
+  return path.split(".").reduce((value: any, key) => value == null ? undefined : value[key], source as any);
+}
+
+export async function syncProviderCatalog(formData: FormData) {
+  const { sb } = await requirePermission("providers.manage");
+  const id = Number(formData.get("id"));
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("معرّف المزود غير صالح");
+  const { data: provider, error } = await sb.from("providers")
+    .select("id,name,base_url,active,auth_type,secret_ref,headers_config,request_config")
+    .eq("id", id).single();
+  if (error || !provider || !provider.active) throw new Error("المزود غير موجود أو غير مفعّل");
+  const config = (provider.request_config || {}) as Record<string, unknown>;
+  const endpoint = config.catalog_endpoint;
+  if (typeof endpoint !== "string" || !endpoint.startsWith("/") || endpoint.startsWith("//")) throw new Error("أضف catalog_endpoint كمسار نسبي ضمن إعدادات الطلب");
+  const base = validateProviderBaseUrl(provider.base_url);
+  const url = new URL(endpoint, base);
+  if (url.origin !== base.origin) throw new Error("مسار الكتالوج يجب أن يبقى ضمن نطاق المزود");
+  const headers: Record<string, string> = { accept: "application/json" };
+  const custom = provider.headers_config as Record<string, unknown> | null;
+  for (const [key, value] of Object.entries(custom || {})) {
+    if (!SAFE_HEADER.test(key) || /(?:authorization|host|content-length|cookie|api[-_]?key|token|secret|password)/i.test(key) || typeof value !== "string" || /[\r\n]/.test(value)) throw new Error("ترويسات المزود غير صالحة");
+    headers[key] = value;
+  }
+  const secret = provider.secret_ref ? process.env[provider.secret_ref] : undefined;
+  if (provider.auth_type !== "none" && !secret) throw new Error("متغير سر المزود غير مضبوط في بيئة الخادم");
+  if (provider.auth_type === "bearer" && secret) headers.authorization = `Bearer ${secret}`;
+  else if (provider.auth_type === "api_key_header" && secret) {
+    const name = typeof config.api_key_header === "string" ? config.api_key_header : "x-api-key";
+    if (!SAFE_HEADER.test(name) || /^(authorization|host|content-length|cookie)$/i.test(name)) throw new Error("اسم ترويسة API Key غير صالح");
+    headers[name] = secret;
+  } else if (provider.auth_type === "basic" && secret) headers.authorization = `Basic ${Buffer.from(secret).toString("base64")}`;
+  else if (provider.auth_type !== "none") throw new Error("نوع مصادقة المزود غير مدعوم في استيراد الكتالوج");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  let response: Response;
+  try {
+    response = await fetch(url, { method: "GET", headers, signal: controller.signal, redirect: "error", cache: "no-store" });
+  } catch (error) {
+    throw new Error(error instanceof Error && error.name === "AbortError" ? "انتهت مهلة جلب كتالوج المزود" : "تعذر الاتصال بكتالوج المزود");
+  } finally { clearTimeout(timer); }
+  if (!response.ok) throw new Error(`فشل جلب الكتالوج (HTTP ${response.status})`);
+  let payload: unknown;
+  try { payload = await response.json(); } catch { throw new Error("استجابة كتالوج المزود ليست JSON صالحاً"); }
+  const productsPath = typeof config.catalog_products_path === "string" ? config.catalog_products_path : "data.products";
+  const products = providerValue(payload, productsPath);
+  if (!Array.isArray(products) || products.length === 0 || products.length > 5000) throw new Error("لم يتم العثور على قائمة منتجات صالحة في استجابة المزود");
+  const mapping = (config.catalog_mapping && typeof config.catalog_mapping === "object" ? config.catalog_mapping : {}) as Record<string, unknown>;
+  const idPath = mapping.id || "id";
+  const namePath = mapping.name || "name";
+  const pricePath = mapping.price || "price";
+  const currencyPath = mapping.currency || "currency";
+  const activePath = mapping.active || "isActive";
+  const rows = products.map((item) => {
+    const externalId = providerValue(item, idPath);
+    const name = providerValue(item, namePath);
+    const rawPrice = providerValue(item, pricePath);
+    const price = Number(rawPrice);
+    const rawCurrency = providerValue(item, currencyPath);
+    const currency = typeof rawCurrency === "string" && /^[A-Za-z]{3}$/.test(rawCurrency) ? rawCurrency.toUpperCase() : "USD";
+    const activeValue = providerValue(item, activePath);
+    if ((typeof externalId !== "string" && typeof externalId !== "number") || !String(externalId).trim() || !Number.isFinite(price) || price < 0) throw new Error("تحتوي استجابة المزود على منتج دون معرّف أو سعر صالح");
+    return {
+      provider_id: id, external_sku: String(externalId).slice(0, 160),
+      external_name: typeof name === "string" ? name.slice(0, 200) : String(externalId),
+      cost_price: price, currency, active: activeValue === undefined ? true : activeValue === true || activeValue === 1 || activeValue === "1" || activeValue === "true",
+      raw_meta: { source: "catalog_sync", provider_name: provider.name }, synced_at: new Date().toISOString(),
+    };
+  });
+  const unique = new Set(rows.map(row => row.external_sku));
+  if (unique.size !== rows.length) throw new Error("استجابة المزود تحتوي معرّفات منتجات مكررة");
+  const { error: upsertError } = await sb.from("provider_products").upsert(rows, { onConflict: "provider_id,external_sku" });
+  if (upsertError) throw new Error("تعذر حفظ كتالوج المزود: " + upsertError.message);
+  const { error: auditError } = await sb.rpc("admin_log_provider_action", {
+    p_action: "provider_catalog_synced", p_details: { provider_id: id, products_count: rows.length },
+  });
+  if (auditError) throw new Error("تم استيراد الكتالوج لكن تعذر تسجيل العملية في سجل الإدارة: " + auditError.message);
+  revalidatePath("/admin/providers");
+  revalidatePath("/admin/mapping");
+}
