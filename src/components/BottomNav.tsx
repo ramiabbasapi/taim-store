@@ -2,23 +2,39 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+type NavItem = { href: string; icon: string; label: string; external?: boolean };
+
 export function BottomNav({ loggedIn, telegram }: { loggedIn: boolean; telegram: string | null }) {
   const path = usePathname();
-  const items = loggedIn
-    ? [["/", "⌂", "الرئيسية"], ["/account/wallet", "◉", "محفظتي"], [telegram || "/account/support", "◌", "التلجرام"], ["/account/notifications", "♢", "الإشعارات"], ["/account/orders", "▣", "طلباتي"]]
-    : [["/", "⌂", "الرئيسية"], ["/login", "◉", "محفظتي"], ["/account/support", "◌", "التلجرام"], ["/login", "♢", "الإشعارات"], ["/login", "▣", "طلباتي"]];
+  const supportHref = telegram || (loggedIn ? "/account/support" : "/about#contact");
+  const supportLabel = telegram ? "التلجرام" : "الدعم";
+  const items: NavItem[] = [
+    { href: "/", icon: "⌂", label: "الرئيسية" },
+    { href: loggedIn ? "/account/wallet" : "/login", icon: "◉", label: "محفظتي" },
+    { href: supportHref, icon: "◌", label: supportLabel, external: Boolean(telegram) },
+    { href: loggedIn ? "/account/notifications" : "/login", icon: "♢", label: "الإشعارات" },
+    { href: loggedIn ? "/account/orders" : "/login", icon: "▣", label: "طلباتي" },
+  ];
   return (
     <nav aria-label="التنقل السريع" className="glass fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-line md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
       <ul className="mx-auto flex max-w-md justify-around">
-        {items.map(([href, icon, label], index) => {
-          const on = href === "/" ? path === "/" : path.startsWith(href);
+        {items.map((item, index) => {
+          const on = !item.external && (item.href === "/" ? path === "/" :
+            item.href === "/account/wallet" ? path === "/account/wallet" || (path.startsWith("/account/wallet/") && !path.startsWith("/account/wallet/deposit")) :
+            path === item.href || path.startsWith(item.href + "/"));
+          const className = `flex min-w-[64px] flex-col items-center gap-0.5 px-2 py-2 text-[11px] font-medium transition-colors ${on ? "text-acc" : "text-muted"}`;
           return (
-            <li key={`${href}-${index}`}>
-              <Link href={href} aria-current={on ? "page" : undefined}
-                className={`flex min-w-[64px] flex-col items-center gap-0.5 px-2 py-2 text-[11px] font-medium transition-colors ${on ? "text-acc" : "text-muted"}`}>
-                <span className={`text-xl transition-transform ${on ? "-translate-y-0.5 scale-110" : ""}`} aria-hidden="true">{icon}</span>{label}
-              </Link>
+            <li key={`${item.href}-${index}`}>
+              {item.external ? (
+                <a href={item.href} target="_blank" rel="noopener noreferrer" className={className}>
+                  <span className="text-xl" aria-hidden="true">{item.icon}</span>{item.label}
+                </a>
+              ) : (
+                <Link href={item.href} aria-current={on ? "page" : undefined} className={className}>
+                  <span className={`text-xl transition-transform ${on ? "-translate-y-0.5 scale-110" : ""}`} aria-hidden="true">{item.icon}</span>{item.label}
+                </Link>
+              )}
             </li>
           );
         })}
