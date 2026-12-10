@@ -1,5 +1,6 @@
 "use server";
 import {revalidatePath} from "next/cache";
+import {redirect} from "next/navigation";
 import {requireUser} from "@/lib/auth";
 
 export async function updateProfile(formData: FormData) {
@@ -9,13 +10,14 @@ export async function updateProfile(formData: FormData) {
  const preferred_language=String(formData.get("preferred_language")||"ar").trim();
  const preferred_theme="dark";
  const preferred_currency=String(formData.get("preferred_currency")||"USD").trim();
- if(name.length<2)throw new Error("الاسم يجب أن يتكون من حرفين على الأقل");
- if(!["ar","en"].includes(preferred_language))throw new Error("اللغة غير صالحة");
- if(!["USD","SYP"].includes(preferred_currency))throw new Error("العملة غير مدعومة");
- const {error}=await sb.from("profiles").update({name,phone,preferred_language,preferred_theme,preferred_currency,updated_at:new Date().toISOString()}).eq("id",user.id);
- if(error)throw new Error("تعذر حفظ بيانات الحساب");
+ if(name.length<2)redirect("/account/security?error=invalid-name");
+ if(!["ar","en"].includes(preferred_language))redirect("/account/security?error=invalid-language");
+ if(!["USD","SYP"].includes(preferred_currency))redirect("/account/security?error=invalid-currency");
+ const {error}=await sb.from("profiles").update({name,phone,preferred_language,preferred_theme,preferred_currency}).eq("id",user.id);
+ if(error)redirect("/account/security?error=profile-save");
  revalidatePath("/account/security");
  revalidatePath("/");
+ redirect("/account/security?saved=1");
 }
 
 type ActionState={error?:string;ok?:string}|undefined;
