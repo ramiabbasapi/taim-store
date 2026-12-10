@@ -45,7 +45,7 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
 
   const { data: product, error: productError } = await sb
     .from("products")
-    .select("id,target_label,target_regex,delivery_type,required_fields,optional_fields")
+    .select("id,target_label,target_regex,delivery_type,purchase_model,required_fields,optional_fields")
     .eq("id", r.data.product)
     .eq("active", true)
     .eq("is_archived", false)
@@ -95,7 +95,7 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
     if (maxLength !== null && value.length > maxLength) return { error: "أحد الحقول أطول من الحد المطلوب" };
   }
 
-  let target = r.data.target?.trim() || recipient.target?.trim() || "";
+  if (product.purchase_model === "fixed_packages_with_id" && !r.data.variant) return { error: "اختر إحدى الباقات قبل المتابعة" };\n  let target = product.purchase_model === "instant_purchase" ? "digital_code" : r.data.target?.trim() || recipient.target?.trim() || "";
   if (!target) {
     const first = requiredRaw.find((raw) => raw && typeof raw === "object" && typeof (raw as Record<string, unknown>).key === "string");
     if (first && typeof first === "object") {
@@ -103,7 +103,7 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
       if (typeof key === "string") target = recipient[key] || "";
     }
   }
-  if (product.delivery_type === "stock_codes" || product.delivery_type === "staff") target = target || "digital_code";
+  if (product.delivery_type === "stock_codes" || product.delivery_type === "staff" || product.purchase_model === "instant_purchase") target = target || "digital_code";
   if (!target) return { error: "أدخل المعرّف أو البيانات المطلوبة" };
   if (target.length > 64) return { error: "البيانات المدخلة طويلة جداً" };
   if (typeof product.target_regex === "string" && product.target_regex && target !== "digital_code") {
