@@ -18,7 +18,7 @@ export function BottomNav({ loggedIn, telegram }: { loggedIn: boolean; telegram:
     { href: loggedIn ? "/account/orders" : "/login", icon: "▣", label: "طلباتي" },
   ];
   return (
-    <nav aria-label="التنقل السريع" className="glass fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-line md:hidden"
+    <nav aria-label="التنقل السريع" className="bottom-nav glass fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-line md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
       <ul className="mx-auto flex max-w-md justify-around">
         {items.map((item, index) => {
