@@ -2,7 +2,7 @@
 -- Identity, RBAC, catalog, storefront content and pricing configuration.
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
-grant usage on schema private to authenticated, service_role;
+grant usage on schema private to anon, authenticated, service_role;
 
 create or replace function private.set_updated_at()
 returns trigger language plpgsql set search_path = pg_catalog
@@ -81,7 +81,7 @@ as $$
 $$;
 revoke all on function private.is_admin() from public, anon;
 revoke all on function private.has_permission(text) from public, anon;
-grant execute on function private.is_admin() to authenticated, service_role;
+grant execute on function private.is_admin() to anon, authenticated, service_role;
 grant execute on function private.has_permission(text) to authenticated, service_role;
 
 create table public.settings (
