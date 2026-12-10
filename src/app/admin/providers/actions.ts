@@ -233,11 +233,20 @@ export async function syncProviderCatalog(formData: FormData) {
     const currency = typeof rawCurrency === "string" && /^[A-Za-z]{3}$/.test(rawCurrency) ? rawCurrency.toUpperCase() : "USD";
     const activeValue = providerValue(item, activePath);
     if ((typeof externalId !== "string" && typeof externalId !== "number") || !String(externalId).trim() || !Number.isFinite(price) || price < 0) throw new Error("تحتوي استجابة المزود على منتج دون معرّف أو سعر صالح");
+    const metadata: Record<string, unknown> = {};
+    const metadataPaths = (config.catalog_metadata_paths && typeof config.catalog_metadata_paths === "object" ? config.catalog_metadata_paths : {}) as Record<string, unknown>;
+    for (const [key, sourcePath] of Object.entries(metadataPaths)) {
+      if (!/^[a-zA-Z0-9_.-]{1,80}$/.test(key)) continue;
+      const value = providerValue(item, sourcePath);
+      if (value === undefined) continue;
+      const encoded = JSON.stringify(value);
+      if (encoded && encoded.length <= 10000) metadata[key] = value;
+    }
     return {
       provider_id: id, external_sku: String(externalId).slice(0, 160),
       external_name: typeof name === "string" ? name.slice(0, 200) : String(externalId),
       cost_price: price, currency, active: activeValue === undefined ? true : activeValue === true || activeValue === 1 || activeValue === "1" || activeValue === "true",
-      raw_meta: { source: "catalog_sync", provider_name: provider.name }, synced_at: new Date().toISOString(),
+      raw_meta: { source: "catalog_sync", provider_name: provider.name, metadata }, synced_at: new Date().toISOString(),
     };
   });
   const unique = new Set(rows.map(row => row.external_sku));
