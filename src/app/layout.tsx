@@ -49,7 +49,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="shell">
             <StorefrontSidebar
               viewer={viewer ? { name: viewer.name, balance: viewer.balance, vip: viewer.vip, isAdmin: viewer.isAdmin } : null}
-              storeName={settings.store_name || "TAIM STORE"} logoUrl={safeUrl(settings.logo_url)} rate={rate}
+              storeName={lang === "en" ? settings.store_name_en || settings.store_name || "TAIM STORE" : settings.store_name || "TAIM STORE"} logoUrl={safeUrl(settings.logo_url)} rate={rate}
               whatsapp={whatsapp} telegram={telegram} googleAction={signInWithGoogle} signOutAction={signOut} langAction={setLang} />
             <div className="shell-main">
               <Header />
