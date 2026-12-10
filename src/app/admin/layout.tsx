@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
+import { AdminNavigation } from "@/components/AdminNavigation";
 
 const ITEMS = [
   ["/admin/dashboard", "لوحة المعلومات", "▦", "reports.view"],
@@ -35,20 +36,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { title: "الكتالوج", paths: ["/admin/products", "/admin/stock-codes", "/admin/categories", "/admin/providers", "/admin/mapping", "/admin/payment-methods", "/admin/pricing", "/admin/banners"] },
     { title: "الحسابات والإعدادات", paths: ["/admin/users", "/admin/vip", "/admin/roles", "/admin/settings", "/admin/logs"] },
   ];
+  const navGroups = groups.map((group) => ({
+    title: group.title,
+    items: links.filter(([href]) => group.paths.includes(href)).map(([href, label, icon]) => ({ href, label, icon })),
+  })).filter((group) => group.items.length > 0);
   return <div className="admin-shell" dir="rtl">
     <aside className="admin-sidebar">
       <Link href="/admin/dashboard" className="admin-brand"><span className="admin-brand-mark">T</span><span><b>TAIM STORE</b><small>لوحة الإدارة</small></span></Link>
       <div className="admin-side-label">القائمة الرئيسية</div>
-      <nav className="admin-nav" aria-label="قائمة الإدارة">
-        {groups.map((group) => {
-          const groupLinks = links.filter(([href]) => group.paths.includes(href));
-          if (!groupLinks.length) return null;
-          return <div className="admin-nav-group" key={group.title}>
-            <span className="admin-nav-label">{group.title}</span>
-            {groupLinks.map(([href, label, icon]) => <Link key={href} href={href} className="admin-nav-link"><span aria-hidden="true">{icon}</span>{label}</Link>)}
-          </div>;
-        })}
-      </nav>
+      <AdminNavigation groups={navGroups} />
       <div className="admin-sidebar-bottom"><span className="admin-online-dot"/> <span>جلسة آمنة · {viewer?.name || "مدير النظام"}</span><Link href="/" className="admin-store-link">العودة إلى المتجر ←</Link></div>
     </aside>
     <section className="admin-workspace">
