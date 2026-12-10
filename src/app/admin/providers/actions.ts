@@ -5,6 +5,8 @@ import { z } from "zod";
 import { isIP } from "node:net";
 import { requirePermission } from "@/lib/auth";
 
+const SAFE_HEADER = /^[A-Za-z0-9!#$%&'*+.^_|~-]+$/;
+
 const schema = z.object({
   id: z.coerce.number().int().positive().optional(),
   name: z.string().trim().min(2).max(100),
