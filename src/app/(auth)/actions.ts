@@ -54,7 +54,7 @@ export async function signIn(_: FormState, fd: FormData): Promise<FormState> {
 }
 
 export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
-  const r = z.object({ name: z.string().trim().min(2, "الاسم قصير").max(60), email, password }).safeParse(Object.fromEntries(fd));
+  const r = z.object({ name: z.string().trim().min(2, "الاسم قصير").max(60), email, password, currency: z.enum(["USD", "SYP"]).default("USD") }).safeParse(Object.fromEntries(fd));
   if (!r.success) return { error: first(r.error) };
   const sb = await supabaseServer();
   const { data: registrationSetting } = await sb.from("settings").select("value").eq("key", "registration_open").maybeSingle();
@@ -63,7 +63,7 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
   const { data, error } = await sb.auth.signUp({
     email: r.data.email,
     password: r.data.password,
-    options: { data: { name: r.data.name }, emailRedirectTo: `${site}/auth/callback` },
+    options: { data: { name: r.data.name, preferred_currency: r.data.currency }, emailRedirectTo: `${site}/auth/callback` },
   });
   if (error) return { error: authMessage(error) ?? "تعذّر إنشاء الحساب، تحقق من البيانات وحاول مجدداً" };
   if (data.session) redirect("/");
