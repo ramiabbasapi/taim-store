@@ -16,6 +16,7 @@ const expected = [
   '20261210135051_20261210000700_finish_rls_policy_cleanup.sql',
   '20261210232500_add_profile_preferred_currency.sql',
   '20261210234000_persist_signup_currency_in_profile.sql',
+  '20261210235000_telegram_account_linking_and_order_notification_outbox.sql',
 ];
 
 const errors = [];
