@@ -20,7 +20,7 @@ function objectJson(raw: string, label: string) {
 }
 
 export async function savePaymentMethod(form: FormData) {
-  const { sb } = await requirePermission("payments.review");
+  const { sb } = await requirePermission("finance.manage");
   const id = Number(form.get("id") || 0);
   const name = String(form.get("name") || "").trim().slice(0, 100);
   const currency = String(form.get("currency") || "");
@@ -72,7 +72,7 @@ export async function savePaymentMethod(form: FormData) {
 }
 
 export async function togglePaymentMethod(form: FormData) {
-  const { sb } = await requirePermission("payments.review");
+  const { sb } = await requirePermission("finance.manage");
   const id = Number(form.get("id")); const active = form.get("active") === "true";
   if (!Number.isSafeInteger(id) || id < 1) throw new Error("معرّف الطريقة غير صالح");
   const { error } = await sb.from("topup_methods").update({ active, updated_at: new Date().toISOString() }).eq("id", id);
