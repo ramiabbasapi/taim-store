@@ -68,7 +68,7 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
               <label className="text-sm">نسبة الربح %<input name="markup_pct" type="number" min="0" max="10000" step="0.1" defaultValue="20" className="mt-1 field"/></label>
               <label className="text-sm">نموذج الشراء<select name="purchase_model" defaultValue="instant_purchase" className="mt-1 field"><option value="instant_purchase">شراء فوري</option><option value="fixed_packages_with_id">باقات ثابتة + بيانات حساب</option><option value="manual_quantity_with_id">كمية + بيانات حساب</option></select></label>
               <label className="text-sm">الحد الأدنى للكمية<input name="min_qty" type="number" min="1" step="1" required defaultValue={Math.max(1, Number(item.min_qty || 1))} className="mt-1 field"/><span className="mt-1 block text-xs text-muted">أقل كمية يسمح للعميل بطلبها.</span></label>
-              <label className="text-sm">الحد الأعلى للكمية<input name="max_qty" type="number" min="1" step="1" required defaultValue={Math.max(1, Number(item.max_qty || 100))} className="mt-1 field"/><span className="mt-1 block text-xs text-muted">أكبر كمية يسمح للعميل بطلبها.</span></label>
+              <label className="text-sm">الحد الأعلى للكمية<input name="max_qty" type="number" min="1" step="1" required defaultValue={Math.max(Number(item.min_qty || 1), Number(item.max_qty || 100))} className="mt-1 field"/><span className="mt-1 block text-xs text-muted">أكبر كمية يسمح للعميل بطلبها.</span></label>
               <fieldset className="md:col-span-2 space-y-3">
                 <legend className="text-sm font-semibold">اختيار صورة المنتج من معرض الوسائط</legend>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
