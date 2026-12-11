@@ -36,7 +36,7 @@ async function processOne() {
   };
 
   try {
-    const { data: queueState, error: queueReadError } = await db.from('provider_queue').select('external_ref,request_idempotency_key,poll_attempts,max_poll_attempts').eq('id', job.queue_id).single();
+    const { data: queueState, error: queueReadError } = await db.from('provider_queue').select('external_ref,request_idempotency_key').eq('id', job.queue_id).single();
     if (queueReadError || !queueState) throw new Error('Unable to load provider polling state');
     const { data: order, error: orderError } = await db.from('orders').select('*, products:products(id,name,provider_sku,provider_field_map,provider_product_id,required_fields,optional_fields), providers:providers(*)').eq('id', job.order_id).single();
     if (orderError || !order) throw new Error('Order or linked product not found');
@@ -73,7 +73,7 @@ async function processOne() {
     }
     await db.from('providers').update({
       connection_status: result.outcome === 'completed' ? 'ok' : result.outcome === 'pending' ? provider.connection_status : 'failed',
-      last_checked_at: new Date().toISOString(), health_checked_at: new Date().toISOString(),
+      last_checked_at: new Date().toISOString(),
       last_error: result.outcome === 'completed' || result.outcome === 'pending' ? null : result.error,
       consecutive_failures: result.outcome === 'completed' || result.outcome === 'pending' ? 0 : (provider.consecutive_failures || 0) + 1,
     }).eq('id', provider.id);
