@@ -25,6 +25,7 @@ using (
     (select private.has_permission('products.manage'))
     or (select private.has_permission('cms.manage'))
     or (select private.has_permission('finance.manage'))
+    or (select private.has_permission('payments.review'))
     or (select private.has_permission('settings.manage'))
   )
 )
@@ -34,6 +35,7 @@ with check (
     (select private.has_permission('products.manage'))
     or (select private.has_permission('cms.manage'))
     or (select private.has_permission('finance.manage'))
+    or (select private.has_permission('payments.review'))
     or (select private.has_permission('settings.manage'))
   )
 );
@@ -47,6 +49,7 @@ using (
     (select private.has_permission('products.manage'))
     or (select private.has_permission('cms.manage'))
     or (select private.has_permission('finance.manage'))
+    or (select private.has_permission('payments.review'))
     or (select private.has_permission('settings.manage'))
   )
 );
