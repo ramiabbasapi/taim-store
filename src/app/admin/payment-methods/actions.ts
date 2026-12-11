@@ -64,7 +64,7 @@ export async function savePaymentMethod(form: FormData) {
     active: form.get("active") === "on", sort: Number(form.get("sort") || 0), updated_at: new Date().toISOString(),
   };
   const img = String(form.get("image_url") || "").trim().slice(0, 500);
-  if (img && !/^https:\/\//i.test(img)) throw new Error("رابط الصورة يجب أن يبدأ بـ HTTPS");
+  if (!uploaded && img && !/^https:\/\//i.test(img)) throw new Error("رابط الصورة يجب أن يبدأ بـ HTTPS");
   const save = (row: Record<string, unknown>) => id ? sb.from("topup_methods").update(row).eq("id", id) : sb.from("topup_methods").insert(row);
   let result = await save({ ...payload, image_url: uploaded?.publicUrl || img || null });
   if (result.error) { await rollbackPublicMedia(sb, uploaded?.path || null); throw new Error(result.error.message); }
