@@ -132,12 +132,12 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
       {(categoryError || providerError) && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">تعذر تحميل بيانات الأقسام أو المزودين: {[categoryError?.message, providerError?.message].filter(Boolean).join(" · ")}</div>}
       <Card><h2 className="mb-3 text-xl font-bold">منتج جديد</h2>{form()}</Card>
       {error ? <Empty title="تعذر تحميل المنتجات" hint={error.message} /> : products?.map((product) => (
-        <Card key={product.id} id={`product-${product.id}`} className="space-y-3">
+        <Card key={product.id} className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div><b>#{product.id} · {product.name}</b><p className="text-xs text-muted">{product.name_en} · ${Number(product.unit_price).toFixed(3)} · {product.active ? "متاح" : "معطل"}</p></div>
             <form action={archiveProduct}><input type="hidden" name="id" value={product.id} /><button className="rounded-lg border border-line px-3 py-2 text-xs">أرشفة</button></form>
           </div>
-          <details open={product.id === editId}><summary className="cursor-pointer text-sm font-semibold text-acc">تعديل المنتج</summary><div className="pt-4">{form(product)}</div></details>
+          <details id={`product-${product.id}`} open={product.id === editId}><summary className="cursor-pointer text-sm font-semibold text-acc">تعديل المنتج</summary><div className="pt-4">{form(product)}</div></details>
         </Card>
       ))}
     </main>
