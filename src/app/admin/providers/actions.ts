@@ -108,7 +108,7 @@ export async function testProvider(formData: FormData) {
   const id = Number(formData.get("id"));
   if (!Number.isSafeInteger(id) || id <= 0) throw new Error("معرّف المزود غير صالح");
   const { data: provider, error: readError } = await sb.from("providers")
-    .select("id,base_url,auth_type,secret_ref,headers_config,request_config")
+    .select("id,base_url,adapter_code,auth_type,secret_ref,headers_config,request_config")
     .eq("id", id).single();
   if (readError || !provider) throw new Error("تعذر العثور على المزود");
   const config = (provider.request_config || {}) as Record<string, unknown>;
@@ -183,7 +183,7 @@ export async function syncProviderCatalog(formData: FormData) {
   const id = Number(formData.get("id"));
   if (!Number.isSafeInteger(id) || id < 1) throw new Error("معرّف المزود غير صالح");
   const { data: provider, error } = await sb.from("providers")
-    .select("id,name,base_url,active,auth_type,secret_ref,headers_config,request_config")
+    .select("id,name,base_url,adapter_code,active,auth_type,secret_ref,headers_config,request_config")
     .eq("id", id).single();
   if (error || !provider || !provider.active) throw new Error("المزود غير موجود أو غير مفعّل");
   const config = (provider.request_config || {}) as Record<string, unknown>;
