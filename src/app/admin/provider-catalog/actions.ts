@@ -103,3 +103,33 @@ export async function setProviderCatalogLinkState(fd: FormData) {
   revalidatePath("/admin/provider-catalog");
   revalidatePath("/");
 }
+
+
+/** Safely remove a linked provider item from the storefront without deleting its provider catalog record or order history. */
+export async function removeProviderProductFromStore(fd: FormData) {
+  const { sb } = await requirePermission("products.manage");
+  const id = Number(fd.get("provider_product_id"));
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("الخدمة غير صالحة");
+  const { data: link, error: linkReadError } = await sb.from("provider_products")
+    .select("id,product_id").eq("id", id).single();
+  if (linkReadError || !link?.product_id) throw new Error("الخدمة غير مرتبطة بمنتج في المتجر");
+  const { data: product, error: productReadError } = await sb.from("products")
+    .select("id,active,is_archived").eq("id", link.product_id).single();
+  if (productReadError || !product) throw new Error("منتج المتجر المرتبط غير موجود");
+  const { error: archiveError } = await sb.from("products")
+    .update({ active: false, is_archived: true, updated_at: new Date().toISOString() })
+    .eq("id", product.id);
+  if (archiveError) throw new Error("تعذر أرشفة المنتج: " + archiveError.message);
+  const { error: unlinkError } = await sb.from("provider_products")
+    .update({ product_id: null, updated_at: new Date().toISOString() })
+    .eq("id", id).eq("product_id", product.id);
+  if (unlinkError) {
+    await sb.from("products").update({ active: product.active, is_archived: product.is_archived }).eq("id", product.id);
+    throw new Error("تعذر إزالة الربط؛ أعدنا حالة المنتج كما كانت: " + unlinkError.message);
+  }
+  revalidatePath("/admin/provider-catalog");
+  revalidatePath("/admin/products");
+  revalidatePath("/admin/mapping");
+  revalidatePath("/products");
+  revalidatePath("/");
+}
