@@ -21,6 +21,7 @@ const ITEMS = [
   ["/admin/pricing", "العملات والأسعار", "＄", "prices.manage"],
   ["/admin/banners", "البنرات والمحتوى", "▧", "cms.manage"],
   ["/admin/settings", "إعدادات المتجر", "⚙", "settings.manage"],
+  ["/admin/media", "مكتبة الصور", "▧", "settings.manage"],
   ["/admin/vip", "مستويات VIP", "◇", "users.manage"],
   ["/admin/support", "الدعم الفني", "✉", "support.manage"],
   ["/admin/roles", "الأدوار والصلاحيات", "♧", "admin.access"],
@@ -39,7 +40,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const groups = [
     { title: t("العمليات"), paths: ["/admin/dashboard", "/admin/orders", "/admin/deposits", "/admin/withdrawals", "/admin/support"] },
     { title: t("الكتالوج"), paths: ["/admin/products", "/admin/provider-catalog", "/admin/stock-codes", "/admin/categories", "/admin/providers", "/admin/mapping", "/admin/payment-methods", "/admin/pricing", "/admin/banners"] },
-    { title: t("الحسابات والإعدادات"), paths: ["/admin/users", "/admin/vip", "/admin/roles", "/admin/settings", "/admin/logs"] },
+    { title: t("الحسابات والإعدادات"), paths: ["/admin/users", "/admin/vip", "/admin/roles", "/admin/settings", "/admin/media", "/admin/logs"] },
   ];
   const navGroups = groups.map((group) => ({
     title: group.title,
