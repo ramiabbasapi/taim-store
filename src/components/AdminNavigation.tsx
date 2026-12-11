@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 type NavItem = { href: string; label: string; icon: string };
@@ -16,11 +15,14 @@ export function AdminNavigation({ groups }: { groups: NavGroup[] }) {
           {group.items.map((item) => {
             const active = pathname === item.href || pathname.startsWith(item.href + "/");
             return (
-              <Link key={item.href} href={item.href}
+              <a
+                key={item.href}
+                href={item.href}
                 className={`admin-nav-link${active ? " is-active" : ""}`}
-                aria-current={active ? "page" : undefined}>
+                aria-current={active ? "page" : undefined}
+              >
                 <span aria-hidden="true">{item.icon}</span>{item.label}
-              </Link>
+              </a>
             );
           })}
         </div>
