@@ -9,6 +9,7 @@ const SAFE_HEADER = /^[A-Za-z0-9!#$%&'*+.^_|~-]+$/;
 
 const schema = z.object({
   id: z.coerce.number().int().positive().optional(),
+  adapter_code: z.enum(["generic_http", "mega_api"]).default("generic_http"),
   name: z.string().trim().min(2).max(100),
   code: z.string().trim().regex(/^[a-z0-9_]{2,30}$/),
   base_url: z.string().url().max(500),
@@ -68,7 +69,7 @@ export async function saveProvider(formData: FormData) {
   }
   if (v.auth_type !== "none" && !v.secret_ref) throw new Error("أدخل اسم متغير البيئة الذي يحتوي على بيانات اعتماد المزود، وليس المفتاح نفسه");
   const payload = {
-    name: v.name, code: v.code, base_url: v.base_url, notes: v.notes,
+    name: v.name, code: v.code, base_url: v.base_url, notes: v.notes, adapter_code: v.adapter_code,
     active: v.active === "on", service_type: v.service_type, auth_type: v.auth_type,
     secret_ref: v.secret_ref || null, webhook_secret_ref: v.webhook_secret_ref || null, supports_idempotency: v.supports_idempotency === "on", mode: v.mode,
     request_config: requestConfig, response_config: responseConfig, headers_config: headersConfig,
@@ -111,7 +112,7 @@ export async function testProvider(formData: FormData) {
     .eq("id", id).single();
   if (readError || !provider) throw new Error("تعذر العثور على المزود");
   const config = (provider.request_config || {}) as Record<string, unknown>;
-  const endpoint = config.health_endpoint;
+  const endpoint = config.health_endpoint || (provider.adapter_code === "mega_api" ? config.catalog_endpoint : undefined);
   if (typeof endpoint !== "string" || !endpoint.startsWith("/")) throw new Error("أضف health_endpoint كمسار نسبي ضمن إعدادات الطلب قبل اختبار الاتصال");
   const base = new URL(provider.base_url);
   const url = new URL(endpoint, base);
@@ -125,7 +126,7 @@ export async function testProvider(formData: FormData) {
   if (provider.auth_type !== "none" && !secret) throw new Error("متغير بيانات اعتماد المزود غير مضبوط في بيئة الخادم");
   if (provider.auth_type === "bearer" && secret) headers.authorization = `Bearer ${secret}`;
   if (provider.auth_type === "api_key_header" && secret) {
-    const headerName = typeof config.api_key_header === "string" ? config.api_key_header : "x-api-key";
+    const headerName = typeof config.api_key_header === "string" ? config.api_key_header : provider.adapter_code === "mega_api" ? "apiToken" : "x-api-key";
     if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,100}$/.test(headerName) || /^(authorization|host|content-length|cookie)$/i.test(headerName)) throw new Error("اسم API key header غير صالح");
     headers[headerName] = secret;
   }
@@ -186,7 +187,7 @@ export async function syncProviderCatalog(formData: FormData) {
     .eq("id", id).single();
   if (error || !provider || !provider.active) throw new Error("المزود غير موجود أو غير مفعّل");
   const config = (provider.request_config || {}) as Record<string, unknown>;
-  const endpoint = config.catalog_endpoint;
+  const endpoint = config.catalog_endpoint || (provider.adapter_code === "mega_api" ? "/api/fastapi/products" : undefined);
   if (typeof endpoint !== "string" || !endpoint.startsWith("/") || endpoint.startsWith("//")) throw new Error("أضف catalog_endpoint كمسار نسبي ضمن إعدادات الطلب");
   const base = validateProviderBaseUrl(provider.base_url);
   const url = new URL(endpoint, base);
@@ -201,7 +202,7 @@ export async function syncProviderCatalog(formData: FormData) {
   if (provider.auth_type !== "none" && !secret) throw new Error("متغير سر المزود غير مضبوط في بيئة الخادم");
   if (provider.auth_type === "bearer" && secret) headers.authorization = `Bearer ${secret}`;
   else if (provider.auth_type === "api_key_header" && secret) {
-    const name = typeof config.api_key_header === "string" ? config.api_key_header : "x-api-key";
+    const name = typeof config.api_key_header === "string" ? config.api_key_header : provider.adapter_code === "mega_api" ? "apiToken" : "x-api-key";
     if (!SAFE_HEADER.test(name) || /^(authorization|host|content-length|cookie)$/i.test(name)) throw new Error("اسم ترويسة API Key غير صالح");
     headers[name] = secret;
   } else if (provider.auth_type === "basic" && secret) headers.authorization = `Basic ${Buffer.from(secret).toString("base64")}`;
@@ -245,15 +246,17 @@ export async function syncProviderCatalog(formData: FormData) {
       if (encoded && encoded.length <= 10000) metadata[key] = value;
     }
     return {
-      provider_id: id, external_sku: String(externalId).slice(0, 160),
+      provider_id: id, external_product_id: String(externalId).slice(0, 160), external_sku: String(externalId).slice(0, 160),
+      name: typeof name === "string" ? name.slice(0, 200) : String(externalId),
       external_name: typeof name === "string" ? name.slice(0, 200) : String(externalId),
-      cost_price: price, currency, active: activeValue === undefined ? true : activeValue === true || activeValue === 1 || activeValue === "1" || activeValue === "true",
-      raw_meta: { source: "catalog_sync", provider_name: provider.name, metadata }, synced_at: new Date().toISOString(),
+      name_en: "", currency_code: currency, currency, provider_price: price, cost_price: price,
+      active: activeValue === undefined ? true : activeValue === true || activeValue === 1 || activeValue === "1" || activeValue === "true",
+      raw_catalog: item, raw_meta: { source: "catalog_sync", provider_name: provider.name, metadata }, synced_at: new Date().toISOString(),
     };
   });
   const unique = new Set(rows.map(row => row.external_sku));
   if (unique.size !== rows.length) throw new Error("استجابة المزود تحتوي معرّفات منتجات مكررة");
-  const { error: upsertError } = await sb.from("provider_products").upsert(rows, { onConflict: "provider_id,external_sku" });
+  const { error: upsertError } = await sb.from("provider_products").upsert(rows, { onConflict: "provider_id,external_product_id" });
   if (upsertError) throw new Error("تعذر حفظ كتالوج المزود: " + upsertError.message);
   const { error: auditError } = await sb.rpc("admin_log_provider_action", {
     p_action: "provider_catalog_synced", p_details: { provider_id: id, products_count: rows.length },
