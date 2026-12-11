@@ -19,6 +19,7 @@ const expected = [
   '20261210235000_telegram_account_linking_and_order_notification_outbox.sql',
   '20261211000100_fix_usd_syp_exchange_rate.sql',
   '20261211000200_admin_gift_balance_notification.sql',
+  '20261211010000_provider_worker_queue_reliability.sql',
 ];
 
 const errors = [];
