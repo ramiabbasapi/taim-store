@@ -57,7 +57,9 @@ export async function saveProvider(formData: FormData) {
   const parsed = schema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "بيانات المزود غير صالحة");
   const v = parsed.data;
-  validateProviderBaseUrl(v.base_url);
+  const providerUrl = validateProviderBaseUrl(v.base_url);
+  if (v.adapter_code === "mega_api" && providerUrl.hostname.toLowerCase() !== "mega-game.net") throw new Error("MEGA API يجب أن يستخدم النطاق الرسمي https://mega-game.net");
+  if (v.adapter_code === "mega_api" && v.auth_type !== "api_key_header") throw new Error("MEGA API يتطلب نوع مصادقة API Key Header باسم apiToken");
   const requestConfig = parseObject(v.request_config, "إعدادات الطلب");
   const responseConfig = parseObject(v.response_config, "إعدادات الاستجابة");
   const headersConfig = parseObject(v.headers_config, "الترويسات");
@@ -71,7 +73,7 @@ export async function saveProvider(formData: FormData) {
   const payload = {
     name: v.name, code: v.code, base_url: v.base_url, notes: v.notes, adapter_code: v.adapter_code,
     active: v.active === "on", service_type: v.service_type, auth_type: v.auth_type,
-    secret_ref: v.secret_ref || null, webhook_secret_ref: v.webhook_secret_ref || null, supports_idempotency: v.supports_idempotency === "on", mode: v.mode,
+    secret_ref: v.secret_ref || null, webhook_secret_ref: v.webhook_secret_ref || null, supports_idempotency: v.supports_idempotency === "on" || v.adapter_code === "mega_api", mode: v.mode,
     request_config: requestConfig, response_config: responseConfig, headers_config: headersConfig,
     connection_status: "untested", last_error: null, updated_at: new Date().toISOString(),
   };
