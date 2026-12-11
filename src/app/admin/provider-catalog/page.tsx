@@ -1,5 +1,6 @@
 import { requirePermission } from "@/lib/auth";
 import Link from "next/link";
+import Image from "next/image";
 import { publishProviderProduct, setProviderCatalogLinkState, removeProviderProductFromStore } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,16 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
   const { data: items, error } = await query;
   if (error) throw new Error("تعذر تحميل كتالوج الخدمات: " + error.message);
   const rows = (items || []) as Item[];
+  const galleryFolders = ["products", "categories", "banners", "payment-methods", "brand"] as const;
+  const galleryGroups = await Promise.all(galleryFolders.map(async folder => {
+    const { data } = await sb.storage.from("product-images").list(`media/${folder}`, { limit: 100, sortBy: { column: "created_at", order: "desc" } });
+    return (data || []).filter(file => file.id && file.name && ["png", "jpg", "jpeg", "webp", "gif", "avif"].includes(file.name.toLowerCase().split(".").pop() || "")).map(file => {
+      const path = `media/${folder}/${file.name}`;
+      const { data: publicData } = sb.storage.from("product-images").getPublicUrl(path);
+      return { path, name: file.name, url: publicData.publicUrl };
+    });
+  }));
+  const galleryImages = galleryGroups.flat();
   const providerRows = (providers || []) as Provider[];
   const categoryRows = (categories || []) as Category[];
   return <main className="space-y-5 py-6" dir="rtl">
@@ -56,7 +67,24 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
               <label className="text-sm">سعر البيع بالدولار<input name="sale_price" type="number" min="0.000001" step="0.000001" required defaultValue={cost>0?(cost*1.2).toFixed(4):""} className="mt-1 field"/><span className="mt-1 block text-xs text-muted">التكلفة الحالية {cost} {item.currency}. راجع سعر البيع قبل النشر.</span></label>
               <label className="text-sm">نسبة الربح %<input name="markup_pct" type="number" min="0" max="10000" step="0.1" defaultValue="20" className="mt-1 field"/></label>
               <label className="text-sm">نموذج الشراء<select name="purchase_model" defaultValue="instant_purchase" className="mt-1 field"><option value="instant_purchase">شراء فوري</option><option value="fixed_packages_with_id">باقات ثابتة + بيانات حساب</option><option value="manual_quantity_with_id">كمية + بيانات حساب</option></select></label>
-              <label className="text-sm md:col-span-2">رابط صورة المنتج (اختياري)<input name="image_url" type="url" placeholder="https://" className="mt-1 field" dir="ltr"/></label>
+              <label className="text-sm">الحد الأدنى للكمية<input name="min_qty" type="number" min="1" step="1" required defaultValue={Math.max(1, Number(item.min_qty || 1))} className="mt-1 field"/><span className="mt-1 block text-xs text-muted">أقل كمية يسمح للعميل بطلبها.</span></label>
+              <label className="text-sm">الحد الأعلى للكمية<input name="max_qty" type="number" min="1" step="1" required defaultValue={Math.max(Number(item.min_qty || 1), Number(item.max_qty || 100))} className="mt-1 field"/><span className="mt-1 block text-xs text-muted">أكبر كمية يسمح للعميل بطلبها.</span></label>
+              <fieldset className="md:col-span-2 space-y-3">
+                <legend className="text-sm font-semibold">اختيار صورة المنتج من معرض الوسائط</legend>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                  <label className="flex cursor-pointer flex-col gap-2 rounded-xl border border-line p-2">
+                    <input type="radio" name="image_url" value="" defaultChecked />
+                    <span className="flex h-24 items-center justify-center rounded-lg bg-black/10 text-xs text-muted">بدون صورة</span>
+                    <span className="text-xs">بدون صورة</span>
+                  </label>
+                  {galleryImages.map(image => <label key={image.path} className="flex cursor-pointer flex-col gap-2 rounded-xl border border-line p-2">
+                    <input type="radio" name="image_url" value={image.url}/>
+                    <Image src={image.url} alt={image.name} width={240} height={120} unoptimized className="h-24 w-full rounded-lg bg-black/10 object-contain"/>
+                    <span className="truncate text-xs text-muted" title={image.name}>{image.name}</span>
+                  </label>)}
+                </div>
+                {!galleryImages.length && <p className="text-xs text-muted">المعرض فارغ حالياً. ارفع صوراً أولاً من مكتبة الوسائط.</p>}
+              </fieldset>
               <div className="md:col-span-2 rounded-xl bg-black/10 p-3 text-xs text-muted">سيُنشر المنتج في المتجر بعد إنشائه وربطه بالقسم. تُنسخ حقول المزود الديناميكية إن كانت متاحة، وقد تحتاج لمراجعة ربط الحقول قبل استقبال الطلبات. لا يتم إرسال أي طلب إلى المزود عند إضافة المنتج.</div>
               <button className="rounded-xl bg-acc px-5 py-3 font-bold text-white md:col-span-2">إنشاء المنتج وربطه بالمزود</button>
             </form>
