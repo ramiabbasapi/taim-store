@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { checkProviderOrder, executeProviderOrder } from './provider-adapter.mjs';
+import { checkMegaOrder, executeMegaOrder } from './mega-api-adapter.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -29,13 +30,13 @@ async function processOne() {
   const fail = async (message, ambiguous = true, retryable = false) => {
     const { error } = await db.rpc('fail_provider_job', {
       p_queue_id: job.queue_id, p_lock_token: job.lock_token,
-      p_error: message, p_retryable: retryable, p_ambiguous: ambiguous, p_retry_delay_seconds: Math.min(3600, 30 * (2 ** Math.max(0, job.attempt - 1))),
+      p_error: message, p_retryable: retryable, p_retry_delay_seconds: Math.min(3600, 30 * (2 ** Math.max(0, job.attempt - 1))),
     });
     if (error) throw error;
   };
 
   try {
-    const { data: queueState, error: queueReadError } = await db.from('provider_queue').select('external_ref,poll_attempts,max_poll_attempts').eq('id', job.queue_id).single();
+    const { data: queueState, error: queueReadError } = await db.from('provider_queue').select('external_ref,request_idempotency_key,poll_attempts,max_poll_attempts').eq('id', job.queue_id).single();
     if (queueReadError || !queueState) throw new Error('Unable to load provider polling state');
     const { data: order, error: orderError } = await db.from('orders').select('*, products:products(id,name,provider_sku,provider_field_map,provider_product_id,required_fields,optional_fields), providers:providers(*)').eq('id', job.order_id).single();
     if (orderError || !order) throw new Error('Order or linked product not found');
@@ -47,13 +48,17 @@ async function processOne() {
     let providerProduct = null;
     const providerProductId = order.products?.provider_product_id;
     if (providerProductId) {
-      const { data } = await db.from('provider_products').select('id,external_sku,external_name').eq('id', providerProductId).maybeSingle();
+      const { data } = await db.from('provider_products').select('id,external_product_id,external_sku,external_name').eq('id', providerProductId).maybeSingle();
       providerProduct = data;
     }
 
-    const result = queueState.external_ref
-      ? await checkProviderOrder({ provider, order, product: order.products, providerProduct, externalRef: queueState.external_ref })
-      : await executeProviderOrder({ provider, order, product: order.products, providerProduct });
+    const result = provider.adapter_code === 'mega_api'
+      ? (queueState.external_ref
+        ? await checkMegaOrder({ provider, externalRef: queueState.external_ref, requestUuid: queueState.request_idempotency_key })
+        : await executeMegaOrder({ provider, order, product: order.products, providerProduct, requestUuid: queueState.request_idempotency_key }))
+      : (queueState.external_ref
+        ? await checkProviderOrder({ provider, order, product: order.products, providerProduct, externalRef: queueState.external_ref })
+        : await executeProviderOrder({ provider, order, product: order.products, providerProduct }));
     await logProvider({ providerId: provider.id, orderId: order.id, ok: result.outcome === 'completed', ...result });
     if (result.outcome === 'completed') {
       const { error } = await db.rpc('complete_provider_job', { p_queue_id: job.queue_id, p_lock_token: job.lock_token, p_external_ref: result.externalRef });
@@ -62,7 +67,7 @@ async function processOne() {
       const { error } = await db.rpc('defer_provider_job', { p_queue_id: job.queue_id, p_lock_token: job.lock_token, p_external_ref: result.externalRef, p_delay_seconds: result.pollDelaySeconds || 30 });
       if (error) throw error;
     } else if (result.outcome === 'failed') {
-      await fail(result.error, false, false);
+      await fail(result.error, false, Boolean(result.retryable));
     } else {
       await fail(result.error, true, false);
     }
