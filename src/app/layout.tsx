@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
 import "./storefront.css";
+import { PWARegister } from "@/components/PWARegister";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { BottomNav } from "@/components/BottomNav";
@@ -48,6 +49,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" />
       </head>
       <body>
+        <PWARegister />
         <I18nProvider lang={lang}>{bare ? children : <>
           <div className="shell">
             <StorefrontSidebar
