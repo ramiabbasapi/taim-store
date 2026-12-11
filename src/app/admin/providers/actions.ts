@@ -219,8 +219,14 @@ export async function syncProviderCatalog(formData: FormData) {
   let payload: unknown;
   try { payload = await response.json(); } catch { throw new Error("استجابة كتالوج المزود ليست JSON صالحاً"); }
   const productsPath = typeof config.catalog_products_path === "string" ? config.catalog_products_path : "data.products";
-  const products = providerValue(payload, productsPath);
-  if (!Array.isArray(products) || products.length === 0 || products.length > 5000) throw new Error("لم يتم العثور على قائمة منتجات صالحة في استجابة المزود");
+  let products = providerValue(payload, productsPath);
+  if (provider.adapter_code === "mega_api" && !Array.isArray(products)) {
+    for (const candidate of ["data", "data.products", "data.items", "products", "items", "result.products"]) {
+      const found = providerValue(payload, candidate);
+      if (Array.isArray(found)) { products = found; break; }
+    }
+  }
+  if (!Array.isArray(products) || products.length === 0 || products.length > 5000) throw new Error("لم يتم العثور على قائمة منتجات صالحة في استجابة المزود؛ تحقق من catalog_products_path بعد مراجعة شكل JSON الفعلي");
   const mapping = (config.catalog_mapping && typeof config.catalog_mapping === "object" ? config.catalog_mapping : {}) as Record<string, unknown>;
   const idPath = mapping.id || "id";
   const namePath = mapping.name || "name";
@@ -228,13 +234,13 @@ export async function syncProviderCatalog(formData: FormData) {
   const currencyPath = mapping.currency || "currency";
   const activePath = mapping.active || "isActive";
   const rows = products.map((item) => {
-    const externalId = providerValue(item, idPath);
-    const name = providerValue(item, namePath);
-    const rawPrice = providerValue(item, pricePath);
+    const externalId = providerValue(item, idPath) ?? (provider.adapter_code === "mega_api" ? providerValue(item, "product_id") ?? providerValue(item, "productId") : undefined);
+    const name = providerValue(item, namePath) ?? (provider.adapter_code === "mega_api" ? providerValue(item, "product_name") ?? providerValue(item, "productName") : undefined);
+    const rawPrice = providerValue(item, pricePath) ?? (provider.adapter_code === "mega_api" ? providerValue(item, "amount") ?? providerValue(item, "cost") : undefined);
     const price = Number(rawPrice);
-    const rawCurrency = providerValue(item, currencyPath);
+    const rawCurrency = providerValue(item, currencyPath) ?? (provider.adapter_code === "mega_api" ? providerValue(item, "currency_code") : undefined);
     const currency = typeof rawCurrency === "string" && /^[A-Za-z]{3}$/.test(rawCurrency) ? rawCurrency.toUpperCase() : "USD";
-    const activeValue = providerValue(item, activePath);
+    const activeValue = providerValue(item, activePath) ?? (provider.adapter_code === "mega_api" ? providerValue(item, "active") : undefined);
     if ((typeof externalId !== "string" && typeof externalId !== "number") || !String(externalId).trim() || !Number.isFinite(price) || price < 0) throw new Error("تحتوي استجابة المزود على منتج دون معرّف أو سعر صالح");
     const metadata: Record<string, unknown> = {};
     const metadataPaths = (config.catalog_metadata_paths && typeof config.catalog_metadata_paths === "object" ? config.catalog_metadata_paths : {}) as Record<string, unknown>;
@@ -244,6 +250,10 @@ export async function syncProviderCatalog(formData: FormData) {
       if (value === undefined) continue;
       const encoded = JSON.stringify(value);
       if (encoded && encoded.length <= 10000) metadata[key] = value;
+    }
+    if (provider.adapter_code === "mega_api" && metadata.daynamicFields === undefined) {
+      const dynamicFields = providerValue(item, "daynamicFields");
+      if (dynamicFields !== undefined) metadata.daynamicFields = dynamicFields;
     }
     return {
       provider_id: id, external_product_id: String(externalId).slice(0, 160), external_sku: String(externalId).slice(0, 160),
