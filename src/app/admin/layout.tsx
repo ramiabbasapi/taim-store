@@ -19,7 +19,7 @@ const ITEMS = [
   ["/admin/withdrawals", "السحوبات", "↗", "finance.manage"],
   ["/admin/users", "المستخدمون", "♙", "users.manage"],
   ["/admin/pricing", "العملات والأسعار", "＄", "prices.manage"],
-  ["/admin/banners", "البنرات والمحتوى", "▧", "cms.manage"],
+  ["/admin/banners", "البنرات والمحتوى", "▧", "catalog.manage"],
   ["/admin/settings", "إعدادات المتجر", "⚙", "settings.manage"],
   ["/admin/media", "مكتبة الصور", "▧", "settings.manage"],
   ["/admin/vip", "مستويات VIP", "◇", "users.manage"],
