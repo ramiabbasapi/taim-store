@@ -66,9 +66,8 @@ export async function savePaymentMethod(form: FormData) {
   const img = String(form.get("image_url") || "").trim().slice(0, 500);
   if (img && !/^https:\/\//i.test(img)) throw new Error("رابط الصورة يجب أن يبدأ بـ HTTPS");
   const save = (row: Record<string, unknown>) => id ? sb.from("topup_methods").update(row).eq("id", id) : sb.from("topup_methods").insert(row);
-  let result = await save({ ...payload, image_url: img || null });
-  if (result.error?.code === "42703") result = await save(payload); // ملف 017 لم يُطبَّق بعد: نحفظ بدون الصورة
-  if (result.error) throw new Error(result.error.message);
+  let result = await save({ ...payload, image_url: uploaded?.publicUrl || img || null });
+  if (result.error) { await rollbackPublicMedia(sb, uploaded?.path || null); throw new Error(result.error.message); }
   revalidatePath("/admin/payment-methods"); revalidatePath("/account/wallet"); revalidatePath("/account/wallet/deposit");
 }
 
