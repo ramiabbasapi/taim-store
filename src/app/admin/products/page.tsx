@@ -41,7 +41,7 @@ type CategoryRow = { id: number; title: string; parent_id: number | null };
 type ProviderRow = { id: number; name: string; code: string; active: boolean; mode: string };
 
 export default async function AdminProducts() {
-  const { sb } = await requirePermission("products.manage");
+  const { sb } = await requirePermission("catalog.manage");
   const [{ data: productData, error }, { data: categoryData, error: categoryError }, { data: providerData, error: providerError }] = await Promise.all([
     sb.from("products")
       .select("id,name,name_en,category_id,unit_price,min_qty,max_qty,active,is_featured,image_url,short_description_ar,short_description_en,description_ar,description_en,unit,target_label,target_regex,requirements_ar,requirements_en,delivery_type,fulfillment,sort,provider_id,provider_sku,provider_product_id,provider_field_map,required_fields,optional_fields,purchase_model,product_variants(id,name_ar,name_en,amount,price,cost_price,provider_sku,provider_product_id,sort,active)")
