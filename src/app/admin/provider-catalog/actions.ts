@@ -28,7 +28,8 @@ export async function publishProviderProduct(fd: FormData) {
     let selectedUrl: URL;
     try { selectedUrl = new URL(imageUrl); } catch { throw new Error("الصورة المختارة غير صالحة"); }
     const storageOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : "";
-    if (selectedUrl.protocol !== "https:" || selectedUrl.origin !== storageOrigin || !/^\\/storage\\/v1\\/object\\/public\\/product-images\\/media\\/(products|categories|banners|payment-methods|brand)\\//.test(selectedUrl.pathname) || imageUrl.length > 1000) throw new Error("اختر صورة من معرض وسائط المتجر فقط");
+    const allowedMediaPath = ["/storage/v1/object/public/product-images/media/products/", "/storage/v1/object/public/product-images/media/categories/", "/storage/v1/object/public/product-images/media/banners/", "/storage/v1/object/public/product-images/media/payment-methods/", "/storage/v1/object/public/product-images/media/brand/"].some(prefix => selectedUrl.pathname.startsWith(prefix));
+    if (selectedUrl.protocol !== "https:" || selectedUrl.origin !== storageOrigin || !allowedMediaPath || imageUrl.length > 1000) throw new Error("اختر صورة من معرض وسائط المتجر فقط");
   }
 
   const { data: source, error: sourceError } = await sb.from("provider_products")
