@@ -36,7 +36,7 @@ async function processOne() {
   };
 
   try {
-    const { data: queueState, error: queueReadError } = await db.from('provider_queue').select('external_ref,request_idempotency_key').eq('id', job.queue_id).single();
+    const { data: queueState, error: queueReadError } = await db.from('provider_queue').select('external_ref,request_idempotency_key,attempts').eq('id', job.queue_id).single();
     if (queueReadError || !queueState) throw new Error('Unable to load provider polling state');
     const { data: order, error: orderError } = await db.from('orders').select('*, products:products(id,name,provider_sku,provider_field_map,provider_product_id,required_fields,optional_fields), providers:providers(*)').eq('id', job.order_id).single();
     if (orderError || !order) throw new Error('Order or linked product not found');
@@ -55,7 +55,14 @@ async function processOne() {
     const result = provider.adapter_code === 'mega_api'
       ? (queueState.external_ref
         ? await checkMegaOrder({ provider, externalRef: queueState.external_ref, requestUuid: queueState.request_idempotency_key })
-        : await executeMegaOrder({ provider, order, product: order.products, providerProduct, requestUuid: queueState.request_idempotency_key }))
+        : queueState.attempts > 1
+          ? await (async () => {
+              const lookup = await checkMegaOrder({ provider, externalRef: null, requestUuid: queueState.request_idempotency_key });
+              return lookup.outcome === 'not_found'
+                ? executeMegaOrder({ provider, order, product: order.products, providerProduct, requestUuid: queueState.request_idempotency_key })
+                : lookup;
+            })()
+          : await executeMegaOrder({ provider, order, product: order.products, providerProduct, requestUuid: queueState.request_idempotency_key }))
       : (queueState.external_ref
         ? await checkProviderOrder({ provider, order, product: order.products, providerProduct, externalRef: queueState.external_ref })
         : await executeProviderOrder({ provider, order, product: order.products, providerProduct }));
