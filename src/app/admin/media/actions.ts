@@ -4,10 +4,10 @@ import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/auth";
 
 const PERMISSION_BY_FOLDER: Record<string, string> = {
-  products: "products.manage",
-  categories: "products.manage",
-  banners: "cms.manage",
-  "payment-methods": "payments.review",
+  products: "catalog.manage",
+  categories: "catalog.manage",
+  banners: "catalog.manage",
+  "payment-methods": "finance.manage",
   brand: "settings.manage",
 };
 
