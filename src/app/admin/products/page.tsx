@@ -70,7 +70,7 @@ export default async function AdminProducts() {
         </label>
         <label className="text-sm">السعر USD<input name="unit_price" type="number" min="0.000001" step="0.000001" required defaultValue={product?.unit_price || ""} className="field mt-1" /></label>
         <label className="text-sm">الوحدة<input name="unit" defaultValue={product?.unit || ""} className="field mt-1" /></label>
-        <label className="text-sm">رابط الصورة<input name="image_url" type="url" defaultValue={product?.image_url || ""} className="field mt-1" /></label>
+        <label className="text-sm">صورة المنتج من المعرض<input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="field mt-1" /><span className="mt-1 block text-xs text-muted">اختيار صورة من الهاتف أو الكمبيوتر · JPG / PNG / WEBP · حتى 5 MB</span></label>
         <label className="text-sm">الحد الأدنى<input name="min_qty" type="number" min="1" defaultValue={product?.min_qty || 1} className="field mt-1" /></label>
         <label className="text-sm">الحد الأعلى<input name="max_qty" type="number" min="1" max={deliveryType === "stock_codes" ? 100 : undefined} defaultValue={product?.max_qty || (deliveryType === "stock_codes" ? 100 : 100000)} className="field mt-1" />
           <span className="mt-1 block text-xs text-muted">لمنتجات الأكواد الرقمية، اجعل الحد الأعلى 100 كود أو أقل.</span>
