@@ -56,7 +56,7 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
               <label className="text-sm">نسبة الربح %<input name="markup_pct" type="number" min="0" max="10000" step="0.1" defaultValue="20" className="mt-1 field"/></label>
               <label className="text-sm">نموذج الشراء<select name="purchase_model" defaultValue="instant_purchase" className="mt-1 field"><option value="instant_purchase">شراء فوري</option><option value="fixed_packages_with_id">باقات ثابتة + بيانات حساب</option><option value="manual_quantity_with_id">كمية + بيانات حساب</option></select></label>
               <label className="text-sm md:col-span-2">رابط صورة المنتج (اختياري)<input name="image_url" type="url" placeholder="https://" className="mt-1 field" dir="ltr"/></label>
-              <div className="md:col-span-2 rounded-xl bg-black/10 p-3 text-xs text-muted">سيُنشأ المنتج غير منشور أولاً، وتُنسخ حقول المزود الديناميكية تلقائياً إن كانت متاحة. لا يتم إرسال أي طلب إلى المزود عند إضافة المنتج.</div>
+              <div className="md:col-span-2 rounded-xl bg-black/10 p-3 text-xs text-muted">سيُنشر المنتج في المتجر بعد إنشائه وربطه بالقسم. تُنسخ حقول المزود الديناميكية إن كانت متاحة، وقد تحتاج لمراجعة ربط الحقول قبل استقبال الطلبات. لا يتم إرسال أي طلب إلى المزود عند إضافة المنتج.</div>
               <button className="rounded-xl bg-acc px-5 py-3 font-bold text-white md:col-span-2">إنشاء المنتج وربطه بالمزود</button>
             </form>
           </details>}
