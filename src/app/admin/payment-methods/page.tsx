@@ -15,7 +15,7 @@ export default async function AdminPaymentMethods() {
   const methods = methodData as PaymentMethodRow[] | null;
   const providers = providerData as ProviderRow[] | null;
   const form = (m: PaymentMethodRow | null = null) => <form action={savePaymentMethod} className="grid gap-3 md:grid-cols-2">
-    {m && <input type="hidden" name="id" value={m.id} />}
+    {m && <><input type="hidden" name="id" value={m.id} /><input type="hidden" name="image_url" value={m.image_url || ""} /></>}
     <label className="text-sm">اسم الطريقة<input name="name" required defaultValue={m?.name || ""} className="field mt-1" /></label>
     <label className="text-sm">صورة وسيلة الإيداع من المعرض<input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="field mt-1" /><span className="mt-1 block text-xs text-muted">JPG / PNG / WEBP · حتى 5 MB</span></label>
     <label className="text-sm">العنوان الظاهر<input name="head" defaultValue={m?.head || ""} className="field mt-1" /></label>
