@@ -6,7 +6,7 @@ import { requirePermission } from "@/lib/auth";
 const PERMISSION_BY_FOLDER: Record<string, string> = {
   products: "catalog.manage",
   categories: "catalog.manage",
-  banners: "catalog.manage",
+  banners: "content.manage",
   "payment-methods": "finance.manage",
   brand: "settings.manage",
 };
