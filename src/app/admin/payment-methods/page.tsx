@@ -17,7 +17,7 @@ export default async function AdminPaymentMethods() {
   const form = (m: PaymentMethodRow | null = null) => <form action={savePaymentMethod} className="grid gap-3 md:grid-cols-2">
     {m && <input type="hidden" name="id" value={m.id} />}
     <label className="text-sm">اسم الطريقة<input name="name" required defaultValue={m?.name || ""} className="field mt-1" /></label>
-    <label className="text-sm">رابط صورة الوسيلة (HTTPS، اختياري)<input name="image_url" type="url" defaultValue={m?.image_url || ""} placeholder="https://..." className="field mt-1" dir="ltr" /></label>
+    <label className="text-sm">صورة وسيلة الإيداع من المعرض<input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="field mt-1" /><span className="mt-1 block text-xs text-muted">JPG / PNG / WEBP · حتى 5 MB</span></label>
     <label className="text-sm">العنوان الظاهر<input name="head" defaultValue={m?.head || ""} className="field mt-1" /></label>
     <label className="text-sm">العملة<select name="currency" defaultValue={m?.currency || "USD"} className="field mt-1"><option value="USD">USD</option><option value="SYP">SYP</option></select></label>
     <label className="text-sm">نوع التنفيذ<select name="payment_mode" defaultValue={m?.payment_mode || "manual"} className="field mt-1"><option value="manual">يدوي – إثبات ومراجعة أدمن</option><option value="automatic">API – رابط دفع + تأكيد Webhook</option></select></label>
