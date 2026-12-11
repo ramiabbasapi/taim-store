@@ -9,7 +9,9 @@ with check (
   bucket_id = 'product-images'
   and (
     (select private.has_permission('products.manage'))
+    or (select private.has_permission('catalog.manage'))
     or (select private.has_permission('cms.manage'))
+    or (select private.has_permission('catalog.manage'))
     or (select private.has_permission('finance.manage'))
     or (select private.has_permission('payments.review'))
     or (select private.has_permission('settings.manage'))
@@ -23,7 +25,9 @@ using (
   bucket_id = 'product-images'
   and (
     (select private.has_permission('products.manage'))
+    or (select private.has_permission('catalog.manage'))
     or (select private.has_permission('cms.manage'))
+    or (select private.has_permission('catalog.manage'))
     or (select private.has_permission('finance.manage'))
     or (select private.has_permission('payments.review'))
     or (select private.has_permission('settings.manage'))
@@ -33,7 +37,9 @@ with check (
   bucket_id = 'product-images'
   and (
     (select private.has_permission('products.manage'))
+    or (select private.has_permission('catalog.manage'))
     or (select private.has_permission('cms.manage'))
+    or (select private.has_permission('catalog.manage'))
     or (select private.has_permission('finance.manage'))
     or (select private.has_permission('payments.review'))
     or (select private.has_permission('settings.manage'))
@@ -47,7 +53,9 @@ using (
   bucket_id = 'product-images'
   and (
     (select private.has_permission('products.manage'))
+    or (select private.has_permission('catalog.manage'))
     or (select private.has_permission('cms.manage'))
+    or (select private.has_permission('catalog.manage'))
     or (select private.has_permission('finance.manage'))
     or (select private.has_permission('payments.review'))
     or (select private.has_permission('settings.manage'))
@@ -68,8 +76,8 @@ with check ((select private.has_permission('products.manage')) or (select privat
 
 drop policy if exists banners_staff_manage on public.banners;
 create policy banners_staff_manage on public.banners for all to authenticated
-using ((select private.has_permission('cms.manage')))
-with check ((select private.has_permission('cms.manage')));
+using ((select private.has_permission('cms.manage')) or (select private.has_permission('catalog.manage')))
+with check ((select private.has_permission('cms.manage')) or (select private.has_permission('catalog.manage')));
 
 drop policy if exists payment_methods_staff_manage on public.topup_methods;
 create policy payment_methods_staff_manage on public.topup_methods for all to authenticated
