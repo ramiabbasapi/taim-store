@@ -14,7 +14,7 @@
     "worker": "node workers/provider-worker.mjs",
     "test:providers": "node --test workers/*.test.mjs",
     "test": "node --test workers/*.test.mjs",
-    "check:worker": "node --check workers/provider-worker.mjs && node --check workers/provider-adapter.mjs && node --check workers/provider-url.mjs",
+    "check:worker": "node --check workers/provider-worker.mjs && node --check workers/provider-adapter.mjs && node --check workers/mega-api-adapter.mjs && node --check workers/provider-url.mjs",
     "preflight": "node scripts/preflight.mjs",
     "smoke:production": "node scripts/smoke.mjs",
     "verify:migrations": "node scripts/verify-migrations.mjs"
