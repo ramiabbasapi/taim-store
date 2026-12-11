@@ -24,7 +24,12 @@ export async function publishProviderProduct(fd: FormData) {
   if (!Number.isSafeInteger(minQty) || minQty < 1 || !Number.isSafeInteger(maxQty) || maxQty < minQty || maxQty > 100000) throw new Error("تحقق من الحد الأدنى والأعلى للكمية (1 إلى 100000)");
   if (!["fixed_packages_with_id", "instant_purchase", "manual_quantity_with_id"].includes(purchaseModel)) throw new Error("نموذج الشراء غير صالح");
   if (!Number.isFinite(markupPct) || markupPct < 0 || markupPct > 10000) throw new Error("نسبة الربح غير صالحة");
-  if (imageUrl && (!/^https:\/\//i.test(imageUrl) || imageUrl.length > 1000)) throw new Error("رابط الصورة يجب أن يكون HTTPS");
+  if (imageUrl) {
+    let selectedUrl: URL;
+    try { selectedUrl = new URL(imageUrl); } catch { throw new Error("الصورة المختارة غير صالحة"); }
+    const storageOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : "";
+    if (selectedUrl.protocol !== "https:" || selectedUrl.origin !== storageOrigin || !/^\\/storage\\/v1\\/object\\/public\\/product-images\\/media\\/(products|categories|banners|payment-methods|brand)\\//.test(selectedUrl.pathname) || imageUrl.length > 1000) throw new Error("اختر صورة من معرض وسائط المتجر فقط");
+  }
 
   const { data: source, error: sourceError } = await sb.from("provider_products")
     .select("id,provider_id,external_product_id,external_sku,external_name,name,name_en,cost_price,provider_price,currency,active,raw_meta,raw_catalog,product_id,min_qty,max_qty")
