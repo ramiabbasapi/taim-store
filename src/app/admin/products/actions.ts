@@ -1,5 +1,4 @@
 "use server";
-import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/auth";
 import { uploadPublicMedia, rollbackPublicMedia } from "@/lib/admin-media";
@@ -68,26 +67,15 @@ export async function saveProduct(f:FormData){
 }
 export async function archiveProduct(f:FormData){const {sb}=await requirePermission("products.manage");const id=Number(f.get("id"));if(!Number.isInteger(id)||id<1)throw new Error("معرّف غير صالح");const {error}=await sb.from("products").update({active:false,is_archived:true}).eq("id",id);if(error)throw new Error(error.message);revalidatePath("/admin/products");revalidatePath("/products");}
 
-/** Upload a validated catalog image to the public product-images bucket and bind it to a product. */
+/** Backward-compatible product image action; all new uploads use the shared media library path. */
 export async function uploadProductImage(formData:FormData){
  const {sb}=await requirePermission("products.manage");
- const id=Number(formData.get("id")); const file=formData.get("image");
+ const id=Number(formData.get("id"));
  if(!Number.isSafeInteger(id)||id<1) throw new Error("معرّف المنتج غير صالح");
- if(!(file instanceof File)||file.size<1||file.size>5*1024*1024) throw new Error("حجم الصورة يجب ألا يتجاوز 5 ميغابايت");
- const mimeExt:Record<string,string>={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}; const ext=mimeExt[file.type];
- if(!ext) throw new Error("الصيغ المدعومة JPG وPNG وWEBP فقط");
- const head=new Uint8Array(await file.slice(0,16).arrayBuffer());
- const isJpeg=head[0]===0xff&&head[1]===0xd8&&head[2]===0xff;
- const isPng=head.length>=8&&head[0]===0x89&&head[1]===0x50&&head[2]===0x4e&&head[3]===0x47;
- const isWebp=head.length>=12&&String.fromCharCode(...head.slice(0,4))==="RIFF"&&String.fromCharCode(...head.slice(8,12))==="WEBP";
- if(!(isJpeg||isPng||isWebp)) throw new Error("محتوى الملف لا يطابق صيغة الصورة المسموحة");
  const {data:product,error:productError}=await sb.from("products").select("id").eq("id",id).single();
  if(productError||!product) throw new Error("المنتج غير موجود");
- const path=`catalog/${id}-${randomUUID()}.${ext}`;
- const {error:uploadError}=await sb.storage.from("product-images").upload(path,file,{contentType:file.type,upsert:false,cacheControl:"3600"});
- if(uploadError) throw new Error("تعذر رفع الصورة؛ تحقق من تطبيق Migration 012 وسياسات Storage");
- const {data:{publicUrl}}=sb.storage.from("product-images").getPublicUrl(path);
- const {error:updateError}=await sb.from("products").update({image_url:publicUrl}).eq("id",id);
- if(updateError){await sb.storage.from("product-images").remove([path]);throw new Error("تم رفع الصورة لكن تعذر ربطها بالمنتج");}
+ const uploaded=await uploadPublicMedia(sb,formData.get("image"),"products");
+ const {error}=await sb.from("products").update({image_url:uploaded.publicUrl}).eq("id",id);
+ if(error){await rollbackPublicMedia(sb,uploaded.path);throw new Error("تعذر ربط الصورة بالمنتج");}
  revalidatePath("/admin/products");revalidatePath("/products");revalidatePath(`/products/${id}`);revalidatePath("/");
 }
