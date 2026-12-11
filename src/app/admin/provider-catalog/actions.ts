@@ -58,7 +58,7 @@ export async function publishProviderProduct(fd: FormData) {
     unit: "خدمة",
     unit_price: salePrice,
     cost_price: Math.max(0, baseCost),
-    profit_margin_pct: markupPct,
+    profit_margin_pct: baseCost > 0 ? ((salePrice - baseCost) / baseCost) * 100 : markupPct,
     min_qty: Number(source.min_qty || 1),
     max_qty: Number(source.max_qty || 100),
     purchase_model: purchaseModel,
@@ -73,7 +73,7 @@ export async function publishProviderProduct(fd: FormData) {
     provider_product_id: source.id,
     provider_field_map: {},
     image_url: imageUrl || null,
-    active: false,
+    active: true,
     is_featured: false,
     sort: 0,
   }).select("id").single();
