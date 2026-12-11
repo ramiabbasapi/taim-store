@@ -1,4 +1,5 @@
 import { requirePermission } from "@/lib/auth";
+import Image from "next/image";
 import { Card, Empty } from "@/components/ui";
 import { deleteManagedMedia } from "./actions";
 
@@ -42,7 +43,7 @@ export default async function AdminMediaLibrary() {
         : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {group.files.map((file) => <Card key={file.path} className="space-y-2">
             <a href={file.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-line bg-black/10">
-              <img src={file.url} alt={file.name} loading="lazy" className="h-36 w-full object-contain" />
+              <Image src={file.url} alt={file.name} width={360} height={180} unoptimized className="h-36 w-full object-contain" />
             </a>
             <p className="truncate text-xs text-muted" dir="ltr">{file.name}</p>
             <form action={deleteManagedMedia}>
