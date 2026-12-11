@@ -148,13 +148,29 @@ export async function checkMegaOrder({ provider, externalRef, requestUuid }) {
   }
   const data = result.data || {};
   const orders = readPath(data, 'data.orders');
-  const item = Array.isArray(orders) ? orders[0] : null;
+  let item = Array.isArray(orders) ? orders[0] : null;
+  let detailDurationMs = 0;
+  let detailSummary = null;
+  if (!item && byUuid && Array.isArray(orders)) {
+    return { outcome: 'not_found', durationMs: result.durationMs, requestSummary: { endpoint, method: 'GET', queryKeys: result.queryKeys }, responseSummary: summary(result.response, data) };
+  }
+  if (!item && externalRef) {
+    const detailEndpoint = `${API_ROOT}/order/${encodeURIComponent(String(externalRef))}`;
+    const detail = await request(provider, detailEndpoint);
+    detailDurationMs = detail.durationMs || 0;
+    if (detail.networkError) return { outcome: 'ambiguous', error: detail.networkError, durationMs: result.durationMs + detailDurationMs, requestSummary: { endpoint, method: 'GET', queryKeys: result.queryKeys }, responseSummary: summary(result.response, data) };
+    const detailRejected = classifyHttp(detail, detailEndpoint);
+    if (detailRejected) return detailRejected;
+    item = readPath(detail.data, 'data.order');
+    detailSummary = summary(detail.response, detail.data);
+    if (!item) return { outcome: 'ambiguous', error: 'MEGA did not return this order in either status endpoint; manual review required', durationMs: result.durationMs + detailDurationMs, requestSummary: { endpoint, method: 'GET', queryKeys: result.queryKeys }, responseSummary: detailSummary };
+  }
   if (!item) return { outcome: 'ambiguous', error: 'MEGA did not return this order in the status lookup; manual review required', durationMs: result.durationMs, requestSummary: { endpoint, method: 'GET', queryKeys: result.queryKeys }, responseSummary: summary(result.response, data) };
   const status = statusValue(item.status);
   const orderNumber = item.order_number || externalRef || null;
-  const responseSummary = { ...summary(result.response, data), provider_status: item.status ?? null, order_number: orderNumber, codes_count: Array.isArray(item.codes) ? item.codes.length : 0 };
+  const responseSummary = { ...(detailSummary || summary(result.response, data)), provider_status: item.status ?? null, order_number: orderNumber, codes_count: Array.isArray(item.codes) ? item.codes.length : 0 };
   const requestSummary = { endpoint, method: 'GET', queryKeys: result.queryKeys };
-  if (['completed', 'success', 'done'].includes(status)) return { outcome: 'completed', externalRef: orderNumber, durationMs: result.durationMs, requestSummary, responseSummary };
+  if (['completed', 'success', 'done'].includes(status)) return { outcome: 'completed', externalRef: orderNumber, durationMs: result.durationMs + detailDurationMs, requestSummary, responseSummary };
   if (['cancelled', 'failed', 'rejected'].includes(status)) return { outcome: 'failed', retryable: false, error: item.noteplus || (Array.isArray(item.notes) ? item.notes.join('; ') : null) || `MEGA order status: ${status}`, durationMs: result.durationMs, requestSummary, responseSummary };
   if (['processing', 'pending', 'awaiting_response'].includes(status)) return { outcome: 'pending', externalRef: orderNumber, pollDelaySeconds: 30, durationMs: result.durationMs, requestSummary, responseSummary };
   return { outcome: 'ambiguous', error: `Unrecognized MEGA order status: ${String(item.status).slice(0, 100)}`, durationMs: result.durationMs, requestSummary, responseSummary };
