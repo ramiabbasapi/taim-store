@@ -1,5 +1,6 @@
 import { requirePermission } from "@/lib/auth";
-import { publishProviderProduct, setProviderCatalogLinkState } from "./actions";
+import Link from "next/link";
+import { publishProviderProduct, setProviderCatalogLinkState, removeProviderProductFromStore } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,7 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
       const linkedProduct = item.product_id;
       return <article key={item.id} className="rounded-2xl border border-line bg-panel p-4 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold">{item.external_name || item.name || item.external_sku}</h3><p className="text-xs text-muted">{provider?.name || "مزود غير معروف"} · SKU: <span dir="ltr">{item.external_sku}</span> · ID: {item.external_product_id}</p></div><div className="text-left"><b>{cost.toLocaleString("en-US",{maximumFractionDigits:4})} {item.currency}</b><p className="text-xs text-muted">تكلفة المزود</p></div></div>
-        {linkedProduct ? <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3"><span className="text-sm text-muted">مرتبط بمنتج المتجر #{linkedProduct}</span><div className="flex gap-2"><form action={setProviderCatalogLinkState}><input type="hidden" name="provider_product_id" value={item.id}/><input type="hidden" name="active" value="true"/><button className="rounded-lg border border-line px-3 py-2 text-sm">إظهار / تفعيل</button></form><form action={setProviderCatalogLinkState}><input type="hidden" name="provider_product_id" value={item.id}/><input type="hidden" name="active" value="false"/><button className="rounded-lg border border-line px-3 py-2 text-sm">إخفاء من المتجر</button></form></div></div> :
+        {linkedProduct ? <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3"><span className="text-sm text-muted">مرتبط بمنتج المتجر #{linkedProduct}</span><div className="flex flex-wrap gap-2"><Link href={`/admin/products?edit=${linkedProduct}#product-${linkedProduct}`} className="rounded-lg border border-acc px-3 py-2 text-sm font-semibold text-acc">تعديل المنتج</Link><form action={setProviderCatalogLinkState}><input type="hidden" name="provider_product_id" value={item.id}/><input type="hidden" name="active" value="true"/><button className="rounded-lg border border-line px-3 py-2 text-sm">إظهار / تفعيل</button></form><form action={setProviderCatalogLinkState}><input type="hidden" name="provider_product_id" value={item.id}/><input type="hidden" name="active" value="false"/><button className="rounded-lg border border-line px-3 py-2 text-sm">إخفاء من المتجر</button></form><form action={removeProviderProductFromStore}><input type="hidden" name="provider_product_id" value={item.id}/><button className="rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-400">إزالة من المتجر</button></form></div></div> :
           <details className="border-t border-line pt-3"><summary className="cursor-pointer font-semibold text-acc">اختيار القسم وإضافة للمتجر</summary>
             <form action={publishProviderProduct} className="mt-3 grid gap-3 md:grid-cols-2">
               <input type="hidden" name="provider_product_id" value={item.id}/>
