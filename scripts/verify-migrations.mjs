@@ -23,6 +23,7 @@ const expected = [
   '20261211010000_provider_worker_queue_reliability.sql',
   '20261211020000_admin_list_provider_jobs.sql',
   '20261211132000_central_media_upload_permissions.sql',
+  '20261211171000_products_manage_rls_and_provider_product_removal.sql',
 ];
 
 const errors = [];
