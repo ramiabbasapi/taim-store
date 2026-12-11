@@ -21,7 +21,7 @@ function parseFieldList(raw:string,label:string):Record<string,unknown>[]{
  return value as Record<string,unknown>[];
 }
 export async function saveProduct(f:FormData){
- const {sb}=await requirePermission("catalog.manage"); const id=Number(f.get("id")||0); const category_id=Number(f.get("category_id")); const unit_price=Number(f.get("unit_price")); const min_qty=Number(f.get("min_qty")||1); const max_qty=Number(f.get("max_qty")||100000);
+ const {sb}=await requirePermission("products.manage"); const id=Number(f.get("id")||0); const category_id=Number(f.get("category_id")); const unit_price=Number(f.get("unit_price")); const min_qty=Number(f.get("min_qty")||1); const max_qty=Number(f.get("max_qty")||100000);
  if(!Number.isInteger(category_id)||category_id<1||!Number.isFinite(unit_price)||unit_price<=0||!Number.isInteger(min_qty)||min_qty<1||!Number.isInteger(max_qty)||max_qty<min_qty) throw new Error("تحقق من القسم والسعر والكميات");
  const providerIdRaw=str(f,"provider_id",20); const provider_id=providerIdRaw?Number(providerIdRaw):null;
  const delivery_type=str(f,"delivery_type",20)||"manual";
@@ -66,11 +66,11 @@ export async function saveProduct(f:FormData){
  }
  revalidatePath("/admin/products");revalidatePath("/products");revalidatePath("/");
 }
-export async function archiveProduct(f:FormData){const {sb}=await requirePermission("catalog.manage");const id=Number(f.get("id"));if(!Number.isInteger(id)||id<1)throw new Error("معرّف غير صالح");const {error}=await sb.from("products").update({active:false,is_archived:true}).eq("id",id);if(error)throw new Error(error.message);revalidatePath("/admin/products");revalidatePath("/products");}
+export async function archiveProduct(f:FormData){const {sb}=await requirePermission("products.manage");const id=Number(f.get("id"));if(!Number.isInteger(id)||id<1)throw new Error("معرّف غير صالح");const {error}=await sb.from("products").update({active:false,is_archived:true}).eq("id",id);if(error)throw new Error(error.message);revalidatePath("/admin/products");revalidatePath("/products");}
 
 /** Backward-compatible product image action; all new uploads use the shared media library path. */
 export async function uploadProductImage(formData:FormData){
- const {sb}=await requirePermission("catalog.manage");
+ const {sb}=await requirePermission("products.manage");
  const id=Number(formData.get("id"));
  if(!Number.isSafeInteger(id)||id<1) throw new Error("معرّف المنتج غير صالح");
  const {data:product,error:productError}=await sb.from("products").select("id").eq("id",id).single();
