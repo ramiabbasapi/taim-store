@@ -21,6 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: settings.seo_title || settings.store_name || "TAIM STORE",
     description: settings.seo_description || settings.store_description_ar || "شحن الألعاب والتطبيقات والأرصدة والخدمات الرقمية",
+    icons: settings.favicon_url ? { icon: safeUrl(settings.favicon_url) } : undefined,
   };
 }
 export const viewport: Viewport = { themeColor: "#050817", width: "device-width", initialScale: 1 };
