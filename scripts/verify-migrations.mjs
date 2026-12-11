@@ -18,8 +18,10 @@ const expected = [
   '20261210234000_persist_signup_currency_in_profile.sql',
   '20261210235000_telegram_account_linking_and_order_notification_outbox.sql',
   '20261211000100_fix_usd_syp_exchange_rate.sql',
+  '20261211000100_provider_logs_admin_insert_policy.sql',
   '20261211000200_admin_gift_balance_notification.sql',
   '20261211010000_provider_worker_queue_reliability.sql',
+  '20261211020000_admin_list_provider_jobs.sql',
 ];
 
 const errors = [];
