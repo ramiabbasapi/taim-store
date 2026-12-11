@@ -1,0 +1,66 @@
+import { requirePermission } from "@/lib/auth";
+import { publishProviderProduct, setProviderCatalogLinkState } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+type Provider = { id: number; name: string; code: string; active: boolean };
+type Category = { id: number; title: string; parent_id: number | null; active: boolean };
+type Item = { id: number; provider_id: number; external_product_id: string; external_sku: string; external_name: string; name: string; name_en: string; cost_price: number | string | null; provider_price: number | string | null; currency: string; active: boolean; product_id: number | null; min_qty: number | null; max_qty: number | null; raw_meta: Record<string, unknown> | null; raw_catalog: Record<string, unknown> | null };
+
+export default async function ProviderCatalogPage({ searchParams }: { searchParams: Promise<{ provider?: string; q?: string; linked?: string }> }) {
+  const { sb } = await requirePermission("products.manage");
+  const params = await searchParams;
+  const providerFilter = Number(params.provider || 0);
+  const q = String(params.q || "").trim().slice(0, 100);
+  const linked = params.linked === "all";
+  const [{ data: providers, error: providerError }, { data: categories, error: categoryError }] = await Promise.all([
+    sb.from("providers").select("id,name,code,active").order("name"),
+    sb.from("categories").select("id,title,parent_id,active").eq("active", true).order("sort"),
+  ]);
+  if (providerError || categoryError) throw new Error("تعذر تحميل المزودين أو الأقسام");
+  let query = sb.from("provider_products").select("id,provider_id,external_product_id,external_sku,external_name,name,name_en,cost_price,provider_price,currency,active,product_id,min_qty,max_qty,raw_meta,raw_catalog").order("name").limit(100);
+  if (providerFilter) query = query.eq("provider_id", providerFilter);
+  if (!linked) query = query.is("product_id", null);
+  if (q) query = query.or(`name.ilike.%${q.replace(/[,%()]/g, " ")}%,external_sku.ilike.%${q.replace(/[,%()]/g, " ")}%,external_product_id.ilike.%${q.replace(/[,%()]/g, " ")}%`);
+  const { data: items, error } = await query;
+  if (error) throw new Error("تعذر تحميل كتالوج الخدمات: " + error.message);
+  const rows = (items || []) as Item[];
+  const providerRows = (providers || []) as Provider[];
+  const categoryRows = (categories || []) as Category[];
+  return <main className="space-y-5 py-6" dir="rtl">
+    <header><p className="text-sm font-semibold text-acc">TAIM STORE / CATALOG</p><h1 className="mt-1 text-3xl font-bold">كتالوج خدمات المزودين</h1><p className="mt-2 text-sm text-muted">مكان موحّد لاستعراض خدمات جميع مزودي API وربط ما تختاره بأقسام المتجر. لا يتم نشر أي خدمة تلقائياً بعد الاستيراد.</p></header>
+    <section className="rounded-2xl border border-line bg-panel p-4">
+      <form method="get" className="grid gap-3 md:grid-cols-4">
+        <label className="text-sm">المزود<select name="provider" defaultValue={providerFilter || ""} className="mt-1 field"><option value="">كل المزودين</option>{providerRows.map(p=><option key={p.id} value={p.id}>{p.name}{p.active?"":" · معطل"}</option>)}</select></label>
+        <label className="text-sm md:col-span-2">بحث بالاسم أو SKU أو المعرّف<input name="q" defaultValue={q} className="mt-1 field" placeholder="اكتب اسم الخدمة..." /></label>
+        <label className="text-sm">العرض<select name="linked" defaultValue={linked?"all":"unlinked"} className="mt-1 field"><option value="unlinked">غير المرتبط فقط</option><option value="all">كل الخدمات</option></select></label>
+        <button className="rounded-xl bg-acc px-4 py-2 font-bold text-white md:col-span-4">بحث وتصفية</button>
+      </form>
+    </section>
+    <div className="flex items-center justify-between"><h2 className="text-lg font-bold">الخدمات ({rows.length})</h2><span className="text-xs text-muted">يعرض حتى 100 نتيجة في الصفحة</span></div>
+    {!rows.length && <div className="rounded-2xl border border-dashed border-line p-8 text-center text-muted">ما لقينا خدمات مطابقة. تأكد من استيراد كتالوج المزود أو غيّر عوامل البحث.</div>}
+    {rows.map(item => {
+      const provider = providerRows.find(p=>p.id===item.provider_id);
+      const cost = Number(item.cost_price ?? item.provider_price ?? 0);
+      const linkedProduct = item.product_id;
+      return <article key={item.id} className="rounded-2xl border border-line bg-panel p-4 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold">{item.external_name || item.name || item.external_sku}</h3><p className="text-xs text-muted">{provider?.name || "مزود غير معروف"} · SKU: <span dir="ltr">{item.external_sku}</span> · ID: {item.external_product_id}</p></div><div className="text-left"><b>{cost.toLocaleString("en-US",{maximumFractionDigits:4})} {item.currency}</b><p className="text-xs text-muted">تكلفة المزود</p></div></div>
+        {linkedProduct ? <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3"><span className="text-sm text-muted">مرتبط بمنتج المتجر #{linkedProduct}</span><form action={setProviderCatalogLinkState}><input type="hidden" name="provider_product_id" value={item.id}/><input type="hidden" name="active" value="false"/><button className="rounded-lg border border-line px-3 py-2 text-sm">إخفاء من المتجر</button></form></div> :
+          <details className="border-t border-line pt-3"><summary className="cursor-pointer font-semibold text-acc">اختيار القسم وإضافة للمتجر</summary>
+            <form action={publishProviderProduct} className="mt-3 grid gap-3 md:grid-cols-2">
+              <input type="hidden" name="provider_product_id" value={item.id}/>
+              <label className="text-sm">اسم المنتج بالعربي<input name="display_name" required defaultValue={item.external_name || item.name || item.external_sku} className="mt-1 field"/></label>
+              <label className="text-sm">اسم المنتج بالإنجليزي<input name="display_name_en" defaultValue={item.name_en || item.external_name || ""} className="mt-1 field"/></label>
+              <label className="text-sm">القسم<select name="category_id" required className="mt-1 field"><option value="">اختر القسم</option>{categoryRows.map(c=><option key={c.id} value={c.id}>{c.parent_id?"— ":""}{c.title}</option>)}</select></label>
+              <label className="text-sm">سعر البيع بالدولار<input name="sale_price" type="number" min="0.000001" step="0.000001" required defaultValue={cost>0?(cost*1.2).toFixed(4):""} className="mt-1 field"/><span className="mt-1 block text-xs text-muted">التكلفة الحالية {cost} {item.currency}. راجع سعر البيع قبل النشر.</span></label>
+              <label className="text-sm">نسبة الربح %<input name="markup_pct" type="number" min="0" max="10000" step="0.1" defaultValue="20" className="mt-1 field"/></label>
+              <label className="text-sm">نموذج الشراء<select name="purchase_model" defaultValue="instant_purchase" className="mt-1 field"><option value="instant_purchase">شراء فوري</option><option value="fixed_packages_with_id">باقات ثابتة + بيانات حساب</option><option value="manual_quantity_with_id">كمية + بيانات حساب</option></select></label>
+              <label className="text-sm md:col-span-2">رابط صورة المنتج (اختياري)<input name="image_url" type="url" placeholder="https://" className="mt-1 field" dir="ltr"/></label>
+              <div className="md:col-span-2 rounded-xl bg-black/10 p-3 text-xs text-muted">سيُنشأ المنتج غير منشور أولاً، وتُنسخ حقول المزود الديناميكية تلقائياً إن كانت متاحة. لا يتم إرسال أي طلب إلى المزود عند إضافة المنتج.</div>
+              <button className="rounded-xl bg-acc px-5 py-3 font-bold text-white md:col-span-2">إنشاء المنتج وربطه بالمزود</button>
+            </form>
+          </details>}
+      </article>;
+    })}
+  </main>;
+}
