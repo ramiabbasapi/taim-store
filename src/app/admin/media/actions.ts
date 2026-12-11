@@ -21,17 +21,29 @@ export async function deleteManagedMedia(formData: FormData) {
   const { data: publicData } = sb.storage.from("product-images").getPublicUrl(path);
   const url = publicData.publicUrl;
 
-  const references = await Promise.all([
-    sb.from("products").select("id").eq("image_url", url).limit(1),
-    sb.from("categories").select("id").eq("image_url", url).limit(1),
-    sb.from("banners").select("id").eq("image_url", url).limit(1),
-    sb.from("topup_methods").select("id").eq("image_url", url).limit(1),
-    sb.from("settings").select("key").eq("value", url).limit(1),
-  ]);
-  if (references.some((result) => result.error)) {
-    throw new Error("تعذر التأكد من أن الصورة غير مستخدمة؛ لم يتم حذفها.");
+  let isReferenced = false;
+  if (folder === "products") {
+    const { data, error } = await sb.from("products").select("id").eq("image_url", url).limit(1);
+    if (error) throw new Error("تعذر التأكد من ارتباط الصورة بالمنتجات؛ لم يتم حذفها.");
+    isReferenced = Boolean(data?.length);
+  } else if (folder === "categories") {
+    const { data, error } = await sb.from("categories").select("id").eq("image_url", url).limit(1);
+    if (error) throw new Error("تعذر التأكد من ارتباط الصورة بالأقسام؛ لم يتم حذفها.");
+    isReferenced = Boolean(data?.length);
+  } else if (folder === "banners") {
+    const { data, error } = await sb.from("banners").select("id").eq("image_url", url).limit(1);
+    if (error) throw new Error("تعذر التأكد من ارتباط الصورة بالبنرات؛ لم يتم حذفها.");
+    isReferenced = Boolean(data?.length);
+  } else if (folder === "payment-methods") {
+    const { data, error } = await sb.from("topup_methods").select("id").eq("image_url", url).limit(1);
+    if (error) throw new Error("تعذر التأكد من ارتباط الصورة بوسائل الإيداع؛ لم يتم حذفها.");
+    isReferenced = Boolean(data?.length);
+  } else {
+    const { data, error } = await sb.from("settings").select("key").eq("value", url).limit(1);
+    if (error) throw new Error("تعذر التأكد من ارتباط الصورة بإعدادات الهوية؛ لم يتم حذفها.");
+    isReferenced = Boolean(data?.length);
   }
-  if (references.some((result) => (result.data || []).length > 0)) {
+  if (isReferenced) {
     throw new Error("هذه الصورة مرتبطة بعنصر في المتجر. غيّر الصورة من العنصر أولاً ثم أعد محاولة الحذف.");
   }
 
