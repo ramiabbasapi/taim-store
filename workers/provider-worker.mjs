@@ -27,10 +27,10 @@ async function processOne() {
   const job = jobs?.[0];
   if (!job) return false;
 
-  const fail = async (message, ambiguous = true, retryable = false) => {
+  const fail = async (message, ambiguous = true, retryable = false, retryDelaySeconds = null) => {
     const { error } = await db.rpc('fail_provider_job', {
       p_queue_id: job.queue_id, p_lock_token: job.lock_token,
-      p_error: message, p_retryable: retryable, p_retry_delay_seconds: Math.min(3600, 30 * (2 ** Math.max(0, job.attempt - 1))),
+      p_error: message, p_retryable: retryable, p_retry_delay_seconds: Number.isFinite(Number(retryDelaySeconds)) ? Math.max(10, Math.min(3600, Number(retryDelaySeconds))) : Math.min(3600, 30 * (2 ** Math.max(0, job.attempt - 1))),
     });
     if (error) throw error;
   };
@@ -74,7 +74,7 @@ async function processOne() {
       const { error } = await db.rpc('defer_provider_job', { p_queue_id: job.queue_id, p_lock_token: job.lock_token, p_external_ref: result.externalRef, p_delay_seconds: result.pollDelaySeconds || 30 });
       if (error) throw error;
     } else if (result.outcome === 'failed') {
-      await fail(result.error, false, Boolean(result.retryable));
+      await fail(result.error, false, Boolean(result.retryable), result.retryDelaySeconds);
     } else {
       await fail(result.error, true, false);
     }
