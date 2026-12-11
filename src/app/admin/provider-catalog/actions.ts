@@ -24,7 +24,7 @@ export async function publishProviderProduct(fd: FormData) {
   if (imageUrl && (!/^https:\/\//i.test(imageUrl) || imageUrl.length > 1000)) throw new Error("رابط الصورة يجب أن يكون HTTPS");
 
   const { data: source, error: sourceError } = await sb.from("provider_products")
-    .select("id,provider_id,external_product_id,external_sku,external_name,name,name_en,cost_price,provider_price,currency,active,raw_meta,raw_catalog,product_id")
+    .select("id,provider_id,external_product_id,external_sku,external_name,name,name_en,cost_price,provider_price,currency,active,raw_meta,raw_catalog,product_id,min_qty,max_qty")
     .eq("id", providerProductId).single();
   if (sourceError || !source || !source.active) throw new Error("خدمة المزود غير موجودة أو غير مفعّلة");
   if (source.product_id) throw new Error("هذه الخدمة مرتبطة بمنتج في المتجر بالفعل. استخدم تعديل الربط بدلاً من إنشاء نسخة ثانية.");
