@@ -7,7 +7,7 @@ type PaymentMethodRow = {id:number;name:string;head:string|null;emoji:string|nul
 type ProviderRow = {id:number;name:string;code:string;active:boolean;mode:string;supports_idempotency:boolean;webhook_secret_ref:string|null};
 
 export default async function AdminPaymentMethods() {
-  const { sb } = await requirePermission("payments.review");
+  const { sb } = await requirePermission("finance.manage");
   const [{ data: methodData, error }, { data: providerData }] = await Promise.all([
     (async () => { const cols = "id,name,head,emoji,currency,min_amount,max_amount,fee_percent,account_info,instructions_ar,payment_mode,provider_id,integration_code,payment_config,active,sort"; const first = await sb.from("topup_methods").select(cols + ",image_url").order("sort").order("id"); return first.error ? sb.from("topup_methods").select(cols).order("sort").order("id") : first; })(),
     sb.from("providers").select("id,name,code,active,mode,supports_idempotency,webhook_secret_ref").order("name"),
@@ -15,9 +15,9 @@ export default async function AdminPaymentMethods() {
   const methods = methodData as PaymentMethodRow[] | null;
   const providers = providerData as ProviderRow[] | null;
   const form = (m: PaymentMethodRow | null = null) => <form action={savePaymentMethod} className="grid gap-3 md:grid-cols-2">
-    {m && <input type="hidden" name="id" value={m.id} />}
+    {m && <><input type="hidden" name="id" value={m.id} /><input type="hidden" name="image_url" value={m.image_url || ""} /></>}
     <label className="text-sm">اسم الطريقة<input name="name" required defaultValue={m?.name || ""} className="field mt-1" /></label>
-    <label className="text-sm">رابط صورة الوسيلة (HTTPS، اختياري)<input name="image_url" type="url" defaultValue={m?.image_url || ""} placeholder="https://..." className="field mt-1" dir="ltr" /></label>
+    <label className="text-sm">صورة وسيلة الإيداع من المعرض<input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="field mt-1" /><span className="mt-1 block text-xs text-muted">JPG / PNG / WEBP · حتى 5 MB</span></label>
     <label className="text-sm">العنوان الظاهر<input name="head" defaultValue={m?.head || ""} className="field mt-1" /></label>
     <label className="text-sm">العملة<select name="currency" defaultValue={m?.currency || "USD"} className="field mt-1"><option value="USD">USD</option><option value="SYP">SYP</option></select></label>
     <label className="text-sm">نوع التنفيذ<select name="payment_mode" defaultValue={m?.payment_mode || "manual"} className="field mt-1"><option value="manual">يدوي – إثبات ومراجعة أدمن</option><option value="automatic">API – رابط دفع + تأكيد Webhook</option></select></label>

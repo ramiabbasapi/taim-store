@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/auth";
+import { uploadPublicMedia, rollbackPublicMedia } from "@/lib/admin-media";
 
 function objectJson(raw: string, label: string) {
   let value: unknown;
@@ -19,7 +20,7 @@ function objectJson(raw: string, label: string) {
 }
 
 export async function savePaymentMethod(form: FormData) {
-  const { sb } = await requirePermission("payments.review");
+  const { sb } = await requirePermission("finance.manage");
   const id = Number(form.get("id") || 0);
   const name = String(form.get("name") || "").trim().slice(0, 100);
   const currency = String(form.get("currency") || "");
@@ -50,6 +51,8 @@ export async function savePaymentMethod(form: FormData) {
     }
     if (payment_config.idempotency_header !== undefined && (typeof payment_config.idempotency_header !== "string" || !/^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,100}$/.test(payment_config.idempotency_header) || /^(authorization|host|content-length|cookie)$/i.test(payment_config.idempotency_header))) throw new Error("اسم ترويسة Idempotency غير صالح");
   }
+  const imageFile = form.get("image");
+  const uploaded = imageFile instanceof File && imageFile.size > 0 ? await uploadPublicMedia(sb, imageFile, "payment-methods") : null;
   const payload = {
     name, head: String(form.get("head") || "").trim().slice(0, 160), emoji: String(form.get("emoji") || "💳").slice(0, 8),
     currency, min_amount, max_amount, fee_percent,
@@ -61,16 +64,15 @@ export async function savePaymentMethod(form: FormData) {
     active: form.get("active") === "on", sort: Number(form.get("sort") || 0), updated_at: new Date().toISOString(),
   };
   const img = String(form.get("image_url") || "").trim().slice(0, 500);
-  if (img && !/^https:\/\//i.test(img)) throw new Error("رابط الصورة يجب أن يبدأ بـ HTTPS");
+  if (!uploaded && img && !/^https:\/\//i.test(img)) throw new Error("رابط الصورة يجب أن يبدأ بـ HTTPS");
   const save = (row: Record<string, unknown>) => id ? sb.from("topup_methods").update(row).eq("id", id) : sb.from("topup_methods").insert(row);
-  let result = await save({ ...payload, image_url: img || null });
-  if (result.error?.code === "42703") result = await save(payload); // ملف 017 لم يُطبَّق بعد: نحفظ بدون الصورة
-  if (result.error) throw new Error(result.error.message);
+  const result = await save({ ...payload, image_url: uploaded?.publicUrl || img || null });
+  if (result.error) { await rollbackPublicMedia(sb, uploaded?.path || null); throw new Error(result.error.message); }
   revalidatePath("/admin/payment-methods"); revalidatePath("/account/wallet"); revalidatePath("/account/wallet/deposit");
 }
 
 export async function togglePaymentMethod(form: FormData) {
-  const { sb } = await requirePermission("payments.review");
+  const { sb } = await requirePermission("finance.manage");
   const id = Number(form.get("id")); const active = form.get("active") === "true";
   if (!Number.isSafeInteger(id) || id < 1) throw new Error("معرّف الطريقة غير صالح");
   const { error } = await sb.from("topup_methods").update({ active, updated_at: new Date().toISOString() }).eq("id", id);

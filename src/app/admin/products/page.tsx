@@ -1,6 +1,6 @@
 import { requirePermission } from "@/lib/auth";
 import { Card, Empty } from "@/components/ui";
-import { archiveProduct, saveProduct, uploadProductImage } from "./actions";
+import { archiveProduct, saveProduct } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +41,7 @@ type CategoryRow = { id: number; title: string; parent_id: number | null };
 type ProviderRow = { id: number; name: string; code: string; active: boolean; mode: string };
 
 export default async function AdminProducts() {
-  const { sb } = await requirePermission("products.manage");
+  const { sb } = await requirePermission("catalog.manage");
   const [{ data: productData, error }, { data: categoryData, error: categoryError }, { data: providerData, error: providerError }] = await Promise.all([
     sb.from("products")
       .select("id,name,name_en,category_id,unit_price,min_qty,max_qty,active,is_featured,image_url,short_description_ar,short_description_en,description_ar,description_en,unit,target_label,target_regex,requirements_ar,requirements_en,delivery_type,fulfillment,sort,provider_id,provider_sku,provider_product_id,provider_field_map,required_fields,optional_fields,purchase_model,product_variants(id,name_ar,name_en,amount,price,cost_price,provider_sku,provider_product_id,sort,active)")
@@ -70,7 +70,7 @@ export default async function AdminProducts() {
         </label>
         <label className="text-sm">السعر USD<input name="unit_price" type="number" min="0.000001" step="0.000001" required defaultValue={product?.unit_price || ""} className="field mt-1" /></label>
         <label className="text-sm">الوحدة<input name="unit" defaultValue={product?.unit || ""} className="field mt-1" /></label>
-        <label className="text-sm">رابط الصورة<input name="image_url" type="url" defaultValue={product?.image_url || ""} className="field mt-1" /></label>
+        <label className="text-sm">صورة المنتج من المعرض<input type="hidden" name="image_url" value={product?.image_url || ""} /><input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="field mt-1" /><span className="mt-1 block text-xs text-muted">اختيار صورة من الهاتف أو الكمبيوتر · JPG / PNG / WEBP · حتى 5 MB</span></label>
         <label className="text-sm">الحد الأدنى<input name="min_qty" type="number" min="1" defaultValue={product?.min_qty || 1} className="field mt-1" /></label>
         <label className="text-sm">الحد الأعلى<input name="max_qty" type="number" min="1" max={deliveryType === "stock_codes" ? 100 : undefined} defaultValue={product?.max_qty || (deliveryType === "stock_codes" ? 100 : 100000)} className="field mt-1" />
           <span className="mt-1 block text-xs text-muted">لمنتجات الأكواد الرقمية، اجعل الحد الأعلى 100 كود أو أقل.</span>
@@ -135,11 +135,6 @@ export default async function AdminProducts() {
             <div><b>#{product.id} · {product.name}</b><p className="text-xs text-muted">{product.name_en} · ${Number(product.unit_price).toFixed(3)} · {product.active ? "متاح" : "معطل"}</p></div>
             <form action={archiveProduct}><input type="hidden" name="id" value={product.id} /><button className="rounded-lg border border-line px-3 py-2 text-xs">أرشفة</button></form>
           </div>
-          <form action={uploadProductImage} encType="multipart/form-data" className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-            <input type="hidden" name="id" value={product.id} /><input type="file" name="image" accept="image/jpeg,image/png,image/webp" required className="field min-w-0 flex-1" />
-            <button className="rounded-lg bg-acc px-4 py-2 text-sm font-bold text-white">رفع صورة المنتج</button>
-            <span className="w-full text-xs text-muted">JPG / PNG / WEBP · حتى 5 MB · {product.image_url ? "توجد صورة مرتبطة حالياً" : "لا توجد صورة"}</span>
-          </form>
           <details><summary className="cursor-pointer text-sm font-semibold text-acc">تعديل المنتج</summary><div className="pt-4">{form(product)}</div></details>
         </Card>
       ))}

@@ -18,9 +18,11 @@ import { getViewer } from "@/lib/viewer";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
+  const favicon = safeUrl(settings.favicon_url);
   return {
     title: settings.seo_title || settings.store_name || "TAIM STORE",
     description: settings.seo_description || settings.store_description_ar || "شحن الألعاب والتطبيقات والأرصدة والخدمات الرقمية",
+    ...(favicon ? { icons: { icon: favicon } } : {}),
   };
 }
 export const viewport: Viewport = { themeColor: "#050817", width: "device-width", initialScale: 1 };
