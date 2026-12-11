@@ -8,7 +8,7 @@ import { getT } from "@/lib/i18n-server";
 const ITEMS = [
   ["/admin/dashboard", "لوحة المعلومات", "▦", "reports.view"],
   ["/admin/products", "المنتجات", "▣", "catalog.manage"],
-  ["/admin/provider-catalog", "كتالوج خدمات المزودين", "▤", "catalog.manage"],
+  ["/admin/provider-catalog", "كتالوج خدمات المزودين", "▤", "products.manage"],
   ["/admin/stock-codes", "مخزون الأكواد", "⌑", "catalog.manage"],
   ["/admin/categories", "الأقسام", "◫", "catalog.manage"],
   ["/admin/providers", "مزودو API", "⌘", "providers.manage"],
