@@ -135,11 +135,6 @@ export default async function AdminProducts() {
             <div><b>#{product.id} · {product.name}</b><p className="text-xs text-muted">{product.name_en} · ${Number(product.unit_price).toFixed(3)} · {product.active ? "متاح" : "معطل"}</p></div>
             <form action={archiveProduct}><input type="hidden" name="id" value={product.id} /><button className="rounded-lg border border-line px-3 py-2 text-xs">أرشفة</button></form>
           </div>
-          <form action={uploadProductImage} encType="multipart/form-data" className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-            <input type="hidden" name="id" value={product.id} /><input type="file" name="image" accept="image/jpeg,image/png,image/webp" required className="field min-w-0 flex-1" />
-            <button className="rounded-lg bg-acc px-4 py-2 text-sm font-bold text-white">رفع صورة المنتج</button>
-            <span className="w-full text-xs text-muted">JPG / PNG / WEBP · حتى 5 MB · {product.image_url ? "توجد صورة مرتبطة حالياً" : "لا توجد صورة"}</span>
-          </form>
           <details><summary className="cursor-pointer text-sm font-semibold text-acc">تعديل المنتج</summary><div className="pt-4">{form(product)}</div></details>
         </Card>
       ))}
