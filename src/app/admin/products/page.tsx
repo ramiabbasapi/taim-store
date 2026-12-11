@@ -40,8 +40,10 @@ type ProductRow = {
 type CategoryRow = { id: number; title: string; parent_id: number | null };
 type ProviderRow = { id: number; name: string; code: string; active: boolean; mode: string };
 
-export default async function AdminProducts() {
-  const { sb } = await requirePermission("catalog.manage");
+export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
+  const { sb } = await requirePermission("products.manage");
+  const params = await searchParams;
+  const editId = Number(params.edit || 0);
   const [{ data: productData, error }, { data: categoryData, error: categoryError }, { data: providerData, error: providerError }] = await Promise.all([
     sb.from("products")
       .select("id,name,name_en,category_id,unit_price,min_qty,max_qty,active,is_featured,image_url,short_description_ar,short_description_en,description_ar,description_en,unit,target_label,target_regex,requirements_ar,requirements_en,delivery_type,fulfillment,sort,provider_id,provider_sku,provider_product_id,provider_field_map,required_fields,optional_fields,purchase_model,product_variants(id,name_ar,name_en,amount,price,cost_price,provider_sku,provider_product_id,sort,active)")
@@ -135,7 +137,7 @@ export default async function AdminProducts() {
             <div><b>#{product.id} · {product.name}</b><p className="text-xs text-muted">{product.name_en} · ${Number(product.unit_price).toFixed(3)} · {product.active ? "متاح" : "معطل"}</p></div>
             <form action={archiveProduct}><input type="hidden" name="id" value={product.id} /><button className="rounded-lg border border-line px-3 py-2 text-xs">أرشفة</button></form>
           </div>
-          <details><summary className="cursor-pointer text-sm font-semibold text-acc">تعديل المنتج</summary><div className="pt-4">{form(product)}</div></details>
+          <details id={`product-${product.id}`} open={product.id === editId}><summary className="cursor-pointer text-sm font-semibold text-acc">تعديل المنتج</summary><div className="pt-4">{form(product)}</div></details>
         </Card>
       ))}
     </main>
