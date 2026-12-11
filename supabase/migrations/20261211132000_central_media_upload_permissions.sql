@@ -16,30 +16,6 @@ with check (
   )
 );
 
-drop policy if exists product_images_staff_update on storage.objects;
-create policy product_images_staff_update
-on storage.objects for update to authenticated
-using (
-  bucket_id = 'product-images'
-  and (
-    (name like 'media/products/%' and (select private.has_permission('catalog.manage')))
-    or (name like 'media/categories/%' and (select private.has_permission('catalog.manage')))
-    or (name like 'media/banners/%' and (select private.has_permission('content.manage')))
-    or (name like 'media/payment-methods/%' and (select private.has_permission('finance.manage')))
-    or (name like 'media/brand/%' and (select private.has_permission('settings.manage')))
-  )
-)
-with check (
-  bucket_id = 'product-images'
-  and (
-    (name like 'media/products/%' and (select private.has_permission('catalog.manage')))
-    or (name like 'media/categories/%' and (select private.has_permission('catalog.manage')))
-    or (name like 'media/banners/%' and (select private.has_permission('content.manage')))
-    or (name like 'media/payment-methods/%' and (select private.has_permission('finance.manage')))
-    or (name like 'media/brand/%' and (select private.has_permission('settings.manage')))
-  )
-);
-
 drop policy if exists product_images_staff_delete on storage.objects;
 create policy product_images_staff_delete
 on storage.objects for delete to authenticated
