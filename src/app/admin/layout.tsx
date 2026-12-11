@@ -8,6 +8,7 @@ import { getT } from "@/lib/i18n-server";
 const ITEMS = [
   ["/admin/dashboard", "لوحة المعلومات", "▦", "reports.view"],
   ["/admin/products", "المنتجات", "▣", "catalog.manage"],
+  ["/admin/provider-catalog", "كتالوج خدمات المزودين", "▤", "catalog.manage"],
   ["/admin/stock-codes", "مخزون الأكواد", "⌑", "catalog.manage"],
   ["/admin/categories", "الأقسام", "◫", "catalog.manage"],
   ["/admin/providers", "مزودو API", "⌘", "providers.manage"],
@@ -37,7 +38,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const links = ITEMS.filter((item, index) => checks[index].data === true && (item[0] !== "/admin/mapping" || (canManageProducts && canManageProviders)));
   const groups = [
     { title: t("العمليات"), paths: ["/admin/dashboard", "/admin/orders", "/admin/deposits", "/admin/withdrawals", "/admin/support"] },
-    { title: t("الكتالوج"), paths: ["/admin/products", "/admin/stock-codes", "/admin/categories", "/admin/providers", "/admin/mapping", "/admin/payment-methods", "/admin/pricing", "/admin/banners"] },
+    { title: t("الكتالوج"), paths: ["/admin/products", "/admin/provider-catalog", "/admin/stock-codes", "/admin/categories", "/admin/providers", "/admin/mapping", "/admin/payment-methods", "/admin/pricing", "/admin/banners"] },
     { title: t("الحسابات والإعدادات"), paths: ["/admin/users", "/admin/vip", "/admin/roles", "/admin/settings", "/admin/logs"] },
   ];
   const navGroups = groups.map((group) => ({
