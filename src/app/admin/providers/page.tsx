@@ -4,14 +4,14 @@ import { requeueProviderJob, saveProvider, syncProviderCatalog, testProvider, to
 export const dynamic = "force-dynamic";
 
 const statusLabel: Record<string, string> = { untested: "لم يُختبر", ok: "متصل", failed: "فشل الاتصال" };
-type ProviderRow = {id:number;name:string;code:string;base_url:string;notes:string|null;active:boolean;service_type:string;auth_type:string;secret_ref:string|null;mode:string;request_config:unknown;response_config:unknown;headers_config:unknown;connection_status:string;last_checked_at:string|null;last_error:string|null;supports_idempotency:boolean;webhook_secret_ref:string|null};
+type ProviderRow = {id:number;name:string;code:string;base_url:string;adapter_code:string;notes:string|null;active:boolean;service_type:string;auth_type:string;secret_ref:string|null;mode:string;request_config:unknown;response_config:unknown;headers_config:unknown;connection_status:string;last_checked_at:string|null;last_error:string|null;supports_idempotency:boolean;webhook_secret_ref:string|null};
 type ProviderJobRow = {queue_id:number;order_id:number;provider_name:string|null;queue_status:string;attempts:number;max_attempts:number;last_error:string|null;queue_created_at:string;order_status:string;product_name:string;target:string|null};
 
 export default async function AdminProvidersPage() {
   const { sb } = await requirePermission("providers.manage");
   const [{ data: providers, error }, { data: jobs, error: queueError }] = await Promise.all([
     sb.from("providers")
-      .select("id,name,code,base_url,notes,active,service_type,auth_type,secret_ref,mode,request_config,response_config,headers_config,connection_status,last_checked_at,last_error,supports_idempotency,webhook_secret_ref")
+      .select("id,name,code,base_url,adapter_code,notes,active,service_type,auth_type,secret_ref,mode,request_config,response_config,headers_config,connection_status,last_checked_at,last_error,supports_idempotency,webhook_secret_ref")
       .order("id", { ascending: false }),
     sb.rpc("admin_list_provider_jobs", { p_status: null, p_limit: 100 }),
   ]);
@@ -25,10 +25,11 @@ export default async function AdminProvidersPage() {
       <form action={saveProvider} className="grid gap-3 md:grid-cols-2">
         <label className="text-sm">اسم المزود<input name="name" required minLength={2} maxLength={100} className="mt-1 field" placeholder="Provider Name" /></label>
         <label className="text-sm">الكود الفريد<input name="code" required pattern="[a-z0-9_]{2,30}" className="mt-1 field" placeholder="provider_code" /></label>
-        <label className="text-sm md:col-span-2">Base URL<input name="base_url" type="url" required className="mt-1 field" placeholder="https://api.example.com" /></label>
+        <label className="text-sm md:col-span-2">Base URL<input name="base_url" type="url" required className="mt-1 field" placeholder="https://mega-game.net" /></label>
+        <label className="text-sm">نوع الموصل<select name="adapter_code" className="mt-1 field"><option value="generic_http">موصل HTTP عام</option><option value="mega_api">MEGA API (شحن الألعاب)</option></select></label>
         <label className="text-sm">نوع الخدمة<select name="service_type" className="mt-1 field"><option value="game_topup">شحن ألعاب</option><option value="app_subscription">اشتراكات تطبيقات</option><option value="bill_payment">دفع فواتير</option><option value="gift_card">بطاقات رقمية</option><option value="other">أخرى</option></select></label>
         <label className="text-sm">نوع المصادقة<select name="auth_type" className="mt-1 field"><option value="bearer">Bearer Token</option><option value="api_key_header">API Key Header</option><option value="basic">Basic Auth</option><option value="hmac" disabled>HMAC (غير مدعوم في generic_http حالياً)</option><option value="none">بدون</option></select></label>
-        <label className="text-sm">اسم متغير السر في Railway<input name="secret_ref" className="mt-1 field" placeholder="PROVIDER_X_API_KEY" /></label>
+        <label className="text-sm">اسم متغير السر في Railway<input name="secret_ref" className="mt-1 field" placeholder="MEGA_API_TOKEN" /></label>
         <label className="text-sm">اسم متغير سر Webhook<input name="webhook_secret_ref" className="mt-1 field" placeholder="PROVIDER_X_WEBHOOK_SECRET" /></label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="supports_idempotency" /> يدعم Idempotency (مهم لمنع الطلبات المكررة)</label>
         <label className="text-sm">البيئة<select name="mode" className="mt-1 field"><option value="sandbox">Sandbox</option><option value="live">Live</option></select></label>
@@ -68,7 +69,7 @@ export default async function AdminProvidersPage() {
       <h2 className="text-xl font-bold">المزودون المسجلون ({providerRows?.length || 0})</h2>
       {!providerRows?.length && <div className="rounded-2xl border border-dashed border-line p-8 text-center text-muted">لا يوجد مزودون مسجلون بعد.</div>}
       {providerRows?.map((p) => <article key={p.id} className="rounded-2xl border border-line bg-panel p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-lg font-bold">{p.name}</h3><p className="text-xs text-muted" dir="ltr">{p.code} · {p.base_url}</p></div><div className="flex gap-2 text-xs"><span className={`rounded-full px-3 py-1 ${p.active ? "bg-emerald-500/15 text-emerald-500" : "bg-slate-500/15 text-muted"}`}>{p.active ? "مفعّل" : "معطّل"}</span><span className="rounded-full bg-blue-500/10 px-3 py-1 text-acc">{statusLabel[p.connection_status] || p.connection_status}</span></div></div>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-lg font-bold">{p.name}</h3><p className="text-xs text-muted" dir="ltr">{p.code} · {p.adapter_code} · {p.base_url}</p></div><div className="flex gap-2 text-xs"><span className={`rounded-full px-3 py-1 ${p.active ? "bg-emerald-500/15 text-emerald-500" : "bg-slate-500/15 text-muted"}`}>{p.active ? "مفعّل" : "معطّل"}</span><span className="rounded-full bg-blue-500/10 px-3 py-1 text-acc">{statusLabel[p.connection_status] || p.connection_status}</span></div></div>
         <p className="mt-3 text-sm text-muted">المصادقة: {p.auth_type} · البيئة: {p.mode} · Idempotency: {p.supports_idempotency ? "مدعوم" : "غير مفعّل"} · Webhook Secret: {p.webhook_secret_ref || "غير مضبوط"} · متغير السر: <b dir="ltr">{p.secret_ref || "—"}</b></p>
         {p.last_error && <p className="mt-2 text-sm text-red-400">آخر خطأ: {p.last_error}</p>}
         <div className="mt-4 flex flex-wrap gap-2">
@@ -82,6 +83,7 @@ export default async function AdminProvidersPage() {
             <label className="text-sm">الاسم<input name="name" required defaultValue={p.name} className="mt-1 field"/></label>
             <label className="text-sm">الكود<input name="code" required pattern="[a-z0-9_]{2,30}" defaultValue={p.code} className="mt-1 field"/></label>
             <label className="text-sm md:col-span-2">Base URL<input name="base_url" type="url" required defaultValue={p.base_url} className="mt-1 field"/></label>
+            <label className="text-sm">نوع الموصل<select name="adapter_code" defaultValue={p.adapter_code || "generic_http"} className="mt-1 field"><option value="generic_http">موصل HTTP عام</option><option value="mega_api">MEGA API (شحن الألعاب)</option></select></label>
             <label className="text-sm">نوع الخدمة<select name="service_type" defaultValue={p.service_type} className="mt-1 field"><option value="game_topup">شحن ألعاب</option><option value="app_subscription">اشتراكات تطبيقات</option><option value="bill_payment">دفع فواتير</option><option value="gift_card">بطاقات رقمية</option><option value="other">أخرى</option></select></label>
             <label className="text-sm">المصادقة<select name="auth_type" defaultValue={p.auth_type} className="mt-1 field"><option value="none">بدون</option><option value="bearer">Bearer</option><option value="api_key_header">API Key Header</option><option value="basic">Basic</option><option value="hmac" disabled>HMAC غير مدعوم حالياً</option></select></label>
             <label className="text-sm">اسم متغير السر<input name="secret_ref" defaultValue={p.secret_ref || ""} className="mt-1 field" placeholder="PROVIDER_API_KEY"/></label>
