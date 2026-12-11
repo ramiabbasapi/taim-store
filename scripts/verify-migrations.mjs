@@ -22,6 +22,7 @@ const expected = [
   '20261211000200_admin_gift_balance_notification.sql',
   '20261211010000_provider_worker_queue_reliability.sql',
   '20261211020000_admin_list_provider_jobs.sql',
+  '20261211132000_central_media_upload_permissions.sql',
 ];
 
 const errors = [];
