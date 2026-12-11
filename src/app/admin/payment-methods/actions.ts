@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/auth";
+import { uploadPublicMedia, rollbackPublicMedia } from "@/lib/admin-media";
 
 function objectJson(raw: string, label: string) {
   let value: unknown;
@@ -50,6 +51,8 @@ export async function savePaymentMethod(form: FormData) {
     }
     if (payment_config.idempotency_header !== undefined && (typeof payment_config.idempotency_header !== "string" || !/^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,100}$/.test(payment_config.idempotency_header) || /^(authorization|host|content-length|cookie)$/i.test(payment_config.idempotency_header))) throw new Error("اسم ترويسة Idempotency غير صالح");
   }
+  const imageFile = form.get("image");
+  const uploaded = imageFile instanceof File && imageFile.size > 0 ? await uploadPublicMedia(sb, imageFile, "payment-methods") : null;
   const payload = {
     name, head: String(form.get("head") || "").trim().slice(0, 160), emoji: String(form.get("emoji") || "💳").slice(0, 8),
     currency, min_amount, max_amount, fee_percent,
