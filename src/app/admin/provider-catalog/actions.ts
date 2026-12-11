@@ -12,6 +12,8 @@ export async function publishProviderProduct(fd: FormData) {
   const salePrice = Number(fd.get("sale_price"));
   const purchaseModel = String(fd.get("purchase_model") || "instant_purchase");
   const imageUrl = String(fd.get("image_url") || "").trim();
+  const minQty = Number(fd.get("min_qty") || 1);
+  const maxQty = Number(fd.get("max_qty") || 100);
   const displayName = String(fd.get("display_name") || "").trim();
   const displayNameEn = String(fd.get("display_name_en") || "").trim();
   const markupPct = Number(fd.get("markup_pct") || 0);
@@ -19,6 +21,7 @@ export async function publishProviderProduct(fd: FormData) {
   if (!Number.isSafeInteger(providerProductId) || providerProductId < 1) throw new Error("منتج المزود غير صالح");
   if (!Number.isSafeInteger(categoryId) || categoryId < 1) throw new Error("اختر قسماً صالحاً");
   if (!Number.isFinite(salePrice) || salePrice <= 0) throw new Error("أدخل سعر بيع صحيحاً");
+  if (!Number.isSafeInteger(minQty) || minQty < 1 || !Number.isSafeInteger(maxQty) || maxQty < minQty || maxQty > 100000) throw new Error("تحقق من الحد الأدنى والأعلى للكمية (1 إلى 100000)");
   if (!["fixed_packages_with_id", "instant_purchase", "manual_quantity_with_id"].includes(purchaseModel)) throw new Error("نموذج الشراء غير صالح");
   if (!Number.isFinite(markupPct) || markupPct < 0 || markupPct > 10000) throw new Error("نسبة الربح غير صالحة");
   if (imageUrl && (!/^https:\/\//i.test(imageUrl) || imageUrl.length > 1000)) throw new Error("رابط الصورة يجب أن يكون HTTPS");
@@ -59,8 +62,8 @@ export async function publishProviderProduct(fd: FormData) {
     unit_price: salePrice,
     cost_price: Math.max(0, baseCost),
     profit_margin_pct: baseCost > 0 ? ((salePrice - baseCost) / baseCost) * 100 : markupPct,
-    min_qty: Number(source.min_qty || 1),
-    max_qty: Number(source.max_qty || 100),
+    min_qty: minQty,
+    max_qty: maxQty,
     purchase_model: purchaseModel,
     target_label: requiredFields[0]?.label_ar || "بيانات الحساب",
     target_regex: ".*",
