@@ -33,7 +33,7 @@ export default async function AdminProvidersPage() {
         <label className="text-sm">اسم متغير سر Webhook<input name="webhook_secret_ref" className="mt-1 field" placeholder="PROVIDER_X_WEBHOOK_SECRET" /></label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="supports_idempotency" /> يدعم Idempotency (مهم لمنع الطلبات المكررة)</label>
         <label className="text-sm">البيئة<select name="mode" className="mt-1 field"><option value="sandbox">Sandbox</option><option value="live">Live</option></select></label>
-        <label className="text-sm">إعدادات الطلب JSON<textarea name="request_config" rows={5} defaultValue={'{\n  "order_endpoint": "/v1/orders",\n  "health_endpoint": "/health",\n  "timeout_ms": 20000,\n  "field_map": { "user_id": "order.target", "quantity": "order.qty" }\n}'} className="mt-1 field font-mono text-xs" /></label>
+        <label className="text-sm">إعدادات الطلب JSON<textarea name="request_config" rows={5} defaultValue={'{\n  "catalog_endpoint": "/api/fastapi/products",\n  "api_key_header": "apiToken",\n  "timeout_ms": 25000\n}'} className="mt-1 field font-mono text-xs" /></label>
         <label className="text-sm">إعدادات الاستجابة JSON<textarea name="response_config" rows={5} defaultValue={'{\n  "status_path": "status",\n  "external_id_path": "id"\n}'} className="mt-1 field font-mono text-xs" /></label>
         <label className="text-sm">Custom Headers JSON<textarea name="headers_config" rows={3} defaultValue="{}" className="mt-1 field font-mono text-xs" /></label>
         <label className="text-sm">ملاحظات<textarea name="notes" rows={3} className="mt-1 field" /></label>
