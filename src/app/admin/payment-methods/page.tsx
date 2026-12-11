@@ -7,7 +7,7 @@ type PaymentMethodRow = {id:number;name:string;head:string|null;emoji:string|nul
 type ProviderRow = {id:number;name:string;code:string;active:boolean;mode:string;supports_idempotency:boolean;webhook_secret_ref:string|null};
 
 export default async function AdminPaymentMethods() {
-  const { sb } = await requirePermission("payments.review");
+  const { sb } = await requirePermission("finance.manage");
   const [{ data: methodData, error }, { data: providerData }] = await Promise.all([
     (async () => { const cols = "id,name,head,emoji,currency,min_amount,max_amount,fee_percent,account_info,instructions_ar,payment_mode,provider_id,integration_code,payment_config,active,sort"; const first = await sb.from("topup_methods").select(cols + ",image_url").order("sort").order("id"); return first.error ? sb.from("topup_methods").select(cols).order("sort").order("id") : first; })(),
     sb.from("providers").select("id,name,code,active,mode,supports_idempotency,webhook_secret_ref").order("name"),
