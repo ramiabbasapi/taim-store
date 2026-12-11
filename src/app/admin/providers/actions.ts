@@ -147,7 +147,7 @@ export async function testProvider(formData: FormData) {
   } catch (error) {
     errorText = error instanceof Error && error.name === "AbortError" ? "Connection timeout" : "Connection failed";
   } finally { clearTimeout(timer); }
-  const providerUpdate: Record<string, unknown> = { connection_status: ok ? "ok" : "failed", last_checked_at: new Date().toISOString(), health_checked_at: new Date().toISOString(), last_error: errorText };
+  const providerUpdate: Record<string, unknown> = { connection_status: ok ? "ok" : "failed", last_checked_at: new Date().toISOString(), last_error: errorText };
   if (ok) providerUpdate.consecutive_failures = 0;
   const { error: updateError } = await sb.from("providers").update(providerUpdate).eq("id", id);
   if (updateError) throw new Error(updateError.message);
