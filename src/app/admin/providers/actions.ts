@@ -60,13 +60,13 @@ export async function saveProvider(formData: FormData) {
   const v = parsed.data;
   const providerUrl = validateProviderBaseUrl(v.base_url);
   if (v.adapter_code === "mega_api" && providerUrl.hostname.toLowerCase() !== "mega-game.net") throw new Error("MEGA API يجب أن يستخدم النطاق الرسمي https://mega-game.net");
+  if (v.adapter_code === "mega_api" && v.auth_type !== "api_key_header") throw new Error("MEGA API يتطلب نوع مصادقة API Key Header باسم apiToken");
+  const requestConfig = parseObject(v.request_config, "إعدادات الطلب");
   if (v.adapter_code === "dhru_fusion") {
     if (v.auth_type !== "api_key_header") throw new Error("Dhru Fusion يستخدم API Access Key؛ اختر API Key Header لحفظ مرجع المتغير السري");
     if (typeof requestConfig.username !== "string" || !requestConfig.username.trim()) throw new Error("أدخل Dhru username ضمن إعدادات الطلب");
     if (requestConfig.api_endpoint !== undefined && (typeof requestConfig.api_endpoint !== "string" || !requestConfig.api_endpoint.startsWith("/") || requestConfig.api_endpoint.startsWith("//"))) throw new Error("مسار Dhru API يجب أن يبدأ بشرطة مائلة واحدة");
   }
-  if (v.adapter_code === "mega_api" && v.auth_type !== "api_key_header") throw new Error("MEGA API يتطلب نوع مصادقة API Key Header باسم apiToken");
-  const requestConfig = parseObject(v.request_config, "إعدادات الطلب");
   const responseConfig = parseObject(v.response_config, "إعدادات الاستجابة");
   const headersConfig = parseObject(v.headers_config, "الترويسات");
   rejectSecretFields(requestConfig, "إعدادات الطلب"); rejectSecretFields(responseConfig, "إعدادات الاستجابة");
