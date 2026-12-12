@@ -117,3 +117,10 @@ export async function signOut() {
   await sb.auth.signOut();
   redirect("/");
 }
+
+/** إنهاء الجلسة الحالية فقط عند انتهاء مهلة عدم النشاط، دون تسجيل الخروج من بقية الأجهزة. */
+export async function idleSignOut(): Promise<void> {
+  const sb = await supabaseServer();
+  await sb.auth.signOut({ scope: "local" });
+  redirect("/login?reason=idle");
+}
