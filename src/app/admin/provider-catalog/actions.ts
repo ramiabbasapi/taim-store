@@ -50,7 +50,7 @@ export async function publishProviderProduct(fd: FormData) {
   if (categoryError || !category || !category.active) throw new Error("القسم غير موجود أو غير مفعّل");
 
   const raw = (source.raw_meta || source.raw_catalog || {}) as Record<string, unknown>;
-  if (raw.currency_verified !== true || !["USD", "SYP", "SYP_OLD"].includes(String(raw.source_currency || "").toUpperCase())) throw new Error("عملة تكلفة هذا السجل غير موثقة. أعد مزامنة كتالوج المزود بعد التأكد من العملة الأصلية قبل نشره.");
+  if (raw.currency_verified !== true || !["USD", "SYP"].includes(String(raw.source_currency || "").toUpperCase())) throw new Error("عملة تكلفة هذا السجل غير موثقة. أعد مزامنة كتالوج المزود بعد التأكد من العملة الأصلية قبل نشره.");
   const metadata = (raw.metadata && typeof raw.metadata === "object" ? raw.metadata : {}) as Record<string, unknown>;
   const dynamicFields = Array.isArray(metadata.daynamicFields) ? metadata.daynamicFields as DynamicField[] : [];
   const requiredFields = dynamicFields.filter(f => f && typeof f.name === "string" && f.name.length > 0).map(f => ({
@@ -64,19 +64,12 @@ export async function publishProviderProduct(fd: FormData) {
   }));
   const baseCost = Number(source.cost_price ?? source.provider_price ?? 0);
   const sourceCurrency = String(raw.source_currency || "").toUpperCase();
-  if (!["USD", "SYP", "SYP_OLD"].includes(sourceCurrency)) throw new Error("عملة تكلفة المزود غير محددة أو غير مدعومة؛ أعد مزامنة الكتالوج بعد ضبط عملة المزود صراحةً.");
+  if (!["USD", "SYP"].includes(sourceCurrency)) throw new Error("عملة تكلفة المزود غير محددة أو غير مدعومة؛ أعد مزامنة الكتالوج بعد ضبط عملة المزود صراحةً.");
   let baseCostUsd = baseCost;
-  if (sourceCurrency === "SYP" || sourceCurrency === "SYP_OLD") {
-    let rate = 0;
-    if (sourceCurrency === "SYP_OLD") {
-      const config = (provider.request_config || {}) as Record<string, unknown>;
-      rate = Number(config.catalog_currency_to_usd_rate || 0);
-    } else {
-      const { data: rates, error: rateError } = await sb.from("exchange_rates").select("rate").eq("base_currency", "USD").eq("quote_currency", "SYP").order("effective_at", { ascending: false }).limit(1);
-      rate = Number(rates?.[0]?.rate ?? 0);
-      if (rateError) throw new Error("تعذر قراءة سعر صرف USD/SYP؛ لم يتم نشر المنتج.");
-    }
-    if (!Number.isFinite(rate) || rate <= 0) throw new Error(sourceCurrency === "SYP_OLD" ? "أدخل catalog_currency_to_usd_rate ضمن إعدادات المزود لعملة الليرة القديمة." : "تعذر تحديد سعر صرف USD/SYP؛ لم يتم نشر المنتج.");
+  if (sourceCurrency === "SYP") {
+    const { data: rates, error: rateError } = await sb.from("exchange_rates").select("rate").eq("base_currency", "USD").eq("quote_currency", "SYP").order("effective_at", { ascending: false }).limit(1);
+    const rate = Number(rates?.[0]?.rate ?? 0);
+    if (rateError || !Number.isFinite(rate) || rate <= 0) throw new Error("تعذر تحديد سعر صرف USD/SYP؛ لم يتم نشر المنتج.");
     baseCostUsd = baseCost / rate;
   }
   const name = displayName || source.external_name || source.name || source.external_sku;
