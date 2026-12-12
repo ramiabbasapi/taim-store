@@ -18,8 +18,33 @@ export async function updateSession(req: NextRequest) {
       },
     },
   });
-  const { data: { user } } = await supabase.auth.getUser(); // يتحقق من JWT عند Supabase (لا يثق بالكوكي فقط)
+
+  const { data: { user } } = await supabase.auth.getUser();
   const path = req.nextUrl.pathname;
+
+  if (user) {
+    // session_id is a verified Supabase JWT claim, not a client-provided device identifier.
+    const { data: { claims } } = await supabase.auth.getClaims();
+    const sessionId = claims?.session_id;
+    const { data: activeSession, error: sessionCheckError } = await supabase
+      .from("user_active_sessions")
+      .select("session_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    // Do not silently allow access if the enforcement record cannot be checked.
+    if (!sessionCheckError && (typeof sessionId !== "string" || !activeSession || activeSession.session_id !== sessionId)) {
+      await supabase.auth.signOut({ scope: "local" });
+      const to = req.nextUrl.clone();
+      to.pathname = "/login";
+      to.search = "";
+      to.searchParams.set("reason", "other-device");
+      const redirectResponse = NextResponse.redirect(to);
+      res.cookies.getAll().forEach(({ name, value, ...options }) => redirectResponse.cookies.set(name, value, options));
+      return redirectResponse;
+    }
+  }
+
   if (!user && PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) {
     const to = req.nextUrl.clone(); to.pathname = "/login"; to.searchParams.set("next", path);
     return NextResponse.redirect(to);
