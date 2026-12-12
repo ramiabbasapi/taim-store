@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { checkProviderOrder, executeProviderOrder } from './provider-adapter.mjs';
 import { checkMegaOrder, executeMegaOrder } from './mega-api-adapter.mjs';
+import { checkDhruOrder, executeDhruOrder } from './dhru-fusion-adapter.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -52,8 +53,13 @@ async function processOne() {
       providerProduct = data;
     }
 
-    const result = provider.adapter_code === 'mega_api'
-      ? (queueState.external_ref
+    let result;
+    if (provider.adapter_code === 'dhru_fusion') {
+      result = queueState.external_ref
+        ? await checkDhruOrder({ provider, externalRef: queueState.external_ref })
+        : await executeDhruOrder({ provider, order, product: order.products, providerProduct });
+    } else if (provider.adapter_code === 'mega_api') {
+      result = queueState.external_ref
         ? await checkMegaOrder({ provider, externalRef: queueState.external_ref, requestUuid: queueState.request_idempotency_key })
         : queueState.attempts > 1
           ? await (async () => {
@@ -62,10 +68,12 @@ async function processOne() {
                 ? executeMegaOrder({ provider, order, product: order.products, providerProduct, requestUuid: queueState.request_idempotency_key })
                 : lookup;
             })()
-          : await executeMegaOrder({ provider, order, product: order.products, providerProduct, requestUuid: queueState.request_idempotency_key }))
-      : (queueState.external_ref
+          : await executeMegaOrder({ provider, order, product: order.products, providerProduct, requestUuid: queueState.request_idempotency_key });
+    } else {
+      result = queueState.external_ref
         ? await checkProviderOrder({ provider, order, product: order.products, providerProduct, externalRef: queueState.external_ref })
-        : await executeProviderOrder({ provider, order, product: order.products, providerProduct }));
+        : await executeProviderOrder({ provider, order, product: order.products, providerProduct });
+    }
     await logProvider({ providerId: provider.id, orderId: order.id, ok: result.outcome === 'completed', ...result });
     if (result.outcome === 'completed') {
       const { error } = await db.rpc('complete_provider_job', { p_queue_id: job.queue_id, p_lock_token: job.lock_token, p_external_ref: result.externalRef });

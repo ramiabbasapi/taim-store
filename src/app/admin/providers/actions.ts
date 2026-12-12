@@ -4,12 +4,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isIP } from "node:net";
 import { requirePermission } from "@/lib/auth";
+import { dhruRequest, normalizeDhruServices } from "../../../../workers/dhru-fusion-adapter.mjs";
 
 const SAFE_HEADER = /^[A-Za-z0-9!#$%&'*+.^_|~-]+$/;
 
 const schema = z.object({
   id: z.coerce.number().int().positive().optional(),
-  adapter_code: z.enum(["generic_http", "mega_api"]).default("generic_http"),
+  adapter_code: z.enum(["generic_http", "mega_api", "dhru_fusion"]).default("generic_http"),
   name: z.string().trim().min(2).max(100),
   code: z.string().trim().regex(/^[a-z0-9_]{2,30}$/),
   base_url: z.string().url().max(500),
@@ -61,6 +62,11 @@ export async function saveProvider(formData: FormData) {
   if (v.adapter_code === "mega_api" && providerUrl.hostname.toLowerCase() !== "mega-game.net") throw new Error("MEGA API يجب أن يستخدم النطاق الرسمي https://mega-game.net");
   if (v.adapter_code === "mega_api" && v.auth_type !== "api_key_header") throw new Error("MEGA API يتطلب نوع مصادقة API Key Header باسم apiToken");
   const requestConfig = parseObject(v.request_config, "إعدادات الطلب");
+  if (v.adapter_code === "dhru_fusion") {
+    if (v.auth_type !== "api_key_header") throw new Error("Dhru Fusion يستخدم API Access Key؛ اختر API Key Header لحفظ مرجع المتغير السري");
+    if (typeof requestConfig.username !== "string" || !requestConfig.username.trim()) throw new Error("أدخل Dhru username ضمن إعدادات الطلب");
+    if (requestConfig.api_endpoint !== undefined && (typeof requestConfig.api_endpoint !== "string" || !requestConfig.api_endpoint.startsWith("/") || requestConfig.api_endpoint.startsWith("//"))) throw new Error("مسار Dhru API يجب أن يبدأ بشرطة مائلة واحدة");
+  }
   const responseConfig = parseObject(v.response_config, "إعدادات الاستجابة");
   const headersConfig = parseObject(v.headers_config, "الترويسات");
   rejectSecretFields(requestConfig, "إعدادات الطلب"); rejectSecretFields(responseConfig, "إعدادات الاستجابة");
@@ -114,6 +120,22 @@ export async function testProvider(formData: FormData) {
     .eq("id", id).single();
   if (readError || !provider) throw new Error("تعذر العثور على المزود");
   const config = (provider.request_config || {}) as Record<string, unknown>;
+  if (provider.adapter_code === "dhru_fusion") {
+    const started = Date.now();
+    const result = await dhruRequest(provider, "accountinfo");
+    const account = result.data?.SUCCESS?.[0] || result.data?.success?.[0] || result.data?.data || {};
+    const providerUpdate: Record<string, unknown> = { connection_status: result.ok ? "ok" : "failed", last_checked_at: new Date().toISOString(), last_error: result.ok ? null : result.error };
+    if (result.ok) providerUpdate.consecutive_failures = 0;
+    const { error: updateError } = await sb.from("providers").update(providerUpdate).eq("id", id);
+    if (updateError) throw new Error(updateError.message);
+    const { error: logError } = await sb.from("provider_logs").insert({ provider_id: id, action: "test_connection", ok: result.ok, http_status: result.status, duration_ms: Date.now() - started, request_summary: { method: "POST", endpoint: config.api_endpoint || "/api/index.php", action: "accountinfo" }, response_summary: result.ok ? { account_fields: Object.keys(account || {}), currency: account?.CURRENCY || account?.Currency || null } : {}, error: result.error });
+    if (logError) throw new Error(`تعذر تسجيل نتيجة الاختبار: ${logError.message}`);
+    const { error: auditError } = await sb.rpc("admin_log_provider_action", { p_action: "provider_connection_tested", p_details: { provider_id: id, ok: result.ok, http_status: result.status } });
+    if (auditError) throw new Error(`تم اختبار الاتصال لكن تعذر تسجيل النتيجة في سجل الإدارة: ${auditError.message}`);
+    if (!result.ok) throw new Error(result.error || "فشل اختبار Dhru accountinfo");
+    revalidatePath("/admin/providers");
+    return;
+  }
   const endpoint = config.health_endpoint || (provider.adapter_code === "mega_api" ? config.catalog_endpoint : undefined);
   if (typeof endpoint !== "string" || !endpoint.startsWith("/")) throw new Error("أضف health_endpoint كمسار نسبي ضمن إعدادات الطلب قبل اختبار الاتصال");
   const base = new URL(provider.base_url);
@@ -189,6 +211,45 @@ export async function syncProviderCatalog(formData: FormData) {
     .eq("id", id).single();
   if (error || !provider || !provider.active) throw new Error("المزود غير موجود أو غير مفعّل");
   const config = (provider.request_config || {}) as Record<string, unknown>;
+  if (provider.adapter_code === "dhru_fusion") {
+    const accountResult = await dhruRequest(provider, "accountinfo");
+    if (!accountResult.ok) throw new Error(accountResult.error || "تعذر قراءة حساب Dhru");
+    const findCurrency = (value: unknown, depth = 0): string | null => {
+      if (depth > 6 || !value || typeof value !== "object") return null;
+      for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+        if (/^(currency|curr|currency_code)$/i.test(key) && typeof child === "string" && /^[A-Za-z]{3}$/.test(child)) return child.toUpperCase();
+        const nested = findCurrency(child, depth + 1);
+        if (nested) return nested;
+      }
+      return null;
+    };
+    const currency = findCurrency(accountResult.data);
+    if (!currency || !["USD", "SYP"].includes(currency)) throw new Error("تعذر تأكيد عملة حساب Dhru من accountinfo. لم يتم استيراد الأسعار لتجنب إدخال عملة خاطئة.");
+    const catalogResult = await dhruRequest(provider, "imeiservicelist");
+    if (!catalogResult.ok) throw new Error(catalogResult.error || "تعذر جلب قائمة خدمات Dhru");
+    const services = normalizeDhruServices(catalogResult.data);
+    if (!services.length || services.length > 5000) throw new Error("استجابة Dhru لا تحتوي خدمات قابلة للاستيراد؛ لم يتم تعديل الكتالوج.");
+    const rows = services.map((service) => {
+      const externalId = service.SERVICEID;
+      const price = Number(service.CREDIT);
+      const minRaw = service.MINQNT ?? service.min_qty ?? null;
+      const maxRaw = service.MAXQNT ?? service.max_qty ?? null;
+      const minQty = minRaw == null || minRaw === "" ? null : Number(minRaw);
+      const maxQty = maxRaw == null || maxRaw === "" ? null : Number(maxRaw);
+      if ((typeof externalId !== "string" && typeof externalId !== "number") || !String(externalId).trim() || !Number.isFinite(price) || price < 0) throw new Error("تحتوي خدمات Dhru على معرّف أو CREDIT غير صالح");
+      if ((minQty !== null && (!Number.isSafeInteger(minQty) || minQty < 1)) || (maxQty !== null && (!Number.isSafeInteger(maxQty) || maxQty < 1)) || (minQty !== null && maxQty !== null && maxQty < minQty)) throw new Error(`حدود كمية غير صالحة لخدمة Dhru ${String(externalId)}`);
+      const metadata = { service_type: service.SERVICETYPE ?? null, info: service.INFO ?? null, time: service.TIME ?? null, quantity_supported: service.QNT ?? null, quantity_options: service.QNTOPTIONS ?? null, custom_fields: service.Requires?.Custom ?? service.Requires ?? null, group: service._group || null };
+      return { provider_id: id, external_product_id: String(externalId).slice(0,160), external_sku: String(externalId).slice(0,160), name: String(service.SERVICENAME).slice(0,200), external_name: String(service.SERVICENAME).slice(0,200), name_en: "", currency_code: currency, currency, provider_price: price, cost_price: price, min_qty: minQty, max_qty: maxQty, active: true, raw_catalog: service, raw_meta: { source: "dhru_fusion_catalog_sync", provider_name: provider.name, metadata, source_currency: currency, currency_verified: true }, synced_at: new Date().toISOString() };
+    });
+    if (new Set(rows.map(row => row.external_product_id)).size !== rows.length) throw new Error("قائمة Dhru تحتوي SERVICEID مكرر");
+    const { error: upsertError } = await sb.from("provider_products").upsert(rows, { onConflict: "provider_id,external_product_id" });
+    if (upsertError) throw new Error("تعذر حفظ كتالوج Dhru: " + upsertError.message);
+    const { error: auditError } = await sb.rpc("admin_log_provider_action", { p_action: "provider_catalog_synced", p_details: { provider_id: id, products_count: rows.length, adapter: "dhru_fusion", currency } });
+    if (auditError) throw new Error("تم استيراد الكتالوج لكن تعذر تسجيل العملية: " + auditError.message);
+    revalidatePath("/admin/providers");
+    revalidatePath("/admin/mapping");
+    return;
+  }
   const endpoint = config.catalog_endpoint || (provider.adapter_code === "mega_api" ? "/api/fastapi/products" : undefined);
   if (typeof endpoint !== "string" || !endpoint.startsWith("/") || endpoint.startsWith("//")) throw new Error("أضف catalog_endpoint كمسار نسبي ضمن إعدادات الطلب");
   const base = validateProviderBaseUrl(provider.base_url);
