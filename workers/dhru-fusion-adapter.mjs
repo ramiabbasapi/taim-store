@@ -100,7 +100,7 @@ function fieldsForOrder(order, product) {
 function customFieldPayload(fields) {
   const entries = Object.entries(fields);
   if (!entries.length) return {};
-  return { CUSTOMFIELD: Buffer.from(JSON.stringify(fields), 'utf8').toString('base64') };
+  return { customfield: Buffer.from(JSON.stringify(fields), 'utf8').toString('base64') };
 }
 function statusResult(data, externalRef, durationMs, endpoint) {
   const row = firstObject(data?.SUCCESS || data?.success || data?.data || data);
@@ -116,9 +116,10 @@ export async function executeDhruOrder({ provider, order, product, providerProdu
   const serviceId = providerProduct?.external_product_id || providerProduct?.external_sku;
   if (!serviceId) throw new Error('Dhru SERVICEID is missing; sync and map the provider service first');
   const fields = fieldsForOrder(order, product);
-  const custom = customFieldPayload(fields);
-  const parameters = { ID: String(serviceId), ...custom };
-  if (fields.IMEI && !custom.CUSTOMFIELD) parameters.IMEI = fields.IMEI;
+  const customFields = { ...fields };
+  delete customFields.IMEI;
+  const custom = customFieldPayload(customFields);
+  const parameters = { ID: String(serviceId), ...(fields.IMEI ? { IMEI: fields.IMEI } : {}), ...custom };
   const result = await dhruRequest(provider, 'placeimeiorder', parameters);
   const endpoint = configOf(provider).api_endpoint || DEFAULT_ENDPOINT;
   if (!result.ok) {
