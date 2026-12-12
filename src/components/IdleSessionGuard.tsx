@@ -41,6 +41,17 @@ export function IdleSessionGuard({ enabled }: { enabled: boolean }) {
     };
 
     timer.current = setTimeout(check, CHECK_INTERVAL);
+
+    // Poll the server-side session registry so another device's login is reflected promptly.
+    const sessionPoll = window.setInterval(async () => {
+      try {
+        const response = await fetch("/session-check", { cache: "no-store", credentials: "same-origin" });
+        if (response.redirected) window.location.replace(response.url);
+      } catch {
+        // A temporary network issue must not sign out an otherwise valid local session.
+      }
+    }, 15000);
+
     const events: (keyof WindowEventMap)[] = ["pointerdown", "keydown", "touchstart", "scroll", "click"];
     events.forEach((event) => window.addEventListener(event, recordActivity, { passive: true }));
     let lastPointerMove = 0;
@@ -56,6 +67,7 @@ export function IdleSessionGuard({ enabled }: { enabled: boolean }) {
 
     return () => {
       if (timer.current) clearTimeout(timer.current);
+      window.clearInterval(sessionPoll);
       events.forEach((event) => window.removeEventListener(event, recordActivity));
       window.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("visibilitychange", onVisibility);
