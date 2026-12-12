@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import "./globals.css";
 import "./storefront.css";
 import { PWARegister } from "@/components/PWARegister";
+import { IdleSessionGuard } from "@/components/IdleSessionGuard";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { BottomNav } from "@/components/BottomNav";
@@ -38,6 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
   const bare = isAdminRoute || isAuthRoute(pathname);
   const [viewer, rate] = bare ? [null, 0] : await Promise.all([getViewer(), getSypRate()]);
+  const sessionViewer = viewer || (isAdminRoute ? await getViewer() : null);
   const { whatsapp, telegram } = contactLinks(settings);
   return (
     <html lang={lang} dir={lang === "en" ? "ltr" : "rtl"} data-theme={theme}>
@@ -50,6 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <PWARegister />
+        <IdleSessionGuard enabled={!!sessionViewer} />
         <I18nProvider lang={lang}>{bare ? children : <>
           <div className="shell">
             <StorefrontSidebar
