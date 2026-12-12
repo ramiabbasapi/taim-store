@@ -242,7 +242,8 @@ export async function syncProviderCatalog(formData: FormData) {
     const price = Number(rawPrice);
     const rawCurrency = providerValue(item, currencyPath) ?? (provider.adapter_code === "mega_api" ? providerValue(item, "currency_code") : undefined);
     const configuredCurrency = typeof config.catalog_default_currency === "string" ? config.catalog_default_currency.toUpperCase() : "";
-    const currency = typeof rawCurrency === "string" && /^[A-Za-z]{3}$/.test(rawCurrency) ? rawCurrency.toUpperCase() : configuredCurrency;
+    const currencyOverride = typeof config.catalog_currency_override === "string" ? config.catalog_currency_override.toUpperCase() : "";
+    const currency = currencyOverride || (typeof rawCurrency === "string" && /^[A-Za-z]{3}$/.test(rawCurrency) ? rawCurrency.toUpperCase() : configuredCurrency);
     if (!/^[A-Z]{3}$/.test(currency)) throw new Error(`عملة المنتج ${String(externalId)} غير موجودة في استجابة المزود. اضبط catalog_default_currency بعد التأكد من العملة الأصلية، أو عيّن catalog_mapping.currency.`);
     if (!["USD", "SYP", "SYP_OLD"].includes(currency)) throw new Error(`عملة المنتج ${String(externalId)} غير مدعومة حالياً: ${currency}`);
     const activeValue = providerValue(item, activePath) ?? (provider.adapter_code === "mega_api" ? providerValue(item, "active") : undefined);
