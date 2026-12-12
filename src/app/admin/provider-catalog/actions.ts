@@ -37,7 +37,7 @@ export async function publishProviderProduct(fd: FormData) {
     .select("id,provider_id,external_product_id,external_sku,external_name,name,name_en,cost_price,provider_price,currency,active,raw_meta,raw_catalog,product_id,min_qty,max_qty")
     .eq("id", providerProductId).single();
   if (sourceError || !source || !source.active) throw new Error("خدمة المزود غير موجودة أو غير مفعّلة");
-  if (!Number.isSafeInteger(minQty) || minQty < 1 || !Number.isSafeInteger(maxQty) || maxQty < minQty || maxQty > 100000) throw new Error("أدخل الحد الأدنى والأعلى كأعداد صحيحة؛ يجب أن يكونا بين 1 و100000 وأن لا يتجاوز الأعلى الأدنى.");
+  if (!Number.isSafeInteger(minQty) || minQty < 1 || !Number.isSafeInteger(maxQty) || maxQty < minQty || maxQty > 2147483647) throw new Error("أدخل الحد الأدنى والأعلى كأعداد صحيحة؛ يجب أن يكونا عددين صحيحين بين 1 و2,147,483,647، وألا يتجاوز الحد الأعلى الحد الأدنى.");
   const rawSource = (source.raw_meta || source.raw_catalog || {}) as Record<string, unknown>;
   const sourceMin = Number(source.min_qty ?? rawSource.minCount ?? rawSource.min_count ?? 0);
   const sourceMax = Number(source.max_qty ?? rawSource.maxCount ?? rawSource.max_count ?? 0);
