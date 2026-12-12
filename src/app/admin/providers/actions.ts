@@ -273,7 +273,7 @@ export async function syncProviderCatalog(formData: FormData) {
       external_name: typeof name === "string" ? name.slice(0, 200) : String(externalId),
       name_en: "", currency_code: currency, currency, provider_price: price, cost_price: price, min_qty: minQty, max_qty: maxQty,
       active: activeValue === undefined ? true : activeValue === true || activeValue === 1 || activeValue === "1" || activeValue === "true",
-      raw_catalog: item, raw_meta: { source: "catalog_sync", provider_name: provider.name, metadata }, synced_at: new Date().toISOString(),
+      raw_catalog: item, raw_meta: { source: "catalog_sync", provider_name: provider.name, metadata, source_currency: currency, currency_verified: true }, synced_at: new Date().toISOString(),
     };
   });
   const unique = new Set(rows.map(row => row.external_sku));
