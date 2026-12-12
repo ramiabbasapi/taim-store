@@ -24,8 +24,8 @@ export async function updateSession(req: NextRequest) {
 
   if (user) {
     // session_id is a verified Supabase JWT claim, not a client-provided device identifier.
-    const { data: { claims } } = await supabase.auth.getClaims();
-    const sessionId = claims?.session_id;
+    const { data: claimsData } = await supabase.auth.getClaims();
+    const sessionId = claimsData?.claims?.session_id;
     const { data: activeSession, error: sessionCheckError } = await supabase
       .from("user_active_sessions")
       .select("session_id")
