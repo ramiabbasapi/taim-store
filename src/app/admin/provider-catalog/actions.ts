@@ -50,6 +50,7 @@ export async function publishProviderProduct(fd: FormData) {
   if (categoryError || !category || !category.active) throw new Error("القسم غير موجود أو غير مفعّل");
 
   const raw = (source.raw_meta || source.raw_catalog || {}) as Record<string, unknown>;
+  if (raw.currency_verified !== true || !["USD", "SYP"].includes(String(raw.source_currency || "").toUpperCase())) throw new Error("عملة تكلفة هذا السجل غير موثقة. أعد مزامنة كتالوج المزود بعد التأكد من العملة الأصلية قبل نشره.");
   const metadata = (raw.metadata && typeof raw.metadata === "object" ? raw.metadata : {}) as Record<string, unknown>;
   const dynamicFields = Array.isArray(metadata.daynamicFields) ? metadata.daynamicFields as DynamicField[] : [];
   const requiredFields = dynamicFields.filter(f => f && typeof f.name === "string" && f.name.length > 0).map(f => ({
@@ -62,7 +63,7 @@ export async function publishProviderProduct(fd: FormData) {
     ...(f.help_text ? { help_ar: f.help_text } : {}),
   }));
   const baseCost = Number(source.cost_price ?? source.provider_price ?? 0);
-  const sourceCurrency = String(source.currency || source.currency_code || "").toUpperCase();
+  const sourceCurrency = String(raw.source_currency || "").toUpperCase();
   if (!["USD", "SYP"].includes(sourceCurrency)) throw new Error("عملة تكلفة المزود غير محددة أو غير مدعومة؛ أعد مزامنة الكتالوج بعد ضبط عملة المزود صراحةً.");
   let baseCostUsd = baseCost;
   if (sourceCurrency === "SYP") {
