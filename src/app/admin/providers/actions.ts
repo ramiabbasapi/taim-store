@@ -241,7 +241,10 @@ export async function syncProviderCatalog(formData: FormData) {
     const rawPrice = providerValue(item, pricePath) ?? (provider.adapter_code === "mega_api" ? providerValue(item, "amount") ?? providerValue(item, "cost") : undefined);
     const price = Number(rawPrice);
     const rawCurrency = providerValue(item, currencyPath) ?? (provider.adapter_code === "mega_api" ? providerValue(item, "currency_code") : undefined);
-    const currency = typeof rawCurrency === "string" && /^[A-Za-z]{3}$/.test(rawCurrency) ? rawCurrency.toUpperCase() : "USD";
+    const configuredCurrency = typeof config.catalog_default_currency === "string" ? config.catalog_default_currency.toUpperCase() : "";
+    const currency = typeof rawCurrency === "string" && /^[A-Za-z]{3}$/.test(rawCurrency) ? rawCurrency.toUpperCase() : configuredCurrency;
+    if (!/^[A-Z]{3}$/.test(currency)) throw new Error(`عملة المنتج ${String(externalId)} غير موجودة في استجابة المزود. اضبط catalog_default_currency بعد التأكد من العملة الأصلية، أو عيّن catalog_mapping.currency.`);
+    if (!["USD", "SYP"].includes(currency)) throw new Error(`عملة المنتج ${String(externalId)} غير مدعومة حالياً: ${currency}`);
     const activeValue = providerValue(item, activePath) ?? (provider.adapter_code === "mega_api" ? providerValue(item, "active") : undefined);
     if ((typeof externalId !== "string" && typeof externalId !== "number") || !String(externalId).trim() || !Number.isFinite(price) || price < 0) throw new Error("تحتوي استجابة المزود على منتج دون معرّف أو سعر صالح");
     const metadata: Record<string, unknown> = {};
@@ -257,13 +260,20 @@ export async function syncProviderCatalog(formData: FormData) {
       const dynamicFields = providerValue(item, "daynamicFields");
       if (dynamicFields !== undefined) metadata.daynamicFields = dynamicFields;
     }
+    const minPath = mapping.min_qty || "minCount";
+    const maxPath = mapping.max_qty || "maxCount";
+    const minRaw = providerValue(item, minPath) ?? providerValue(item, "min_count");
+    const maxRaw = providerValue(item, maxPath) ?? providerValue(item, "max_count");
+    const minQty = minRaw == null || minRaw === "" ? null : Number(minRaw);
+    const maxQty = maxRaw == null || maxRaw === "" ? null : Number(maxRaw);
+    if ((minQty !== null && (!Number.isSafeInteger(minQty) || minQty < 1)) || (maxQty !== null && (!Number.isSafeInteger(maxQty) || maxQty < 1)) || (minQty !== null && maxQty !== null && maxQty < minQty)) throw new Error(`حدود كمية غير صالحة في منتج المزود ${String(externalId)}`);
     return {
       provider_id: id, external_product_id: String(externalId).slice(0, 160), external_sku: String(externalId).slice(0, 160),
       name: typeof name === "string" ? name.slice(0, 200) : String(externalId),
       external_name: typeof name === "string" ? name.slice(0, 200) : String(externalId),
-      name_en: "", currency_code: currency, currency, provider_price: price, cost_price: price,
+      name_en: "", currency_code: currency, currency, provider_price: price, cost_price: price, min_qty: minQty, max_qty: maxQty,
       active: activeValue === undefined ? true : activeValue === true || activeValue === 1 || activeValue === "1" || activeValue === "true",
-      raw_catalog: item, raw_meta: { source: "catalog_sync", provider_name: provider.name, metadata }, synced_at: new Date().toISOString(),
+      raw_catalog: item, raw_meta: { source: "catalog_sync", provider_name: provider.name, metadata, source_currency: currency, currency_verified: true }, synced_at: new Date().toISOString(),
     };
   });
   const unique = new Set(rows.map(row => row.external_sku));

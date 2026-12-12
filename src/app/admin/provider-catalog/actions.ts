@@ -12,8 +12,10 @@ export async function publishProviderProduct(fd: FormData) {
   const salePrice = Number(fd.get("sale_price"));
   const purchaseModel = String(fd.get("purchase_model") || "instant_purchase");
   const imageUrl = String(fd.get("image_url") || "").trim();
-  const minQty = Number(fd.get("min_qty") || 1);
-  const maxQty = Number(fd.get("max_qty") || 100);
+  const minQtyRaw = String(fd.get("min_qty") ?? "").trim();
+  const maxQtyRaw = String(fd.get("max_qty") ?? "").trim();
+  const minQty = minQtyRaw === "" ? NaN : Number(minQtyRaw);
+  const maxQty = maxQtyRaw === "" ? NaN : Number(maxQtyRaw);
   const displayName = String(fd.get("display_name") || "").trim();
   const displayNameEn = String(fd.get("display_name_en") || "").trim();
   const markupPct = Number(fd.get("markup_pct") || 0);
@@ -21,7 +23,6 @@ export async function publishProviderProduct(fd: FormData) {
   if (!Number.isSafeInteger(providerProductId) || providerProductId < 1) throw new Error("منتج المزود غير صالح");
   if (!Number.isSafeInteger(categoryId) || categoryId < 1) throw new Error("اختر قسماً صالحاً");
   if (!Number.isFinite(salePrice) || salePrice <= 0) throw new Error("أدخل سعر بيع صحيحاً");
-  if (!Number.isSafeInteger(minQty) || minQty < 1 || !Number.isSafeInteger(maxQty) || maxQty < minQty || maxQty > 100000) throw new Error("تحقق من الحد الأدنى والأعلى للكمية (1 إلى 100000)");
   if (!["fixed_packages_with_id", "instant_purchase", "manual_quantity_with_id"].includes(purchaseModel)) throw new Error("نموذج الشراء غير صالح");
   if (!Number.isFinite(markupPct) || markupPct < 0 || markupPct > 10000) throw new Error("نسبة الربح غير صالحة");
   if (imageUrl) {
@@ -36,6 +37,12 @@ export async function publishProviderProduct(fd: FormData) {
     .select("id,provider_id,external_product_id,external_sku,external_name,name,name_en,cost_price,provider_price,currency,active,raw_meta,raw_catalog,product_id,min_qty,max_qty")
     .eq("id", providerProductId).single();
   if (sourceError || !source || !source.active) throw new Error("خدمة المزود غير موجودة أو غير مفعّلة");
+  if (!Number.isSafeInteger(minQty) || minQty < 1 || !Number.isSafeInteger(maxQty) || maxQty < minQty || maxQty > 100000) throw new Error("أدخل الحد الأدنى والأعلى كأعداد صحيحة؛ يجب أن يكونا بين 1 و100000 وأن لا يتجاوز الأعلى الأدنى.");
+  const rawSource = (source.raw_meta || source.raw_catalog || {}) as Record<string, unknown>;
+  const sourceMin = Number(source.min_qty ?? rawSource.minCount ?? rawSource.min_count ?? 0);
+  const sourceMax = Number(source.max_qty ?? rawSource.maxCount ?? rawSource.max_count ?? 0);
+  if (sourceMin > 0 && minQty < sourceMin) throw new Error(`الحد الأدنى لا يمكن أن يقل عن حد المزود (${sourceMin})`);
+  if (sourceMax > 0 && maxQty > sourceMax) throw new Error(`الحد الأعلى لا يمكن أن يتجاوز حد المزود (${sourceMax})`);
   if (source.product_id) throw new Error("هذه الخدمة مرتبطة بمنتج في المتجر بالفعل. استخدم تعديل الربط بدلاً من إنشاء نسخة ثانية.");
   const { data: provider, error: providerError } = await sb.from("providers").select("id,active").eq("id", source.provider_id).single();
   if (providerError || !provider || !provider.active) throw new Error("المزود غير موجود أو غير مفعّل");
@@ -43,6 +50,7 @@ export async function publishProviderProduct(fd: FormData) {
   if (categoryError || !category || !category.active) throw new Error("القسم غير موجود أو غير مفعّل");
 
   const raw = (source.raw_meta || source.raw_catalog || {}) as Record<string, unknown>;
+  if (raw.currency_verified !== true || !["USD", "SYP"].includes(String(raw.source_currency || "").toUpperCase())) throw new Error("عملة تكلفة هذا السجل غير موثقة. أعد مزامنة كتالوج المزود بعد التأكد من العملة الأصلية قبل نشره.");
   const metadata = (raw.metadata && typeof raw.metadata === "object" ? raw.metadata : {}) as Record<string, unknown>;
   const dynamicFields = Array.isArray(metadata.daynamicFields) ? metadata.daynamicFields as DynamicField[] : [];
   const requiredFields = dynamicFields.filter(f => f && typeof f.name === "string" && f.name.length > 0).map(f => ({
@@ -55,6 +63,15 @@ export async function publishProviderProduct(fd: FormData) {
     ...(f.help_text ? { help_ar: f.help_text } : {}),
   }));
   const baseCost = Number(source.cost_price ?? source.provider_price ?? 0);
+  const sourceCurrency = String(raw.source_currency || "").toUpperCase();
+  if (!["USD", "SYP"].includes(sourceCurrency)) throw new Error("عملة تكلفة المزود غير محددة أو غير مدعومة؛ أعد مزامنة الكتالوج بعد ضبط عملة المزود صراحةً.");
+  let baseCostUsd = baseCost;
+  if (sourceCurrency === "SYP") {
+    const { data: rates, error: rateError } = await sb.from("exchange_rates").select("rate").eq("base_currency", "USD").eq("quote_currency", "SYP").order("effective_at", { ascending: false }).limit(1);
+    const rate = Number(rates?.[0]?.rate ?? 0);
+    if (rateError || !Number.isFinite(rate) || rate <= 0) throw new Error("تعذر تحديد سعر صرف USD/SYP؛ لم يتم نشر المنتج.");
+    baseCostUsd = baseCost / rate;
+  }
   const name = displayName || source.external_name || source.name || source.external_sku;
   const nameEn = displayNameEn || source.name_en || source.external_name || name;
   const providerSku = source.external_sku || source.external_product_id;
@@ -66,8 +83,8 @@ export async function publishProviderProduct(fd: FormData) {
     description_en: "",
     unit: "خدمة",
     unit_price: salePrice,
-    cost_price: Math.max(0, baseCost),
-    profit_margin_pct: baseCost > 0 ? ((salePrice - baseCost) / baseCost) * 100 : markupPct,
+    cost_price: Math.max(0, baseCostUsd),
+    profit_margin_pct: baseCostUsd > 0 ? ((salePrice - baseCostUsd) / baseCostUsd) * 100 : markupPct,
     min_qty: minQty,
     max_qty: maxQty,
     purchase_model: purchaseModel,
