@@ -24,6 +24,7 @@ const expected = [
   '20261211020000_admin_list_provider_jobs.sql',
   '20261211132000_central_media_upload_permissions.sql',
   '20261211171000_products_manage_rls_and_provider_product_removal.sql',
+  '20261212070212_enforce_single_active_user_session.sql',
 ];
 
 const errors = [];
