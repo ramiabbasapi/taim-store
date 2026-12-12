@@ -4,6 +4,7 @@ import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getSiteUrl } from "@/lib/site-url";
 import { safeNext } from "@/lib/safe-next";
+import { registerCurrentUserSession } from "@/lib/auth-session";
 
 export type FormState =
   | { error?: string; ok?: string; step?: "sent-signup" | "sent-reset" | "unconfirmed"; email?: string }
@@ -50,6 +51,10 @@ export async function signIn(_: FormState, fd: FormData): Promise<FormState> {
       return { error: "بريدك لم يُفعَّل بعد. افتح رسالة التأكيد في بريدك، أو اطلب رسالة جديدة.", step: "unconfirmed", email: r.data.email };
     return { error: authMessage(error) ?? "البريد أو كلمة المرور غير صحيحة" };
   }
+  if (!(await registerCurrentUserSession(sb))) {
+    await sb.auth.signOut({ scope: "local" });
+    return { error: "تعذّر تأمين جلسة الدخول. يرجى المحاولة مجدداً." };
+  }
   redirect(safeNext(fd.get("next")));
 }
 
@@ -66,7 +71,13 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
     options: { data: { name: r.data.name, preferred_currency: r.data.currency }, emailRedirectTo: `${site}/auth/callback` },
   });
   if (error) return { error: authMessage(error) ?? "تعذّر إنشاء الحساب، تحقق من البيانات وحاول مجدداً" };
-  if (data.session) redirect("/");
+  if (data.session) {
+    if (!(await registerCurrentUserSession(sb))) {
+      await sb.auth.signOut({ scope: "local" });
+      return { error: "تعذّر تأمين جلسة الحساب. يرجى تسجيل الدخول مجدداً." };
+    }
+    redirect("/");
+  }
   // نفس الرد سواء كان البريد جديداً أو مسجلاً: لا نكشف وجود الحسابات
   return { step: "sent-signup", email: r.data.email };
 }
