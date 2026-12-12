@@ -8,6 +8,33 @@ import { dhruRequest, normalizeDhruServices } from "../../../../workers/dhru-fus
 
 const SAFE_HEADER = /^[A-Za-z0-9!#$%&'*+.^_|~-]+$/;
 
+/** Returns only the public egress IP of this Next.js service; protected by providers.manage. */
+export async function getServerOutboundIp() {
+  await requirePermission("providers.manage");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch("https://api.ipify.org?format=json", {
+      method: "GET",
+      headers: { accept: "application/json" },
+      cache: "no-store",
+      redirect: "error",
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error("ip_lookup_failed");
+    const payload: unknown = await response.json();
+    const ip = payload && typeof payload === "object" && "ip" in payload
+      ? String((payload as { ip?: unknown }).ip || "")
+      : "";
+    if (!isIP(ip)) throw new Error("invalid_ip_response");
+    return { ip };
+  } catch {
+    throw new Error("تعذر تحديد عنوان IP الخارجي من خدمة الموقع. حاول مرة أخرى.");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const schema = z.object({
   id: z.coerce.number().int().positive().optional(),
   adapter_code: z.enum(["generic_http", "mega_api", "dhru_fusion"]).default("generic_http"),
