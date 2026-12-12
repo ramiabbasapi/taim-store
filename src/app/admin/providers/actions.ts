@@ -244,7 +244,7 @@ export async function syncProviderCatalog(formData: FormData) {
     const configuredCurrency = typeof config.catalog_default_currency === "string" ? config.catalog_default_currency.toUpperCase() : "";
     const currencyOverride = typeof config.catalog_currency_override === "string" ? config.catalog_currency_override.toUpperCase() : "";
     const currency = currencyOverride || (typeof rawCurrency === "string" && /^[A-Za-z]{3}$/.test(rawCurrency) ? rawCurrency.toUpperCase() : configuredCurrency);
-    if (!/^[A-Z]{3}$/.test(currency)) throw new Error(`عملة المنتج ${String(externalId)} غير موجودة في استجابة المزود. اضبط catalog_default_currency بعد التأكد من العملة الأصلية، أو عيّن catalog_mapping.currency.`);
+    if (!(/^[A-Z]{3}$/.test(currency) || currency === "SYP_OLD")) throw new Error(`عملة المنتج ${String(externalId)} غير موجودة في استجابة المزود. اضبط catalog_default_currency بعد التأكد من العملة الأصلية، أو عيّن catalog_mapping.currency.`);
     if (!["USD", "SYP", "SYP_OLD"].includes(currency)) throw new Error(`عملة المنتج ${String(externalId)} غير مدعومة حالياً: ${currency}`);
     const activeValue = providerValue(item, activePath) ?? (provider.adapter_code === "mega_api" ? providerValue(item, "active") : undefined);
     if ((typeof externalId !== "string" && typeof externalId !== "number") || !String(externalId).trim() || !Number.isFinite(price) || price < 0) throw new Error("تحتوي استجابة المزود على منتج دون معرّف أو سعر صالح");
