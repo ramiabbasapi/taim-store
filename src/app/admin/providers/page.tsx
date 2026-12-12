@@ -1,4 +1,5 @@
 import { requirePermission } from "@/lib/auth";
+import OutboundIpCheck from "./outbound-ip-check";
 import { requeueProviderJob, saveProvider, syncProviderCatalog, testProvider, toggleProvider } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ export default async function AdminProvidersPage() {
   const providerRows = providers as ProviderRow[] | null;
   const jobsRows = jobs as ProviderJobRow[] | null;
   return <div className="space-y-6 py-6" dir="rtl">
+    <OutboundIpCheck />
     <div><p className="text-sm font-semibold text-acc">TAIM STORE / ADMIN</p><h1 className="mt-1 text-3xl font-bold">إدارة مزودي API</h1><p className="mt-2 text-sm text-muted">إدارة إعدادات الاتصال وربط بيانات الاعتماد من متغيرات بيئة الخادم. لا تُخزَّن المفاتيح السرية في قاعدة البيانات.</p></div>
     <section className="rounded-2xl border border-line bg-panel p-5">
       <h2 className="mb-4 text-xl font-bold">إضافة مزود جديد</h2>
