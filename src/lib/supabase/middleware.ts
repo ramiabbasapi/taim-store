@@ -32,8 +32,11 @@ export async function updateSession(req: NextRequest) {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    // Do not silently allow access if the enforcement record cannot be checked.
-    if (!sessionCheckError && (typeof sessionId !== "string" || !activeSession || activeSession.session_id !== sessionId)) {
+    // Fail closed during a database outage: do not let an unchecked session reach the app.
+    if (sessionCheckError) {
+      return new NextResponse("تعذر التحقق من أمان الجلسة حالياً. يرجى تحديث الصفحة بعد قليل.", { status: 503 });
+    }
+    if (typeof sessionId !== "string" || !activeSession || activeSession.session_id !== sessionId) {
       await supabase.auth.signOut({ scope: "local" });
       const to = req.nextUrl.clone();
       to.pathname = "/login";
