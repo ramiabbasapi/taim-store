@@ -8,4 +8,4 @@ export function middleware(req: NextRequest) {
   const request = new NextRequest(req, { headers: requestHeaders });
   return updateSession(request);
 }
-export const config = { matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|pwa-icon).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|pwa-icon).*)"] };
