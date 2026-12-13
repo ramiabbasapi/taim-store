@@ -41,9 +41,14 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
 
   const useVariantPrice = hasVariants && (fixedPackage || instantPurchase);
   const unit = useVariantPrice ? (p.variants.find((v) => v.id === variantId)?.price ?? 0) : p.unitPrice;
-  const safeQty = Number.isFinite(qty) && qty > 0 ? qty : 0;
+  const minChargeQty = unit > 0 ? Math.ceil(0.005 / unit) : Number.MAX_SAFE_INTEGER;
+  const effectiveMinQty = Math.max(hasVariants ? 1 : p.minQty, minChargeQty);
+  const maxAllowedQty = hasVariants ? Math.min(100, maxQty) : maxQty;
+  const canMeetMinimum = fixedPackage ? unit >= 0.005 : effectiveMinQty <= maxAllowedQty;
+  const safeQty = canMeetMinimum && Number.isFinite(qty) && qty > 0 ? Math.max(effectiveMinQty, Math.min(qty, maxAllowedQty)) : canMeetMinimum ? effectiveMinQty : 0;
   const show = (usd: number) => fmtCurrency(usd, currency, rate, t("ل.س"));
-  const canCheckout = currency !== "SYP" || rate > 0;
+  const showTotal = (usd: number) => fmtCurrency(Math.round(usd * 100) / 100, currency, rate, t("ل.س"));
+  const canCheckout = (currency !== "SYP" || rate > 0) && canMeetMinimum;
   const kindLabel = p.purchaseKind === "topup" ? "شحن حساب" : p.purchaseKind === "card" ? "بطاقة رقمية" : "خدمة رقمية";
   const kindHint = fixedPackage
     ? "اختر باقة ثابتة ثم أدخل Player ID أو بيانات الحساب."
@@ -62,6 +67,11 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
   }]);
 
   useEffect(() => {
+    if (fixedPackage || !canMeetMinimum) return;
+    setQty((current) => Math.max(effectiveMinQty, Math.min(current || effectiveMinQty, maxAllowedQty)));
+  }, [fixedPackage, canMeetMinimum, effectiveMinQty, maxAllowedQty]);
+
+  useEffect(() => {
     if (reviewPhase !== "countdown") return;
     if (countdown <= 0) {
       setReviewPhase("ready");
@@ -72,7 +82,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
   }, [reviewPhase, countdown]);
 
   const beginReview = () => {
-    if (!formRef.current?.reportValidity()) return;
+    if (!canCheckout || !formRef.current?.reportValidity()) return;
     setCountdown(10);
     setReviewPhase("countdown");
   };
@@ -95,6 +105,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
 
           <p className="mg-kind-copy">{kindHint}</p>
           {currency === "SYP" && rate <= 0 && <p role="alert" className="mg-msg err">{t("سعر صرف الليرة غير مضبوط حالياً. لا يمكن تأكيد الطلب بهذه العملة حتى تضبط الإدارة سعر الصرف.")}</p>}
+          {!canMeetMinimum && <p role="alert" className="mg-msg err">قيمة هذا المنتج أقل من الحد الأدنى القابل للخصم من المحفظة. زِد الكمية أو اطلب من الإدارة تعديل السعر/الحد الأدنى.</p>}
           {allowed.length > 1 && (
             <div className="mg-chips" role="group" aria-label={t("العملة")}>
               {allowed.map((c) => <button type="button" key={c.code} className="mg-chip" aria-pressed={currency === c.code} onClick={() => setCurrency(c.code)}>{c.code === "SYP" ? t("ل.س") : t("$ دولار")}</button>)}
@@ -108,9 +119,9 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
 
           <div className="mg-grid">
             {showQuantity ? <label className="mg-pill"><span>{t("العدد")}{p.unit ? ` (${p.unit})` : ""}</span>
-              <input name="qty" type="number" inputMode="numeric" required value={qty || ""} min={hasVariants ? 1 : p.minQty} max={hasVariants ? Math.min(100, maxQty) : maxQty} onChange={(e) => setQty(Number(e.target.value))} />
+              <input name="qty" type="number" inputMode="numeric" required value={qty || ""} min={effectiveMinQty} max={maxAllowedQty} onChange={(e) => setQty(Number(e.target.value))} />
             </label> : <input type="hidden" name="qty" value="1" />}
-            <div className="mg-pill"><span>{t("الإجمالي")}</span><output dir="ltr" style={{ textAlign: "start" }}>{show(unit * safeQty)}</output></div>
+            <div className="mg-pill"><span>{t("الإجمالي")}</span><output dir="ltr" style={{ textAlign: "start" }}>{showTotal(unit * safeQty)}</output></div>
             {p.deliveryType === "stock_codes" || instantPurchase
               ? <input type="hidden" name="target" value="digital_code" />
               : displayFields.length === 0
