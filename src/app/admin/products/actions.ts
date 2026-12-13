@@ -26,7 +26,7 @@ export async function saveProduct(f:FormData){
  const fulfillmentMode=str(f,"fulfillment_mode",20)||"manual";
  const delivery_type=fulfillmentMode==="api"?"api":fulfillmentMode==="stock_codes"?"stock_codes":"manual";
  const purchase_model=delivery_type==="stock_codes"?"instant_purchase":str(f,"purchase_model",40)||"manual_quantity_with_id";
- if(!["fixed_packages_with_id","instant_purchase","manual_quantity_with_id"].includes(purchase_model)) throw new Error("نموذج الشراء غير صالح");
+ if(!["fixed_packages_with_id","instant_purchase","manual_quantity_with_id","custom_fields"].includes(purchase_model)) throw new Error("نموذج الشراء غير صالح");
  let variants:Record<string,unknown>[]=[];
  try { const parsed=JSON.parse(str(f,"variants_json",20000)||"[]"); if(!Array.isArray(parsed)||parsed.length>100) throw new Error(); variants=parsed; } catch { throw new Error("قائمة الباقات يجب أن تكون JSON Array صحيحة وبحد أقصى 100 باقة"); }
  for(const v of variants){ if(!v||typeof v!=="object"||typeof v.name_ar!=="string"||v.name_ar.trim().length<1||!Number.isFinite(Number(v.price))||Number(v.price)<=0||!Number.isFinite(Number(v.cost_price??0))||Number(v.cost_price??0)<0) throw new Error("تحقق من اسم وسعر وتكلفة كل باقة"); }
@@ -52,6 +52,7 @@ export async function saveProduct(f:FormData){
  const optional_fields=parseFieldList(str(f,"optional_fields",12000),"حقول شراء اختيارية");
  const requiredKeys=new Set(required_fields.map((field)=>String(field.key)));
  if(requiredKeys.size!==required_fields.length)throw new Error("حقول الشراء المطلوبة تحتوي مفاتيح مكررة");
+ if(purchase_model==="custom_fields"&&required_fields.length+optional_fields.length===0)throw new Error("أضف حقلاً واحداً على الأقل لنموذج البيانات المخصصة");
  const optionalKeys=new Set(optional_fields.map((field)=>String(field.key)));
  if(optionalKeys.size!==optional_fields.length||optional_fields.some((field)=>requiredKeys.has(String(field.key))))throw new Error("حقول الشراء الاختيارية يجب ألا تكرر حقلاً مطلوباً");
  if(str(f,"name",120).length<2) throw new Error("اسم المنتج مطلوب");
