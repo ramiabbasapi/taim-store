@@ -42,9 +42,6 @@ export async function reviewOrder(formData: FormData) {
   const note = String(formData.get("note") || "").trim().slice(0, 1000);
   if (!Number.isSafeInteger(id) || id < 1) throw new Error("رقم الطلب غير صالح");
   if (!["processing", "completed", "rejected"].includes(status)) throw new Error("حالة الطلب غير صالحة");
-  if (["completed", "rejected"].includes(status) && message.length < 2) {
-    throw new Error("اكتب رسالة للعميل أو فعّل الرسالة التلقائية في إعدادات المنتج");
-  }
   const { error } = await sb.rpc("admin_review_order", {
     p_order: id, p_status: status, p_message: message || null, p_note: note || null,
   });
