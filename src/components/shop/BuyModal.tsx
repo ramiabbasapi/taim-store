@@ -45,7 +45,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
   const effectiveMinQty = Math.max(hasVariants ? 1 : p.minQty, minChargeQty);
   const maxAllowedQty = hasVariants ? Math.min(100, maxQty) : maxQty;
   const canMeetMinimum = fixedPackage ? unit >= 0.005 : effectiveMinQty <= maxAllowedQty;
-  const safeQty = canMeetMinimum && Number.isFinite(qty) && qty > 0 ? Math.max(effectiveMinQty, Math.min(qty, maxAllowedQty)) : canMeetMinimum ? effectiveMinQty : 0;
+  const safeQty = fixedPackage ? 1 : canMeetMinimum && Number.isFinite(qty) && qty > 0 ? Math.max(effectiveMinQty, Math.min(qty, maxAllowedQty)) : canMeetMinimum ? effectiveMinQty : 0;
   const show = (usd: number) => fmtCurrency(usd, currency, rate, t("ل.س"));
   const showTotal = (usd: number) => fmtCurrency(Math.round(usd * 100) / 100, currency, rate, t("ل.س"));
   const canCheckout = (currency !== "SYP" || rate > 0) && canMeetMinimum;
