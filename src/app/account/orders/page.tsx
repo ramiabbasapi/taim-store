@@ -8,8 +8,8 @@ import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 const ST: Record<string, string> = {
-  pending: "بانتظار المعالجة", awaiting_payment: "بانتظار الدفع", paid: "مدفوع", processing: "قيد التنفيذ", queued: "في الطابور",
-  sending: "جارٍ الإرسال", completed: "مكتمل", done: "مكتمل", failed: "فشل", cancelled: "ملغى", rejected: "مرفوض", refunded: "مُسترد",
+  pending: "بانتظار المعالجة", pending_confirmation: "بانتظار التأكيد", awaiting_payment: "بانتظار الدفع", paid: "مدفوع", processing: "قيد التنفيذ", queued: "قيد التنفيذ", manual_review: "قيد المراجعة",
+  sending: "قيد التنفيذ", completed: "مقبول", done: "مقبول", failed: "مرفوض", cancelled: "ملغى", rejected: "مرفوض", refunded: "مُسترد",
 };
 const tone = (s: string) => (["completed", "done", "paid"].includes(s) ? "ok" : ["failed", "cancelled", "rejected"].includes(s) ? "err" : ["refunded", "pending", "awaiting_payment"].includes(s) ? "warn" : "");
 
@@ -38,7 +38,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
         <div className="tx-list">
           {data.map((o) => (
             <Link className="tx-row" key={o.id} href={`/account/orders/${o.id}`}>
-              <div className="min-w-0 flex-1"><b>{o.product_name}</b><p dir="ltr" style={{ textAlign: "start" }}>{o.order_no} · {o.delivery_type === "stock_codes" ? "أكواد رقمية" : o.target === "manual_request" ? "" : o.target}</p><p>{fmtDateTime(o.created_at)} · {t("الكمية")} {o.qty}</p>
+              <div className="min-w-0 flex-1"><b>{o.product_name}</b><p dir="ltr" style={{ textAlign: "start" }}>{o.order_no} · {o.delivery_type === "stock_codes" ? "تسليم فوري" : o.delivery_type === "api" ? "تنفيذ آلي عبر المزود" : o.target === "manual_request" ? "تنفيذ يدوي" : o.target}</p><p>{fmtDateTime(o.created_at)} · {t("الكمية")} {o.qty}</p>
                 {codesByOrder.has(o.id) && <DeliveredCodes codes={codesByOrder.get(o.id) ?? []} />}
                 {o.delivery_type === "stock_codes" && codeError && <p role="alert" className="mt-2 text-xs text-red-500">تعذر تحميل الأكواد المسلّمة. أعد المحاولة لاحقاً أو تواصل مع الدعم.</p>}
               </div>
