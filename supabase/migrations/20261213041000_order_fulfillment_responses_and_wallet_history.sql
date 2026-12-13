@@ -162,3 +162,40 @@ end
 $function$;
 revoke all on function public.fail_provider_job(bigint,uuid,text,boolean,integer,boolean) from public,anon,authenticated;
 grant execute on function public.fail_provider_job(bigint,uuid,text,boolean,integer,boolean) to service_role;
+
+
+-- Persist the automatic response on the order itself; nested trigger updates must not duplicate notifications.
+create or replace function private.notify_order_result()
+returns trigger language plpgsql security definer
+set search_path to 'pg_catalog','public','private'
+as $function$
+declare p public.products%rowtype; v_message text; v_title text;
+begin
+ if pg_trigger_depth()>1 then return new; end if;
+ if tg_op='UPDATE' and new.status is not distinct from old.status
+    and new.customer_message is not distinct from old.customer_message then return new; end if;
+ if new.status not in ('queued','processing','completed','done','rejected','failed','refunded') then return new; end if;
+ select * into p from public.products where id=new.product_id;
+ if new.status in ('completed','done') then
+   v_title:='تم قبول طلبك';
+   v_message:=coalesce(nullif(trim(new.customer_message),''),case when p.response_mode='automatic' then p.success_message_ar else null end);
+   if v_message is null then return new; end if;
+ elsif new.status in ('rejected','failed') then
+   v_title:='تعذر تنفيذ طلبك';
+   v_message:=coalesce(nullif(trim(new.customer_message),''),case when p.response_mode='automatic' then p.failure_message_ar else null end);
+   if v_message is null then return new; end if;
+ elsif new.status='refunded' then
+   v_title:='تم استرداد قيمة الطلب';
+   v_message:=coalesce(nullif(trim(new.customer_message),''),'تمت إعادة قيمة الطلب إلى رصيد محفظتك.');
+ else
+   v_title:='طلبك قيد التنفيذ';
+   v_message:='تم استلام طلبك وهو الآن قيد التنفيذ. يمكنك متابعة حالته من صفحة طلباتي.';
+ end if;
+ if new.customer_message is null and new.status in ('completed','done','rejected','failed') and v_message is not null then
+   update public.orders set customer_message=v_message where id=new.id and customer_message is null;
+ end if;
+ insert into public.notifications(user_id,kind,title_ar,title_en,body_ar,body_en,link)
+ values(new.user_id,'order_status',v_title,'Order update',v_message,v_message,'/account/orders/'||new.id::text);
+ return new;
+end
+$function$;
