@@ -32,6 +32,7 @@ const expected = [
   '20261213002927_record_manual_order_completion_timestamp.sql',
   '20261213003250_enforce_minimum_checkout_amount_for_usd_wallet_precision.sql',
   '20261213003342_align_local_order_total_with_wallet_rounding.sql',
+  '20261213041000_order_fulfillment_responses_and_wallet_history.sql',
 ];
 
 const errors = [];
@@ -66,6 +67,7 @@ for (const name of expected) {
 const requiredTests = [
   '001_schema_contract.sql',
   '002_financial_checkout_atomicity.sql',
+  '003_order_responses_and_provider_fulfillment.sql',
 ];
 for (const name of requiredTests) {
   try {
