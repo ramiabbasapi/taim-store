@@ -1,6 +1,6 @@
 import { requirePermission } from "@/lib/auth";
 import { Card, Empty } from "@/components/ui";
-import { reviewOrder, refundOrder } from "./actions";
+import { reviewOrder, refundOrder, sendOrderMessage } from "./actions";
 import OrderRecipientFields from "./OrderRecipientFields";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +42,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
             <button className="rounded-xl bg-acc px-4 py-2 text-sm font-bold text-white">حفظ النتيجة وإرسال الرسالة</button>
             {product?.response_mode==="automatic"&&<p className="text-xs text-muted">الرسائل التلقائية: نجاح «{product.success_message_ar}» · رفض «{product.failure_message_ar}».</p>}
           </form>}
-          {isApi&&<p className="mt-3 rounded-lg bg-blue-500/10 p-3 text-xs text-muted">نتيجة هذا الطلب تأتي من المزود تلقائياً؛ لا يمكن إعلان نجاحه يدوياً.</p>}
+          {isApi&&<p className="mt-3 rounded-lg bg-blue-500/10 p-3 text-xs text-muted">نتيجة هذا الطلب تأتي من المزود تلقائياً؛ يمكنك إرسال توضيح يدوي للعميل بعد ظهور النتيجة.</p>}\n          {["completed","done","rejected","failed"].includes(order.status)&&<form action={sendOrderMessage} className="mt-3 grid gap-2 border-t border-line pt-3"><input type="hidden" name="id" value={order.id}/><label className="text-sm">إرسال رسالة إضافية أو يدوية للعميل<textarea name="message" rows={2} required minLength={2} maxLength={2000} className="field mt-1" placeholder="اكتب الرسالة التي تريد إرسالها"/></label><button className="rounded-xl border border-line px-4 py-2 text-sm font-bold">إرسال الرسالة</button></form>}
           {canRefund&&<form action={refundOrder} className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3"><input type="hidden" name="id" value={order.id}/><input name="note" maxLength={500} placeholder="سبب الاسترداد" className="field min-w-0 flex-1"/><button className="rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white">استرداد المبلغ</button></form>}
         </Card>;
       })}
