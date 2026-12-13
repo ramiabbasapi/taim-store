@@ -129,13 +129,13 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
                 <span>{field.label}{field.help ? ` · ${field.help}` : ""}</span>
                 <input
                   name={`field_${field.key}`}
-                  type={field.type}
+                  type={field.type === "password" ? "text" : field.type}
                   required={field.required}
                   pattern={field.pattern}
                   minLength={field.minLength}
                   maxLength={field.maxLength ?? 256}
                   dir={field.type === "number" || field.type === "tel" || field.type === "email" ? "ltr" : undefined}
-                  autoComplete={field.type === "password" ? "new-password" : "off"}
+                  autoComplete="off"
                   placeholder={field.placeholder}
                   value={fieldValues[field.key] ?? ""}
                   onChange={(event) => setFieldValues((values) => ({ ...values, [field.key]: event.target.value }))}
@@ -151,7 +151,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
               <b>{t("مراجعة قبل التأكيد")}</b>
               <div><span>{p.name}</span><strong dir="ltr">{showTotal(unit * safeQty)}</strong></div>
               {displayFields.map((field) => fieldValues[field.key] ? (
-                <div key={field.key}><span>{field.label}</span><strong dir="ltr">{field.type === "password" ? "••••••••" : fieldValues[field.key]}</strong></div>
+                <div key={field.key}><span>{field.label}</span><strong dir="ltr">{fieldValues[field.key]}</strong></div>
               ) : null)}
               {(showQuantity || fixedPackage) && <div><span>{fixedPackage ? "الباقة" : t("الكمية")}</span><strong>{fixedPackage ? (p.variants.find(v=>v.id===variantId)?.name || "—") : qty}</strong></div>}
             </div>
