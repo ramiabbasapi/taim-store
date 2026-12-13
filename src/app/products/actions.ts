@@ -10,7 +10,7 @@ const schema = z.object({
   product: z.coerce.number().int().positive(),
   variant: z.preprocess((v) => (v === "" || v == null ? null : v), z.coerce.number().int().positive().nullable()),
   target: z.string().trim().max(64).optional(),
-  fields: z.string().max(12000).optional(),
+  fields: z.string().max(30000).optional(),
   qty: z.coerce.number().int().positive().max(1_000_000),
   idem: z.string().min(8).max(100),
   currency: z.enum(["USD", "SYP"]).default("USD"),
@@ -22,7 +22,7 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
   const fieldEntries: Record<string, string> = {};
   for (const [key, value] of fd.entries()) {
     if (key.startsWith("field_") && typeof value === "string") {
-      fieldEntries[key.slice(6)] = value.trim();
+      fieldEntries[key.slice(6)] = value;
     }
   }
   if (!Object.keys(fieldEntries).length && typeof entries.fields === "string") {
@@ -30,7 +30,7 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
       const parsed = JSON.parse(entries.fields);
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
         for (const [key, value] of Object.entries(parsed)) {
-          if (typeof value === "string") fieldEntries[key] = value.trim();
+          if (typeof value === "string") fieldEntries[key] = value;
         }
       }
     } catch {
@@ -66,8 +66,10 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
   const recipient: Record<string, string> = {};
   for (const [key, value] of Object.entries(fieldEntries)) {
     if (!allowedKeys.has(key) || key.length > 64) continue;
-    if (value.length > 64) return { error: "طول أحد حقول الطلب غير صالح" };
-    recipient[key] = value;
+    const fieldConfig = configs.find((raw) => raw && typeof raw === "object" && (raw as Record<string, unknown>).key === key) as Record<string, unknown> | undefined;
+    const normalizedValue = fieldConfig?.type === "password" ? value : value.trim();
+    if (normalizedValue.length > 256) return { error: "طول أحد حقول الطلب غير صالح" };
+    recipient[key] = normalizedValue;
   }
   for (const raw of requiredRaw) {
     if (!raw || typeof raw !== "object") continue;
