@@ -41,6 +41,8 @@ export function StorefrontSidebar(props: {
   const lang = useLang();
   const { viewer, storeName, logoUrl, rate, whatsapp, telegram } = props;
   const path = usePathname();
+  // لا تعرض أي نسخة من القائمة الجانبية للزائر، حتى لو تم استدعاء المكوّن من layout آخر.
+  if (!viewer) return null;
   const active = (href: string) => {
     if (href === "/") return path === "/";
     if (href === "/account/wallet") return path === href || (path.startsWith(href + "/") && !path.startsWith("/account/wallet/deposit"));
