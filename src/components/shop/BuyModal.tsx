@@ -32,7 +32,8 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
   const hasVariants = p.variants.length > 0;
   const fixedPackage = p.purchaseModel === "fixed_packages_with_id";
   const instantPurchase = p.purchaseModel === "instant_purchase";
-  const showQuantity = !fixedPackage && (!instantPurchase || p.maxQty > 1 || p.minQty > 1);
+  const customFieldsOnly = p.purchaseModel === "custom_fields";
+  const showQuantity = !fixedPackage && !customFieldsOnly && (!instantPurchase || p.maxQty > 1 || p.minQty > 1);
   const maxQty = p.deliveryType === "stock_codes" ? Math.min(100, p.maxQty) : p.maxQty;
   const [variantId, setVariantId] = useState<number | "">(p.variants[0]?.id ?? "");
   const [qty, setQty] = useState<number>(fixedPackage || (instantPurchase && hasVariants) ? 1 : p.minQty);
