@@ -129,7 +129,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
                   minLength={field.minLength}
                   maxLength={field.maxLength ?? 64}
                   dir={field.type === "number" || field.type === "tel" || field.type === "email" ? "ltr" : undefined}
-                  autoComplete="off"
+                  autoComplete={field.type === "password" ? "new-password" : "off"}
                   placeholder={field.placeholder}
                   value={fieldValues[field.key] ?? ""}
                   onChange={(event) => setFieldValues((values) => ({ ...values, [field.key]: event.target.value }))}
