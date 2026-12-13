@@ -33,6 +33,8 @@ const expected = [
   '20261213003250_enforce_minimum_checkout_amount_for_usd_wallet_precision.sql',
   '20261213003342_align_local_order_total_with_wallet_rounding.sql',
   '20261213041000_order_fulfillment_responses_and_wallet_history.sql',
+  '20261213042500_add_product_short_descriptions.sql',
+  '20261213043700_add_custom_fields_purchase_model.sql',
 ];
 
 const errors = [];
