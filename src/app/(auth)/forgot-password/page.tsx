@@ -1,1 +1,4 @@
-Šjh®Ûr¥ãµ§Zµ§ë¢iŞÆØ¦¦ŠíM¨¦ëa>ŠíjWë¢oÜ¢jhéí³ôÚŠ`.¶è®Ö¥{h®×(ËfzÖjÖŒzÖjÖ
+import type {Metadata} from "next";
+import {TaimAuthPortal} from "@/components/TaimAuthPortal";
+export const metadata:Metadata={title:"Ø§Ø³ØªØ¹Ø§Ø¯Ø© ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ± | TAIM STORE"};
+export default function Page(){return <TaimAuthPortal initialMode="forgot"/>}

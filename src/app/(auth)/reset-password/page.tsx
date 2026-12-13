@@ -1,1 +1,6 @@
-Šjh®Ûr¥ãµ§Zµ§ë¢iŞÆØ¦¦Ší.)ä~º&ìmşX§’)©¢»Sj)€ºØO¢»Z•úè›÷(šš'z{lı6¢˜­„ú+µ©bšš+¶Ë©i¶¬y'«½êß®‰¿–&ÿ²êZm«şÇ«½êŞÆš+µÊ'²Ùµ§Zµ£µ§Zµ
+import type {Metadata} from "next";
+import Link from "next/link";
+import {TaimAuthPortal} from "@/components/TaimAuthPortal";
+import {supabaseServer} from "@/lib/supabase/server";
+export const metadata:Metadata={title:"ÙƒÙ„Ù…Ø© Ù…Ø±ÙˆØ± Ø¬Ø¯ÙŠØ¯Ø© | TAIM STORE"};export const dynamic="force-dynamic";
+export default async function Page(){const sb=await supabaseServer();const {data:{user}}=await sb.auth.getUser();if(!user)return <main className="tg-page" dir="rtl"><div className="tg-col"><h2>Ø§Ù†ØªÙ‡Øª ØµÙ„Ø§Ø­ÙŠØ© Ø§Ù„Ø±Ø§Ø¨Ø·</h2><p className="tg-sub">Ø±ÙˆØ§Ø¨Ø· Ø§Ù„Ø§Ø³ØªØ¹Ø§Ø¯Ø© ØªØ¹Ù…Ù„ Ù„ÙØªØ±Ø© Ù‚ØµÙŠØ±Ø© ÙˆÙ„Ù…Ø±Ø© ÙˆØ§Ø­Ø¯Ø©. Ø§Ø·Ù„Ø¨ Ø±Ø§Ø¨Ø·Ø§Ù‹ Ø¬Ø¯ÙŠØ¯Ø§Ù‹.</p><Link className="tg-go tg-button-link" href="/forgot-password">Ø·Ù„Ø¨ Ø±Ø§Ø¨Ø· Ø¬Ø¯ÙŠØ¯</Link></div></main>;return <TaimAuthPortal initialMode="reset"/>}

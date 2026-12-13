@@ -1,1 +1,4 @@
-Šjh®ßÚºØ\²È¦¦Šíşš+µ©\²È¦¦ŠíşÖ¢š¥kœ²Ç±¦ŠíuçÚº[_ºw-Š‰ÀºØKk*.µÈb•ÚŞÈb•ÚŞšrÔ^iËM¡×«zÛ«Èb•ÚŞŸ
+import "./auth.css";
+import "./portal.css";
+import "./taim-galaxy.css";
+export default function AuthLayout({children}:{children:React.ReactNode}){return <>{children}</>}
