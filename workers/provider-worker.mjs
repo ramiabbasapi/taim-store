@@ -31,7 +31,7 @@ async function processOne() {
   const fail = async (message, ambiguous = true, retryable = false, retryDelaySeconds = null) => {
     const { error } = await db.rpc('fail_provider_job', {
       p_queue_id: job.queue_id, p_lock_token: job.lock_token,
-      p_error: message, p_retryable: retryable, p_retry_delay_seconds: Number.isFinite(Number(retryDelaySeconds)) ? Math.max(10, Math.min(3600, Number(retryDelaySeconds))) : Math.min(3600, 30 * (2 ** Math.max(0, job.attempt - 1))),
+      p_error: message, p_retryable: retryable, p_final_failure: !ambiguous, p_retry_delay_seconds: Number.isFinite(Number(retryDelaySeconds)) ? Math.max(10, Math.min(3600, Number(retryDelaySeconds))) : Math.min(3600, 30 * (2 ** Math.max(0, job.attempt - 1))),
     });
     if (error) throw error;
   };
