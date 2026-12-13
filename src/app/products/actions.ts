@@ -77,7 +77,7 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
     const key = typeof cfg.key === "string" ? cfg.key : "";
     if (!key) continue;
     const value = recipient[key] ?? "";
-    if (!value) return { error: "يرجى إكمال الحقول المطلوبة" };
+    if (!value.trim()) return { error: "يرجى إكمال الحقول المطلوبة" };
     if (typeof cfg.pattern === "string" && cfg.pattern.length <= 250) {
       try {
         if (!new RegExp(cfg.pattern).test(value)) return { error: "إحدى القيم المدخلة لا تطابق التنسيق المطلوب" };
