@@ -1,6 +1,7 @@
 import { requirePermission } from "@/lib/auth";
 import { Card, Empty } from "@/components/ui";
 import { completeManualOrder, refundOrder } from "./actions";
+import OrderRecipientFields from "./OrderRecipientFields";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
   const { sb } = await requirePermission("orders.view");
   const { status = "" } = await searchParams;
   let query = sb.from("orders")
-    .select("id,order_no,user_id,product_name,target,qty,price,currency_code,final_amount_usd,status,provider_ref,delivery_type,provider_id,created_at")
+    .select("id,order_no,user_id,product_name,target,recipient,qty,price,currency_code,final_amount_usd,status,provider_ref,delivery_type,provider_id,created_at")
     .order("created_at", { ascending: false }).limit(100);
   if (allowed.includes(status)) query = query.eq("status", status);
   const { data, error } = await query;
@@ -42,7 +43,8 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                   <div className="flex flex-wrap justify-between gap-2">
                     <div>
                       <b>{order.order_no || `#${order.id}`} · {order.product_name}</b>
-                      <p className="text-xs text-muted">{order.target} · الكمية {order.qty}</p>
+                      {order.target && order.target !== "manual_request" && <p className="text-xs text-muted">{order.target}</p>}
+                      <p className="text-xs text-muted">الكمية {order.qty}</p>
                       <p className="text-xs text-muted" dir="ltr">{order.user_id}</p>
                     </div>
                     <div className="text-start">
@@ -50,6 +52,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                       <p className="text-xs text-muted">{order.status}</p>
                     </div>
                   </div>
+                  {order.recipient && typeof order.recipient === "object" && Object.keys(order.recipient as Record<string, unknown>).length > 0 && <OrderRecipientFields fields={order.recipient as Record<string, unknown>} />}
                   <p className="mt-2 text-xs text-muted">
                     {new Date(order.created_at).toLocaleString("ar")}
                     {order.provider_ref ? ` · Provider Ref: ${order.provider_ref}` : ""}
