@@ -729,7 +729,6 @@ body.sb-closed .sidebar{
 .side-scrim{display:none!important}
 .side-brand{border-bottom-color:#222D46}
 .side-mark{background:linear-gradient(135deg,#7C3AED,#2563EB)}
-.side-login{background:#11182B;border-color:#222D46}
 .side-nav a{color:#A8B1C5;border:1px solid transparent}
 .side-nav a:hover{background:#11182B;border-color:#222D46;color:#FFFFFF}
 .side-nav a.active{
@@ -999,7 +998,6 @@ body.sb-closed .sidebar{
     padding-inline:0;
   }
   body.sb-closed .side-brand>span:last-child,
-  body.sb-closed .side-login,
   body.sb-closed .side-user,
   body.sb-closed .side-actions,
   body.sb-closed .side-nav a span,
@@ -1294,7 +1292,7 @@ body{
 .pbadge{background:rgba(5,11,24,.82);border:1px solid rgba(96,165,250,.2)}
 .tile{background:linear-gradient(140deg,#10264B,#20245A);border-color:rgba(96,165,250,.2)}
 .cat-label{background:rgba(5,11,24,.82);border:1px solid rgba(96,165,250,.18)}
-.btn-solid,.btn-pill.solid,.tb-plus{
+.btn-solid,.tb-plus{
   background:linear-gradient(110deg,#2563EB,#5B5CE2);
   box-shadow:0 8px 24px -14px rgba(59,130,246,.8);
 }
