@@ -48,7 +48,7 @@ function normalizeField(raw: unknown, lang: Lang, required: boolean): PurchaseFi
   const r = raw as Record<string, unknown>;
   const key = typeof r.key === "string" ? r.key.trim() : "";
   if (!key || key.length > 64) return null;
-  const type = r.type === "number" || r.type === "email" || r.type === "tel" ? r.type : "text";
+  const type = r.type === "number" || r.type === "email" || r.type === "tel" || r.type === "password" ? r.type : "text";
   const labelAr = typeof r.label_ar === "string" ? r.label_ar : "";
   const labelEn = typeof r.label_en === "string" ? r.label_en : "";
   const placeholderAr = typeof r.placeholder_ar === "string" ? r.placeholder_ar : "";
@@ -80,8 +80,7 @@ export async function toShopProducts(rows: RawProduct[], lang: Lang = "ar"): Pro
     byProduct.set(v.product_id as number, list);
   }
   return rows.map((r) => {
-    const deliveryType = r.delivery_type === "stock_codes" || r.delivery_type === "staff" ? r.delivery_type :
-      r.delivery_type === "api" || r.fulfillment === "api" ? "api" : "manual";
+    const deliveryType = r.delivery_type === "stock_codes" ? "stock_codes" : "manual";
     const target = r.target_label || "";
     const purchaseModel = r.purchase_model === "fixed_packages_with_id" || r.purchase_model === "instant_purchase" || r.purchase_model === "manual_quantity_with_id" ? r.purchase_model : deliveryType === "stock_codes" ? "instant_purchase" : (byProduct.get(r.id)?.length ? "fixed_packages_with_id" : "manual_quantity_with_id");
     const purchaseKind = purchaseModel === "instant_purchase" || deliveryType === "stock_codes" ? "card" :
