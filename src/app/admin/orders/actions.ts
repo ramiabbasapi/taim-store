@@ -33,3 +33,30 @@ export async function completeManualOrder(formData: FormData) {
   revalidatePath("/admin/orders");
   revalidatePath("/admin/dashboard");
 }
+
+export async function reviewOrder(formData: FormData) {
+  const { sb } = await requirePermission("orders.manage");
+  const id = Number(formData.get("id"));
+  const status = String(formData.get("status") || "");
+  const message = String(formData.get("message") || "").trim().slice(0, 2000);
+  const note = String(formData.get("note") || "").trim().slice(0, 1000);
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("رقم الطلب غير صالح");
+  if (!["processing", "completed", "rejected"].includes(status)) throw new Error("حالة الطلب غير صالحة");
+  if (["completed", "rejected"].includes(status) && message.length < 2) {
+    throw new Error("اكتب رسالة للعميل أو فعّل الرسالة التلقائية في إعدادات المنتج");
+  }
+  const { error } = await sb.rpc("admin_review_order", {
+    p_order: id, p_status: status, p_message: message || null, p_note: note || null,
+  });
+  if (error) {
+    const m = error.message || "";
+    if (m.includes("CUSTOMER_MESSAGE_REQUIRED")) throw new Error("هذا المنتج مضبوط على الرسالة اليدوية؛ اكتب رسالة العميل.");
+    if (m.includes("API_RESULT_MUST_COME_FROM_PROVIDER")) throw new Error("لا يمكن إعلان نجاح طلب API يدوياً؛ يجب أن تأتي النتيجة من المزود.");
+    if (m.includes("API_ORDER_STATUS_IS_WORKER_MANAGED")) throw new Error("حالة طلب API تُحدّث من المزود تلقائياً.");
+    throw new Error("تعذر تحديث الطلب. تحقق من حالته وصلاحياتك.");
+  }
+  revalidatePath("/admin/orders");
+  revalidatePath("/account/orders");
+  revalidatePath(`/account/orders/${id}`);
+  revalidatePath("/admin/dashboard");
+}
