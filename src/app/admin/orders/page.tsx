@@ -11,10 +11,15 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
   const { sb } = await requirePermission("orders.view");
   const { status = "" } = await searchParams;
   let query = sb.from("orders")
-    .select("id,order_no,user_id,product_name,target,recipient,qty,price,currency_code,final_amount_usd,status,provider_ref,delivery_type,provider_id,created_at")
+    .select("id,order_no,user_id,product_id,product_name,target,recipient,qty,price,currency_code,final_amount_usd,status,provider_ref,delivery_type,provider_id,created_at")
     .order("created_at", { ascending: false }).limit(100);
   if (allowed.includes(status)) query = query.eq("status", status);
   const { data, error } = await query;
+  const productIds = [...new Set((data ?? []).map((order) => order.product_id).filter((id): id is number => Number.isSafeInteger(id)))];
+  const { data: fieldProducts } = productIds.length
+    ? await sb.from("products").select("id,required_fields,optional_fields").in("id", productIds)
+    : { data: [] };
+  const fieldsByProduct = new Map((fieldProducts ?? []).map((product) => [product.id, [...(Array.isArray(product.required_fields) ? product.required_fields : []), ...(Array.isArray(product.optional_fields) ? product.optional_fields : [])] as Record<string, unknown>[]]));
 
   return (
     <main className="space-y-4 py-6" dir="rtl">
@@ -52,7 +57,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                       <p className="text-xs text-muted">{order.status}</p>
                     </div>
                   </div>
-                  {order.recipient && typeof order.recipient === "object" && Object.keys(order.recipient as Record<string, unknown>).length > 0 && <OrderRecipientFields fields={order.recipient as Record<string, unknown>} />}
+                  {order.recipient && typeof order.recipient === "object" && Object.keys(order.recipient as Record<string, unknown>).length > 0 && <OrderRecipientFields fields={order.recipient as Record<string, unknown>} definitions={fieldsByProduct.get(order.product_id) ?? []} />}
                   <p className="mt-2 text-xs text-muted">
                     {new Date(order.created_at).toLocaleString("ar")}
                     {order.provider_ref ? ` · Provider Ref: ${order.provider_ref}` : ""}
