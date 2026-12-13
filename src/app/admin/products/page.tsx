@@ -93,9 +93,6 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
           <PurchaseFieldsEditor requiredFields={Array.isArray(product?.required_fields) ? product.required_fields as Record<string, unknown>[] : []} optionalFields={Array.isArray(product?.optional_fields) ? product.optional_fields as Record<string, unknown>[] : []} />
         </div>
         <label className="text-sm sm:col-span-2">الباقات / الفئات بصيغة JSON<textarea name="variants_json" rows={6} defaultValue={JSON.stringify((product?.product_variants||[]).filter(v=>v.active).map(v=>({...v,price:Number(v.price),cost_price:Number(v.cost_price),amount:Number(v.amount)})),null,2)} className="field mt-1 font-mono text-xs" dir="ltr" placeholder={'[{"name_ar":"60 UC","price":1.5,"cost_price":1.2,"amount":60}]'}/><span className="mt-1 block text-xs text-muted">أضف الباقات أو الفئات مع السعر والتكلفة والكمية. الباقات المحذوفة تُعطّل ولا تُحذف من سجل قاعدة البيانات.</span></label>
-        <label className="text-sm sm:col-span-2">حقول الشراء الاختيارية بصيغة JSON
-          <textarea name="optional_fields" rows={5} defaultValue={JSON.stringify(product?.optional_fields || [], null, 2)} className="field mt-1 font-mono text-xs" dir="ltr" />
-        </label>
         <label className="text-sm">الترتيب<input name="sort" type="number" defaultValue={product?.sort || 0} className="field mt-1" /></label>
         <div className="flex flex-wrap items-center gap-4 text-sm">
           <label><input type="checkbox" name="active" defaultChecked={product ? product.active : true} /> متاح</label>
