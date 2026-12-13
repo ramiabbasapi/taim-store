@@ -10,7 +10,8 @@ import { fmtDateTime, fmtSyp, fmtUsd } from "@/components/shop/format";
 export const dynamic = "force-dynamic";
 const SHOW = 200;
 
-type Row = { id: number; kind: string; amount: number | string; note: string | null; created_at: string; balance_after: number | string | null };\ntype DepositRow = {id:number;method_name:string;amount:number|string;credit:number|string;currency_code:string;exchange_rate_snapshot:number|string;status:string;created_at:string;txn:string};
+type Row = { id: number; kind: string; amount: number | string; note: string | null; created_at: string; balance_after: number | string | null };
+type DepositRow = {id:number;method_name:string;amount:number|string;credit:number|string;currency_code:string;exchange_rate_snapshot:number|string;status:string;created_at:string;txn:string};
 
 export default async function Wallet({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; kind?: string }> }) {
   const sp = await searchParams;
@@ -20,7 +21,8 @@ export default async function Wallet({ searchParams }: { searchParams: Promise<{
   const [{ data: p }, { data, error }, { data: pending }, {data: depositRows}, rate] = await Promise.all([
     sb.from("profiles").select("balance,preferred_currency").eq("id", user.id).single(),
     sb.from("ledger").select("id,kind,amount,note,created_at,balance_after").gte("created_at", r.gte).lt("created_at", r.lt).order("id", { ascending: false }).limit(2000),
-    sb.from("topups").select("credit").eq("status", "pending"),
+    sb.from("topups").select("credit").eq("user_id", user.id).in("status", ["pending","under_review","processing"]),
+    sb.from("topups").select("id,method_name,amount,credit,currency_code,exchange_rate_snapshot,status,created_at,txn").eq("user_id",user.id).gte("created_at",r.gte).lt("created_at",r.lt).order("created_at",{ascending:false}).limit(200),
     getSypRate(),
   ]);
   const all = (data ?? []) as Row[];
