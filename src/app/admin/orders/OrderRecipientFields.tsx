@@ -4,8 +4,11 @@ import { useState } from "react";
 
 export default function OrderRecipientFields({ fields, definitions = [], heading = "بيانات العميل المطلوبة للتنفيذ", adminOnly = false }: { fields: Record<string, unknown>; definitions?: Record<string, unknown>[]; heading?: string; adminOnly?: boolean }) {
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
-  const labels = new Map(definitions.map((field) => [String(field.key), { label: String(field.label_ar || field.label_en || field.key), type: String(field.type || "text") }]));
-  const entries = Object.entries(fields).filter(([, value]) => typeof value === "string" || typeof value === "number" || typeof value === "boolean");
+  const currentLabels = definitions.map((field) => [String(field.key), { label: String(field.label_ar || field.label_en || field.key), type: String(field.type || "text") }] as const);
+  const savedMeta = fields.__field_meta && typeof fields.__field_meta === "object" ? fields.__field_meta as Record<string, unknown> : {};
+  const savedLabels = Object.entries(savedMeta).flatMap(([key, value]) => value && typeof value === "object" ? [[key, { label: String((value as Record<string, unknown>).label || key), type: String((value as Record<string, unknown>).type || "text") }] as const] : []);
+  const labels = new Map([...currentLabels, ...savedLabels]);
+  const entries = Object.entries(fields).filter(([key, value]) => key !== "__field_meta" && (typeof value === "string" || typeof value === "number" || typeof value === "boolean"));
   if (!entries.length) return null;
   return (
     <section className="mt-3 rounded-xl border border-line bg-black/5 p-3 dark:bg-white/5">
