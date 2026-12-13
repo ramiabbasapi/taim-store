@@ -54,7 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <PWARegister />
         <IdleSessionGuard enabled={!!sessionViewer} />
         <I18nProvider lang={lang}>{bare ? children : <>
-          <div className="shell">
+          <div className={viewer ? "shell member-shell" : "shell guest-shell"}>
             {viewer && <StorefrontSidebar
               viewer={viewer ? { name: viewer.name, balance: viewer.balance, vip: viewer.vip, isAdmin: viewer.isAdmin, currency: viewer.currency } : null}
               storeName={lang === "en" ? settings.store_name_en || "TAIM STORE" : settings.store_name || "TAIM STORE"} logoUrl={safeUrl(settings.logo_url)} rate={rate}
