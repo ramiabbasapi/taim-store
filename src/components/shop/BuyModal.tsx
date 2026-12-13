@@ -127,7 +127,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
                   required={field.required}
                   pattern={field.pattern}
                   minLength={field.minLength}
-                  maxLength={field.maxLength ?? 64}
+                  maxLength={field.maxLength ?? 256}
                   dir={field.type === "number" || field.type === "tel" || field.type === "email" ? "ltr" : undefined}
                   autoComplete={field.type === "password" ? "new-password" : "off"}
                   placeholder={field.placeholder}
@@ -145,7 +145,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
               <b>{t("مراجعة قبل التأكيد")}</b>
               <div><span>{p.name}</span><strong dir="ltr">{show(unit * safeQty)}</strong></div>
               {displayFields.map((field) => fieldValues[field.key] ? (
-                <div key={field.key}><span>{field.label}</span><strong dir="ltr">{fieldValues[field.key]}</strong></div>
+                <div key={field.key}><span>{field.label}</span><strong dir="ltr">{field.type === "password" ? "••••••••" : fieldValues[field.key]}</strong></div>
               ) : null)}
               {(showQuantity || fixedPackage) && <div><span>{fixedPackage ? "الباقة" : t("الكمية")}</span><strong>{fixedPackage ? (p.variants.find(v=>v.id===variantId)?.name || "—") : qty}</strong></div>}
             </div>
