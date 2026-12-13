@@ -55,10 +55,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <IdleSessionGuard enabled={!!sessionViewer} />
         <I18nProvider lang={lang}>{bare ? children : <>
           <div className="shell">
-            <StorefrontSidebar
+            {viewer && <StorefrontSidebar
               viewer={viewer ? { name: viewer.name, balance: viewer.balance, vip: viewer.vip, isAdmin: viewer.isAdmin, currency: viewer.currency } : null}
               storeName={lang === "en" ? settings.store_name_en || "TAIM STORE" : settings.store_name || "TAIM STORE"} logoUrl={safeUrl(settings.logo_url)} rate={rate}
-              whatsapp={whatsapp} telegram={telegram} googleAction={signInWithGoogle} signOutAction={signOut} langAction={setLang} />
+              whatsapp={whatsapp} telegram={telegram} googleAction={signInWithGoogle} signOutAction={signOut} langAction={setLang} />}
             <div className="shell-main">
               <Header />
               <main className="store-main">{children}<Footer /></main>
