@@ -3,7 +3,6 @@ import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/auth";
 import { uploadPublicMedia, rollbackPublicMedia } from "@/lib/admin-media";
 const str=(f:FormData,k:string,max=500)=>String(f.get(k)||"").trim().slice(0,max);
-function parseJsonObject(raw:string,label:string){let value:unknown;try{value=JSON.parse(raw||"{}")}catch{throw new Error(`${label}: صيغة JSON غير صحيحة`)}if(!value||typeof value!=="object"||Array.isArray(value))throw new Error(`${label}: يجب أن يكون كائن JSON`);return value as Record<string,unknown>}
 function parseFieldList(raw:string,label:string):Record<string,unknown>[]{
  let value:unknown;
  try{value=JSON.parse(raw||"[]")}catch{throw new Error(`${label}: صيغة JSON غير صحيحة`)}
