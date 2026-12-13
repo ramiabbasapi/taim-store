@@ -45,8 +45,8 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
   const minChargeQty = unit > 0 ? Math.ceil(0.005 / unit) : Number.MAX_SAFE_INTEGER;
   const effectiveMinQty = Math.max(hasVariants ? 1 : p.minQty, minChargeQty);
   const maxAllowedQty = hasVariants ? Math.min(100, maxQty) : maxQty;
-  const canMeetMinimum = fixedPackage ? unit >= 0.005 : effectiveMinQty <= maxAllowedQty;
-  const safeQty = fixedPackage ? 1 : canMeetMinimum && Number.isFinite(qty) && qty > 0 ? Math.max(effectiveMinQty, Math.min(qty, maxAllowedQty)) : canMeetMinimum ? effectiveMinQty : 0;
+  const canMeetMinimum = fixedPackage || customFieldsOnly ? unit >= 0.005 : effectiveMinQty <= maxAllowedQty;
+  const safeQty = fixedPackage || customFieldsOnly ? 1 : canMeetMinimum && Number.isFinite(qty) && qty > 0 ? Math.max(effectiveMinQty, Math.min(qty, maxAllowedQty)) : canMeetMinimum ? effectiveMinQty : 0;
   const show = (usd: number) => fmtCurrency(usd, currency, rate, t("ل.س"));
   const showTotal = (usd: number) => fmtCurrency(Math.round(usd * 100) / 100, currency, rate, t("ل.س"));
   const canCheckout = (currency !== "SYP" || rate > 0) && canMeetMinimum;
@@ -55,7 +55,9 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
     ? "اختر باقة ثابتة ثم أدخل Player ID أو بيانات الحساب."
     : instantPurchase
       ? "اختر الفئة وحدد الكمية إذا كانت متاحة، ثم أكمل الشراء مباشرة."
-      : "أدخل المعرّف أو بيانات التنفيذ وحدد الكمية المطلوبة.";
+      : customFieldsOnly
+        ? "أكمل البيانات المطلوبة لتفعيل الخدمة أو الأداة البرمجية."
+        : "أدخل المعرّف أو بيانات التنفيذ وحدد الكمية المطلوبة.";
   const fields = p.deliveryType === "stock_codes" || instantPurchase
     ? []
     : [...p.requiredFields, ...p.optionalFields];
@@ -130,7 +132,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
                 <span>{field.label}{field.help ? ` · ${field.help}` : ""}</span>
                 <input
                   name={`field_${field.key}`}
-                  type={field.type === "password" ? "text" : field.type}
+                  type={field.type}
                   required={field.required}
                   pattern={field.pattern}
                   minLength={field.minLength}
@@ -152,7 +154,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
               <b>{t("مراجعة قبل التأكيد")}</b>
               <div><span>{p.name}</span><strong dir="ltr">{showTotal(unit * safeQty)}</strong></div>
               {displayFields.map((field) => fieldValues[field.key] ? (
-                <div key={field.key}><span>{field.label}</span><strong dir="ltr">{fieldValues[field.key]}</strong></div>
+                <div key={field.key}><span>{field.label}</span><strong dir="ltr">{field.type === "password" ? "••••••••" : fieldValues[field.key]}</strong></div>
               ) : null)}
               {(showQuantity || fixedPackage) && <div><span>{fixedPackage ? "الباقة" : t("الكمية")}</span><strong>{fixedPackage ? (p.variants.find(v=>v.id===variantId)?.name || "—") : qty}</strong></div>}
             </div>
