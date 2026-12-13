@@ -10,7 +10,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { StorefrontSidebar } from "@/components/StorefrontSidebar";
 import { FloatingMenu } from "@/components/FloatingMenu";
 import { NoticeModal } from "@/components/NoticeModal";
-import { signInWithGoogle, signOut } from "@/app/(auth)/actions";
+import { signOut } from "@/app/(auth)/actions";
 import { setLang } from "@/app/lang-action";
 import { I18nProvider } from "@/components/I18n";
 import { getLang } from "@/lib/i18n-server";
@@ -58,7 +58,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {viewer && <StorefrontSidebar
               viewer={viewer ? { name: viewer.name, balance: viewer.balance, vip: viewer.vip, isAdmin: viewer.isAdmin, currency: viewer.currency } : null}
               storeName={lang === "en" ? settings.store_name_en || "TAIM STORE" : settings.store_name || "TAIM STORE"} logoUrl={safeUrl(settings.logo_url)} rate={rate}
-              whatsapp={whatsapp} telegram={telegram} googleAction={signInWithGoogle} signOutAction={signOut} langAction={setLang} />}
+              whatsapp={whatsapp} telegram={telegram} signOutAction={signOut} langAction={setLang} />}
             <div className="shell-main">
               <Header />
               <main className="store-main">{children}<Footer /></main>
