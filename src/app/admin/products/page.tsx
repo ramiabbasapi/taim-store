@@ -108,7 +108,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
       <header>
         <p className="text-sm text-acc">TAIM STORE / ADMIN</p>
         <h1 className="text-3xl font-bold">إدارة المنتجات</h1>
-        <p className="mt-1 text-sm text-muted">إضافة وتعديل المنتجات وربط كل منتج بمزود مستقل أو تركه للتنفيذ اليدوي.</p>
+        <p className="mt-1 text-sm text-muted">إضافة وتعديل المنتجات وتحديد التنفيذ اليدوي أو التسليم الآلي من المخزون.</p>
       </header>
       {categoryError && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">تعذر تحميل الأقسام: {categoryError.message}</div>}
       <Card><h2 className="mb-3 text-xl font-bold">منتج جديد</h2>{form()}</Card>
