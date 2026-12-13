@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { AuthForm } from "@/components/AuthForm";
-import { signIn, signInWithGoogle } from "../actions";
+import { TaimAuthPortal } from "@/components/TaimAuthPortal";
 
 export const metadata: Metadata = { title: "تسجيل الدخول | TAIM STORE" };
 
@@ -18,5 +17,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
             : error === "session"
               ? "تعذّر تأمين جلسة الدخول. يرجى المحاولة مجدداً."
               : undefined;
-  return <AuthForm mode="login" action={signIn} next={next} notice={notice} googleAction={signInWithGoogle} />;
+  return <TaimAuthPortal initialMode="login" next={next} notice={notice} />;
 }
