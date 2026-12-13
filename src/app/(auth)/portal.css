@@ -1,3 +1,4 @@
+@property --ta-a{syntax:'<angle>';initial-value:0deg;inherits:false}
 @import url('https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600&family=Orbitron:wght@800&display=swap');
 .ta-auth-page{--ta-bg:#080614;--ta-bg2:#150f33;--ta-ink:#f3f0ff;--ta-mute:#9d96c8;--ta-line:rgba(255,255,255,.13);--ta-glass:rgba(22,16,52,.62);--ta-field:rgba(255,255,255,.06);--ta-v:#7b4dff;--ta-c:#25e2ff;--ta-err:#ff7a97;--ta-ok:#35e8a6;position:fixed;inset:0;z-index:101;display:grid;place-items:center;min-height:100dvh;padding:28px 16px;color:var(--ta-ink);font-family:'Readex Pro',Tahoma,system-ui,sans-serif;overflow:auto;isolation:isolate;background:var(--ta-bg)}
 html[data-theme="light"] .ta-auth-page{--ta-bg:#f3f0ff;--ta-bg2:#e2d9ff;--ta-ink:#1a1240;--ta-mute:#5f5890;--ta-line:rgba(26,18,64,.16);--ta-glass:rgba(255,255,255,.72);--ta-field:rgba(26,18,64,.05);--ta-err:#c9254b;--ta-ok:#0b8f63}
