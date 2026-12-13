@@ -5,7 +5,7 @@ export function AuthGalaxy(){
  useEffect(()=>{
   const canvas=ref.current,ctx=canvas?.getContext("2d");if(!canvas||!ctx)return;
   const colors=["236,232,255","226,86,255","150,100,255","60,185,255"];
-  let w=0,h=0,dpr=1,raf=0,alive=true,visible=!document.hidden,speed=1,target=1,warp=0,mx=0,my=0,tx=0,ty=0;const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let w=0,h=0,dpr=1,raf=0,alive=true,visible=!document.hidden,speed=1,mx=0,my=0,tx=0,ty=0;const target=1,warp=0;const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   let groups:{r0:number;r:number;a:number;z:number;s:number}[][]=[[],[],[],[]];
   const resize=()=>{dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=w*dpr;canvas.height=h*dpr};
   const build=()=>{groups=[[],[],[],[]];const n=w<700?1100:2400;for(let i=0;i<n;i++){const r0=Math.pow(Math.random(),1.7)*.52+.01,a=(i%3)*2.094+r0*9+(Math.random()-.5)*(1.1-r0*1.3),c=r0<.09?0:r0<.2?1:r0<.34?2:3;groups[c].push({r0,r:r0,a,z:(Math.random()-.5)*.06*(1-r0),s:Math.random()*1.5+.6})}};
