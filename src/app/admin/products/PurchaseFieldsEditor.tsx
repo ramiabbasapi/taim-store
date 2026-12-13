@@ -58,7 +58,7 @@ export default function PurchaseFieldsEditor({ requiredFields, optionalFields }:
           </label>
           <label className="text-sm">نوع الإدخال
             <select value={field.type} onChange={(e) => update(index, { type: e.target.value as FieldRow["type"] })} className="field mt-1">
-              <option value="text">نص</option><option value="password">كلمة مرور مخفية</option><option value="email">بريد إلكتروني</option><option value="number">رقم</option><option value="tel">هاتف</option>
+              <option value="text">نص</option><option value="password">كلمة مرور (تظهر للإدارة)</option><option value="email">بريد إلكتروني</option><option value="number">رقم</option><option value="tel">هاتف</option>
             </select>
           </label>
           <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" checked={field.required} onChange={(e) => update(index, { required: e.target.checked })} /> إلزامي</label>
@@ -66,7 +66,7 @@ export default function PurchaseFieldsEditor({ requiredFields, optionalFields }:
           <p className="text-xs text-muted sm:col-span-4">طلب {index + 1}</p>
         </div>
       ))}
-      <p className="text-xs text-muted">الحد الأقصى 50 حقلاً لكل منتج. حقول كلمة المرور تظهر مخفية أثناء إدخال العميل، وتُتاح للإدارة فقط ضمن تفاصيل الطلب.</p>
+      <p className="text-xs text-muted">الحد الأقصى 50 حقلاً لكل منتج. حقول كلمة المرور تُحفظ ضمن بيانات الطلب وتظهر للإدارة المخوّلة بشكل واضح لإدخالها لدى مزوّد الخدمة.</p>
     </section>
   );
 }
