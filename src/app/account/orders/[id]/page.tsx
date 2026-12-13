@@ -6,7 +6,7 @@ import { DeliveredCodes } from "@/components/shop/DeliveredCodes";
 import OrderRecipientFields from "@/app/admin/orders/OrderRecipientFields";
 import { fmtDateTime, fmtStoredCurrency } from "@/components/shop/format";
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-dynamic";\nconst STATUS_LABEL: Record<string,string> = {processing:"قيد التنفيذ",queued:"قيد التنفيذ",completed:"مقبول",done:"مقبول",rejected:"مرفوض",failed:"مرفوض",refunded:"مسترد",cancelled:"ملغي",pending_confirmation:"بانتظار التأكيد"};
 
 export default async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
   const parsed = z.coerce.number().int().positive().safeParse((await params).id);
@@ -15,7 +15,7 @@ export default async function OrderDetails({ params }: { params: Promise<{ id: s
   const { sb, user } = await requireUser();
   const { data: order, error } = await sb
     .from("orders")
-    .select("id,order_no,user_id,product_id,product_name,target,recipient,qty,price,status,created_at,currency_code,currency_amount,exchange_rate_snapshot,vip_level_snapshot,vip_discount_percent,delivery_type")
+    .select("id,order_no,user_id,product_id,product_name,target,recipient,qty,price,status,created_at,currency_code,currency_amount,exchange_rate_snapshot,vip_level_snapshot,vip_discount_percent,delivery_type,customer_message")
     .eq("id", parsed.data)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -36,15 +36,15 @@ export default async function OrderDetails({ params }: { params: Promise<{ id: s
             <p className="sub">رقم الطلب الداخلي #{order.id}</p>
             <h2>{order.product_name}</h2>
           </div>
-          <span className="st">{order.status}</span>
+          <span className="st">{STATUS_LABEL[order.status]||order.status}</span>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 mt-5">
           <div className="tx-row"><div><small>السعر</small><b>{fmtStoredCurrency(Number(order.currency_amount ?? order.price), order.currency_code)}</b></div></div>
           <div className="tx-row"><div><small>الكمية</small><b>{order.qty}</b></div></div>
-          <div className="tx-row"><div><small>الحالة</small><b>{order.status}</b></div></div>
+          <div className="tx-row"><div><small>الحالة</small><b>{STATUS_LABEL[order.status]||order.status}</b></div></div>
           <div className="tx-row"><div><small>التاريخ</small><b>{fmtDateTime(order.created_at)}</b></div></div>
         </div>
-        {order.target && order.target !== "manual_request" && (
+        {order.customer_message && <div className="mg-info mt-4"><b>رسالة المتجر</b><span className="whitespace-pre-wrap">{order.customer_message}</span></div>}\n        {order.target && order.target !== "manual_request" && (
           <div className="mg-info mt-4"><b>بيانات التنفيذ</b><span dir="ltr">{order.target}</span></div>
         )}
         {order.recipient && typeof order.recipient === "object" && Object.keys(order.recipient).length > 0 && <OrderRecipientFields fields={order.recipient as Record<string, unknown>} definitions={fieldDefinitions} heading="البيانات التي أرسلتها" />}
