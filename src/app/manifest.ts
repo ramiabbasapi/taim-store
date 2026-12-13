@@ -19,9 +19,9 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     theme_color: "#080b18",
     prefer_related_applications: false,
     icons: [
-      { src: "/pwa-icon/192", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/pwa-icon/512", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/pwa-icon/512", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/pwa-icon/192?v=3", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/pwa-icon/512?v=3", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/pwa-icon/512?v=3", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }
