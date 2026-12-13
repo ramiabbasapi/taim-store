@@ -1331,3 +1331,19 @@ body{
  .cat-art{border-radius:18px}
  .app-ic{border-radius:20px}
 }
+
+/* GUEST SHELL: الزائر لا يملك أي قائمة جانبية أو مساحة محجوزة لها */
+.guest-shell,
+.guest-shell.shell,
+body .guest-shell {
+  display:block !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  width:100%;
+  max-width:none;
+  margin:0 auto;
+}
+.guest-shell .shell-main { width:100%; min-width:0; }
+.guest-shell .sidebar,
+.guest-shell .side-scrim,
+.guest-shell .sidebar-toggle,
+.guest-shell .tb-sidebar-toggle { display:none !important; }
