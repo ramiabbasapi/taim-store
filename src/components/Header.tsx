@@ -15,7 +15,7 @@ export async function Header() {
   const logoUrl = safeUrl(settings.logo_url);
   return (
     <header className="topbar">
-      <SidebarToggle />
+      {viewer && <SidebarToggle />}
       {viewer ? <>
         <Link href="/account/wallet" className="tb-wallet" aria-label={t("محفظتي")}>
           <span className="tb-plus"><Icon name="plus" size={16} /></span>
