@@ -1,8 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState, type FormEvent, type PointerEvent } from "react";
+import { useActionState, useEffect, useMemo, useState, type CSSProperties, type FormEvent, type PointerEvent } from "react";
 import Link from "next/link";
-import { EmailSent } from "@/components/auth/EmailSent";
 import { signIn, signInWithGoogle, signUp, type FormState } from "@/app/(auth)/actions";
 
 type Props = { initialMode?: "login" | "register"; next?: string; notice?: string };
@@ -82,7 +81,7 @@ export function TaimAuthPortal({ initialMode = "login", next, notice }: Props) {
           <div className="ta-auth-portal" aria-hidden="true">
             <div className="ta-auth-ring" />
             <div className="ta-auth-core">T</div>
-            <div className="ta-auth-orbit"><span style={{ "--r": "0deg" } as React.CSSProperties}><i>🎮</i></span><span style={{ "--r": "90deg" } as React.CSSProperties}><i>💎</i></span><span style={{ "--r": "180deg" } as React.CSSProperties}><i>⚡</i></span><span style={{ "--r": "270deg" } as React.CSSProperties}><i>🎁</i></span></div>
+            <div className="ta-auth-orbit"><span style={{ "--r": "0deg" } as CSSProperties}><i>🎮</i></span><span style={{ "--r": "90deg" } as React.CSSProperties}><i>💎</i></span><span style={{ "--r": "180deg" } as React.CSSProperties}><i>⚡</i></span><span style={{ "--r": "270deg" } as React.CSSProperties}><i>🎁</i></span></div>
           </div>
           <div className="ta-auth-main">
             <h1>{mode === "login" ? "أهلاً بعودتك" : "ابدأ رحلتك معنا"}</h1>
