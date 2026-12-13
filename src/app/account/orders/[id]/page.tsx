@@ -6,7 +6,8 @@ import { DeliveredCodes } from "@/components/shop/DeliveredCodes";
 import OrderRecipientFields from "@/app/admin/orders/OrderRecipientFields";
 import { fmtDateTime, fmtStoredCurrency } from "@/components/shop/format";
 
-export const dynamic = "force-dynamic";\nconst STATUS_LABEL: Record<string,string> = {processing:"قيد التنفيذ",queued:"قيد التنفيذ",completed:"مقبول",done:"مقبول",rejected:"مرفوض",failed:"مرفوض",refunded:"مسترد",cancelled:"ملغي",pending_confirmation:"بانتظار التأكيد"};
+export const dynamic = "force-dynamic";
+const STATUS_LABEL: Record<string,string> = {processing:"قيد التنفيذ",queued:"قيد التنفيذ",completed:"مقبول",done:"مقبول",rejected:"مرفوض",failed:"مرفوض",refunded:"مسترد",cancelled:"ملغي",pending_confirmation:"بانتظار التأكيد"};
 
 export default async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
   const parsed = z.coerce.number().int().positive().safeParse((await params).id);
@@ -44,7 +45,8 @@ export default async function OrderDetails({ params }: { params: Promise<{ id: s
           <div className="tx-row"><div><small>الحالة</small><b>{STATUS_LABEL[order.status]||order.status}</b></div></div>
           <div className="tx-row"><div><small>التاريخ</small><b>{fmtDateTime(order.created_at)}</b></div></div>
         </div>
-        {order.customer_message && <div className="mg-info mt-4"><b>رسالة المتجر</b><span className="whitespace-pre-wrap">{order.customer_message}</span></div>}\n        {order.target && order.target !== "manual_request" && (
+        {order.customer_message && <div className="mg-info mt-4"><b>رسالة المتجر</b><span className="whitespace-pre-wrap">{order.customer_message}</span></div>}
+        {order.target && order.target !== "manual_request" && (
           <div className="mg-info mt-4"><b>بيانات التنفيذ</b><span dir="ltr">{order.target}</span></div>
         )}
         {order.recipient && typeof order.recipient === "object" && Object.keys(order.recipient).length > 0 && <OrderRecipientFields fields={order.recipient as Record<string, unknown>} definitions={fieldDefinitions} heading="البيانات التي أرسلتها" />}
