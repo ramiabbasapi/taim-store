@@ -57,7 +57,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                       <p className="text-xs text-muted">{order.status}</p>
                     </div>
                   </div>
-                  {order.recipient && typeof order.recipient === "object" && Object.keys(order.recipient as Record<string, unknown>).length > 0 && <OrderRecipientFields fields={order.recipient as Record<string, unknown>} definitions={fieldsByProduct.get(order.product_id) ?? []} />}
+                  {order.recipient && typeof order.recipient === "object" && Object.keys(order.recipient as Record<string, unknown>).length > 0 && <OrderRecipientFields fields={order.recipient as Record<string, unknown>} definitions={fieldsByProduct.get(order.product_id) ?? []} adminOnly />}
                   <p className="mt-2 text-xs text-muted">
                     {new Date(order.created_at).toLocaleString("ar")}
                     {order.provider_ref ? ` · Provider Ref: ${order.provider_ref}` : ""}
