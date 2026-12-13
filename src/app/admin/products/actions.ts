@@ -33,14 +33,18 @@ export async function saveProduct(f:FormData){
  if(purchase_model==="fixed_packages_with_id"&&variants.length===0) throw new Error("نموذج الباقات الثابتة يحتاج إضافة باقة واحدة على الأقل");
  if(!["manual","stock_codes","api"].includes(delivery_type)) throw new Error("اختر طريقة التنفيذ الصحيحة");
  const fulfillment=delivery_type;
- const provider_id=delivery_type==="api"?Number(f.get("provider_id")||0):null;
- const provider_product_id=delivery_type==="api"?Number(f.get("provider_product_id")||0):null;
+ let provider_id:number|null=null;
+ let provider_product_id:number|null=null;
  let provider_sku:string|null=null;
  if(delivery_type==="api"){
-  if(!Number.isSafeInteger(provider_id)||provider_id<1||!Number.isSafeInteger(provider_product_id)||provider_product_id<1)throw new Error("اختر مزود API وخدمته المرتبطة قبل حفظ المنتج");
-  const {data:provider}=await sb.from("providers").select("id,active").eq("id",provider_id).maybeSingle();
-  const {data:providerProduct}=await sb.from("provider_products").select("id,provider_id,external_sku,active").eq("id",provider_product_id).maybeSingle();
-  if(!provider?.active||!providerProduct?.active||providerProduct.provider_id!==provider_id)throw new Error("المزود أو الخدمة الخارجية غير مفعّلين أو لا يتبعان بعضهما");
+  const selectedProviderId=Number(f.get("provider_id")||0);
+  const selectedProviderProductId=Number(f.get("provider_product_id")||0);
+  if(!Number.isSafeInteger(selectedProviderId)||selectedProviderId<1||!Number.isSafeInteger(selectedProviderProductId)||selectedProviderProductId<1)throw new Error("اختر مزود API وخدمته المرتبطة قبل حفظ المنتج");
+  const {data:provider}=await sb.from("providers").select("id,active").eq("id",selectedProviderId).maybeSingle();
+  const {data:providerProduct}=await sb.from("provider_products").select("id,provider_id,external_sku,active").eq("id",selectedProviderProductId).maybeSingle();
+  if(!provider?.active||!providerProduct?.active||providerProduct.provider_id!==selectedProviderId)throw new Error("المزود أو الخدمة الخارجية غير مفعّلين أو لا يتبعان بعضهما");
+  provider_id=selectedProviderId;
+  provider_product_id=selectedProviderProductId;
   provider_sku=providerProduct.external_sku;
  }
  if(delivery_type==="stock_codes"&&max_qty>100) throw new Error("حد الكمية لمنتجات الأكواد الرقمية هو 100 كود لكل طلب");
