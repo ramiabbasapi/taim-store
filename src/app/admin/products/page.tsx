@@ -1,6 +1,7 @@
 import { requirePermission } from "@/lib/auth";
 import { Card, Empty } from "@/components/ui";
 import { archiveProduct, saveProduct } from "./actions";
+import PurchaseFieldsEditor from "./PurchaseFieldsEditor";
 
 export const dynamic = "force-dynamic";
 
@@ -38,27 +39,22 @@ type ProductRow = {
 };
 
 type CategoryRow = { id: number; title: string; parent_id: number | null };
-type ProviderRow = { id: number; name: string; code: string; active: boolean; mode: string };
 
 export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
   const { sb } = await requirePermission("products.manage");
   const params = await searchParams;
   const editId = Number(params.edit || 0);
-  const [{ data: productData, error }, { data: categoryData, error: categoryError }, { data: providerData, error: providerError }] = await Promise.all([
+  const [{ data: productData, error }, { data: categoryData, error: categoryError }] = await Promise.all([
     sb.from("products")
       .select("id,name,name_en,category_id,unit_price,min_qty,max_qty,active,is_featured,image_url,short_description_ar,short_description_en,description_ar,description_en,unit,target_label,target_regex,requirements_ar,requirements_en,delivery_type,fulfillment,sort,provider_id,provider_sku,provider_product_id,provider_field_map,required_fields,optional_fields,purchase_model,product_variants(id,name_ar,name_en,amount,price,cost_price,provider_sku,provider_product_id,sort,active)")
       .order("id", { ascending: false }).limit(100),
     sb.from("categories").select("id,title,title_en,parent_id").order("sort"),
-    sb.from("providers").select("id,name,code,active,mode").order("name"),
   ]);
   const products = productData as ProductRow[] | null;
   const categories = categoryData as CategoryRow[] | null;
-  const providers = providerData as ProviderRow[] | null;
 
   const form = (product?: ProductRow) => {
-    const deliveryType = product?.delivery_type === "manual" && product.fulfillment === "api"
-      ? "api"
-      : product?.delivery_type || "manual";
+    const deliveryType = product?.delivery_type === "stock_codes" ? "stock_codes" : "manual";
     return (
       <form action={saveProduct} className="grid gap-3 sm:grid-cols-2">
         {product && <input type="hidden" name="id" value={product.id} />}
@@ -86,28 +82,16 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
         <label className="text-sm">تعليمات الشراء بالعربية<input name="requirements_ar" defaultValue={product?.requirements_ar || ""} className="field mt-1" /></label>
         <label className="text-sm">Purchase instructions EN<input name="requirements_en" defaultValue={product?.requirements_en || ""} className="field mt-1" /></label>
         <label className="text-sm">نموذج الشراء<select name="purchase_model" defaultValue={product?.purchase_model || "manual_quantity_with_id"} className="field mt-1"><option value="fixed_packages_with_id">باقات ثابتة + Player ID</option><option value="instant_purchase">شراء فوري — بطاقة/فئة وكمية</option><option value="manual_quantity_with_id">كمية يدوية + ID</option></select></label>
-        <label className="text-sm">نموذج البيع والتنفيذ
+        <label className="text-sm">التنفيذ
           <select name="delivery_type" defaultValue={deliveryType} className="field mt-1">
-            <option value="manual">خدمة رقمية — تنفيذ يدوي</option><option value="api">شحن حساب — مزود API</option>
-            <option value="stock_codes">بطاقة/كود رقمي — تسليم المخزون</option><option value="staff">خدمة مخصصة — موظف</option>
+            <option value="manual">تنفيذ يدوي</option>
+            <option value="stock_codes">تنفيذ آلي — تسليم تلقائي من المخزون</option>
           </select>
+          <span className="mt-1 block text-xs text-muted">التنفيذ اليدوي يظهر في لوحة الطلبات لتنفّذه وتؤكد إتمامه. التنفيذ الآلي يسلّم الأكواد المتوفرة في المخزون فقط.</span>
         </label>
-        <label className="text-sm">مزود API
-          <select name="provider_id" defaultValue={product?.provider_id || ""} className="field mt-1">
-            <option value="">بدون مزود — تنفيذ يدوي</option>
-            {providers?.map((provider) => <option key={provider.id} value={provider.id}>{provider.name} ({provider.code}) · {provider.mode}{!provider.active ? " · معطّل" : ""}</option>)}
-          </select>
-        </label>
-        <label className="text-sm">كود المنتج لدى المزود<input name="provider_sku" defaultValue={product?.provider_sku || ""} className="field mt-1" placeholder="SKU / service_id" /></label>
-        <label className="text-sm">معرّف منتج المزود (اختياري)<input name="provider_product_id" type="number" min="1" defaultValue={product?.provider_product_id || ""} className="field mt-1" /></label>
-        <label className="text-sm sm:col-span-2">خريطة حقول API بصيغة JSON
-          <textarea name="provider_field_map" rows={4} defaultValue={JSON.stringify(product?.provider_field_map || {}, null, 2)} className="field mt-1 font-mono text-xs" dir="ltr" placeholder={'{\n  "player_id": "order.target",\n  "service": "product.sku",\n  "quantity": "order.qty"\n}'} />
-          <span className="mt-1 block text-xs text-muted">مفاتيح JSON هي أسماء الحقول التي يتوقعها المزود، والقيم مسارات البيانات داخل order / product / provider_product.</span>
-        </label>
-        <label className="text-sm sm:col-span-2">حقول الشراء المطلوبة بصيغة JSON
-          <textarea name="required_fields" rows={6} defaultValue={JSON.stringify(product?.required_fields || [{ key:"target",label_ar:"المعرّف أو رقم الحساب",label_en:"Account ID",type:"text",required:true,min_length:6,max_length:64 }], null, 2)} className="field mt-1 font-mono text-xs" dir="ltr" />
-          <span className="mt-1 block text-xs text-muted">كل حقل يحتاج key وlabel_ar وlabel_en ونوع text أو number أو email أو tel. تدعم حقول pattern وmin_length وmax_length وplaceholder_ar وhelp_ar.</span>
-        </label>
+        <div className="sm:col-span-2">
+          <PurchaseFieldsEditor requiredFields={Array.isArray(product?.required_fields) ? product.required_fields as Record<string, unknown>[] : []} optionalFields={Array.isArray(product?.optional_fields) ? product.optional_fields as Record<string, unknown>[] : []} />
+        </div>
         <label className="text-sm sm:col-span-2">الباقات / الفئات بصيغة JSON<textarea name="variants_json" rows={6} defaultValue={JSON.stringify((product?.product_variants||[]).filter(v=>v.active).map(v=>({...v,price:Number(v.price),cost_price:Number(v.cost_price),amount:Number(v.amount)})),null,2)} className="field mt-1 font-mono text-xs" dir="ltr" placeholder={'[{"name_ar":"60 UC","price":1.5,"cost_price":1.2,"amount":60}]'}/><span className="mt-1 block text-xs text-muted">أضف الباقات أو الفئات مع السعر والتكلفة والكمية. الباقات المحذوفة تُعطّل ولا تُحذف من سجل قاعدة البيانات.</span></label>
         <label className="text-sm sm:col-span-2">حقول الشراء الاختيارية بصيغة JSON
           <textarea name="optional_fields" rows={5} defaultValue={JSON.stringify(product?.optional_fields || [], null, 2)} className="field mt-1 font-mono text-xs" dir="ltr" />
@@ -129,7 +113,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
         <h1 className="text-3xl font-bold">إدارة المنتجات</h1>
         <p className="mt-1 text-sm text-muted">إضافة وتعديل المنتجات وربط كل منتج بمزود مستقل أو تركه للتنفيذ اليدوي.</p>
       </header>
-      {(categoryError || providerError) && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">تعذر تحميل بيانات الأقسام أو المزودين: {[categoryError?.message, providerError?.message].filter(Boolean).join(" · ")}</div>}
+      {categoryError && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">تعذر تحميل الأقسام: {categoryError.message}</div>}
       <Card><h2 className="mb-3 text-xl font-bold">منتج جديد</h2>{form()}</Card>
       {error ? <Empty title="تعذر تحميل المنتجات" hint={error.message} /> : products?.map((product) => (
         <Card key={product.id} className="space-y-3">
