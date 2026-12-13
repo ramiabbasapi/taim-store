@@ -22,7 +22,7 @@ export default function PurchaseFieldsEditor({ requiredFields, optionalFields }:
     ...requiredFields.map((f, i) => normalize(f, i, true)),
     ...optionalFields.map((f, i) => normalize(f, requiredFields.length + i, false)),
   ]);
-  const [nextId, setNextId] = useState(fields.length + 1);
+  const [nextId, setNextId] = useState(() => Math.max(fields.length, ...fields.map((field) => Number(/^custom_(\\d+)$/.exec(field.key)?.[1] || 0))) + 1);
   const required = fields.filter((f) => f.required);
   const optional = fields.filter((f) => !f.required);
 
@@ -51,7 +51,7 @@ export default function PurchaseFieldsEditor({ requiredFields, optionalFields }:
           </label>
           <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" checked={field.required} onChange={(e) => update(index, { required: e.target.checked })} /> إلزامي</label>
           <button type="button" onClick={() => setFields((current) => current.filter((_, i) => i !== index))} className="rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-500">حذف</button>
-          <p className="text-xs text-muted sm:col-span-4">حقل {index + 1}</p>
+          <p className="text-xs text-muted sm:col-span-4">طلب {index + 1}</p>
         </div>
       ))}
       <p className="text-xs text-muted">الحد الأقصى 50 حقلاً لكل منتج. حقول كلمة المرور تظهر مخفية أثناء إدخال العميل، وتُتاح للإدارة فقط ضمن تفاصيل الطلب.</p>
