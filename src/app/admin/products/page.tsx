@@ -7,7 +7,10 @@ export const dynamic = "force-dynamic";
 
 type ProductRow = {
   id: number;
-  purchase_model: string;\n  response_mode?: string;\n  success_message_ar?: string;\n  failure_message_ar?: string;
+  purchase_model: string;
+  response_mode?: string;
+  success_message_ar?: string;
+  failure_message_ar?: string;
   product_variants?: {id:number;name_ar:string;name_en:string;amount:number|string;price:number|string;cost_price:number|string;provider_sku:string|null;provider_product_id:number|null;sort:number;active:boolean}[];
   name: string;
   name_en: string | null;
@@ -38,7 +41,9 @@ type ProductRow = {
   sort: number;
 };
 
-type CategoryRow = { id: number; title: string; parent_id: number | null };\ntype ProviderRow = {id:number;name:string;active:boolean};\ntype ProviderProductRow = {id:number;provider_id:number;external_name:string;external_sku:string;active:boolean};
+type CategoryRow = { id: number; title: string; parent_id: number | null };
+type ProviderRow = {id:number;name:string;active:boolean};
+type ProviderProductRow = {id:number;provider_id:number;external_name:string;external_sku:string;active:boolean};
 
 export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
   const { sb } = await requirePermission("products.manage");
@@ -49,9 +54,13 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
       .select("id,name,name_en,category_id,unit_price,min_qty,max_qty,active,is_featured,image_url,short_description_ar,short_description_en,description_ar,description_en,unit,target_label,target_regex,requirements_ar,requirements_en,delivery_type,fulfillment,sort,provider_id,provider_sku,provider_product_id,provider_field_map,required_fields,optional_fields,purchase_model,response_mode,success_message_ar,failure_message_ar,product_variants(id,name_ar,name_en,amount,price,cost_price,provider_sku,provider_product_id,sort,active)")
       .order("id", { ascending: false }).limit(100),
     sb.from("categories").select("id,title,title_en,parent_id").order("sort"),
+    sb.from("providers").select("id,name,active").order("name"),
+    sb.from("provider_products").select("id,provider_id,external_name,external_sku,active").order("external_name").limit(1000),
   ]);
   const products = productData as ProductRow[] | null;
-  const categories = categoryData as CategoryRow[] | null;\n  const providers = (providerData||[]) as ProviderRow[];\n  const providerProducts = (providerProductData||[]) as ProviderProductRow[];
+  const categories = categoryData as CategoryRow[] | null;
+  const providers = (providerData||[]) as ProviderRow[];
+  const providerProducts = (providerProductData||[]) as ProviderProductRow[];
 
   const form = (product?: ProductRow) => {
     const deliveryType = product?.delivery_type === "stock_codes" ? "stock_codes" : product?.delivery_type === "api" || product?.fulfillment === "api" ? "api" : "manual";
