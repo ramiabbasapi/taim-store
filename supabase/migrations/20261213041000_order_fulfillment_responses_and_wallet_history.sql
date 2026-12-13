@@ -133,3 +133,32 @@ revoke all on function public.admin_review_order(bigint,text,text,text) from pub
 grant execute on function public.admin_review_order(bigint,text,text,text) to authenticated;
 revoke all on function public.admin_send_order_message(bigint,text) from public,anon;
 grant execute on function public.admin_send_order_message(bigint,text) to authenticated;
+
+
+-- Mark definitive provider failures as failed for the customer, while ambiguous outcomes stay in manual review.
+create or replace function public.fail_provider_job(
+ p_queue_id bigint,p_lock_token uuid,p_error text,p_retryable boolean,
+ p_retry_delay_seconds integer default 60,p_final_failure boolean default false
+) returns void
+language plpgsql security definer
+set search_path to 'pg_catalog','public','private'
+as $function$
+declare v_order bigint; v_attempts integer; v_max integer;
+begin
+ if current_user not in ('postgres','service_role','supabase_admin') then raise exception 'service role required'; end if;
+ update public.provider_queue set last_error=left(coalesce(p_error,'provider failure'),1000),
+   status=case when p_retryable and attempts<max_attempts then 'failed' else 'manual_review' end,
+   next_attempt_at=now()+make_interval(secs=>greatest(10,least(coalesce(p_retry_delay_seconds,60),86400))),
+   locked_at=null,lock_token=null
+ where id=p_queue_id and status='processing' and lock_token=p_lock_token
+ returning order_id,attempts,max_attempts into v_order,v_attempts,v_max;
+ if v_order is null then raise exception 'job lock mismatch'; end if;
+ update public.orders set status=case when p_retryable and v_attempts<v_max then 'queued'
+   when p_final_failure then 'failed' else 'manual_review' end,
+   error=left(coalesce(p_error,'provider failure'),1000),
+   last_error=left(coalesce(p_error,'provider failure'),1000),updated_at=now()
+ where id=v_order;
+end
+$function$;
+revoke all on function public.fail_provider_job(bigint,uuid,text,boolean,integer,boolean) from public,anon,authenticated;
+grant execute on function public.fail_provider_job(bigint,uuid,text,boolean,integer,boolean) to service_role;
