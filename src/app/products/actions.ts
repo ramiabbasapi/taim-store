@@ -120,9 +120,17 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
     }
   }
 
+  const fieldMeta = Object.fromEntries(configs.flatMap((raw) => {
+    if (!raw || typeof raw !== "object") return [];
+    const cfg = raw as Record<string, unknown>;
+    if (typeof cfg.key !== "string" || !cfg.key) return [];
+    return [[cfg.key, { label: String(cfg.label_ar || cfg.label_en || cfg.key), type: String(cfg.type || "text") }]];
+  }));
+  const recipientSnapshot = (Object.keys(fieldMeta).length ? { ...recipient, __field_meta: fieldMeta } : recipient) as unknown as Record<string, string>;
+
   const v4 = await sb.rpc("place_order_v4", {
     p_product: r.data.product, p_variant: r.data.variant, p_target: target, p_qty: r.data.qty,
-    p_idem: r.data.idem, p_currency: r.data.currency, p_recipient: recipient,
+    p_idem: r.data.idem, p_currency: r.data.currency, p_recipient: recipientSnapshot,
   });
   let data = v4.data;
   let error = v4.error;
