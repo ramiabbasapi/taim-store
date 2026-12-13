@@ -51,6 +51,7 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
     .eq("is_archived", false)
     .maybeSingle();
   if (productError || !product) return { error: "المنتج غير متاح أو تعذر التحقق منه" };
+  if (product.delivery_type === "api") return { error: "هذا المنتج لم يعد يستخدم التنفيذ عبر API. يرجى تحديث نموذج المنتج من لوحة الإدارة." };
 
   const requiredRaw = Array.isArray(product.required_fields) ? product.required_fields : [];
   const optionalRaw = Array.isArray(product.optional_fields) ? product.optional_fields : [];
@@ -98,16 +99,18 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
   if (product.purchase_model === "fixed_packages_with_id" && !r.data.variant) return { error: "اختر إحدى الباقات قبل المتابعة" };
   let target = product.purchase_model === "instant_purchase" ? "digital_code" : r.data.target?.trim() || recipient.target?.trim() || "";
   if (!target) {
-    const first = requiredRaw.find((raw) => raw && typeof raw === "object" && typeof (raw as Record<string, unknown>).key === "string");
-    if (first && typeof first === "object") {
-      const key = (first as Record<string, unknown>).key;
+    const targetField = requiredRaw.find((raw) => raw && typeof raw === "object" && ["target", "Player_ID", "player_id"].includes(String((raw as Record<string, unknown>).key)));
+    if (targetField && typeof targetField === "object") {
+      const key = (targetField as Record<string, unknown>).key;
       if (typeof key === "string") target = recipient[key] || "";
+    } else if (configs.length > 0) {
+      target = "manual_request";
     }
   }
   if (product.delivery_type === "stock_codes" || product.delivery_type === "staff" || product.purchase_model === "instant_purchase") target = target || "digital_code";
   if (!target) return { error: "أدخل المعرّف أو البيانات المطلوبة" };
   if (target.length > 64) return { error: "البيانات المدخلة طويلة جداً" };
-  if (typeof product.target_regex === "string" && product.target_regex && target !== "digital_code") {
+  if (typeof product.target_regex === "string" && product.target_regex && target !== "digital_code" && target !== "manual_request") {
     try {
       if (!new RegExp(product.target_regex).test(target)) return { error: "قيمة التنفيذ لا تطابق التنسيق المطلوب" };
     } catch {
