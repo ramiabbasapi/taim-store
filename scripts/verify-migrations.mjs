@@ -31,6 +31,7 @@ const expected = [
   '20261213002728_disable_unpriced_eur_currency_until_rate_support.sql',
   '20261213002927_record_manual_order_completion_timestamp.sql',
   '20261213003250_enforce_minimum_checkout_amount_for_usd_wallet_precision.sql',
+  '20261213003342_align_local_order_total_with_wallet_rounding.sql',
 ];
 
 const errors = [];
