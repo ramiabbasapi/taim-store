@@ -82,7 +82,7 @@ export async function toShopProducts(rows: RawProduct[], lang: Lang = "ar"): Pro
   return rows.map((r) => {
     const deliveryType = r.delivery_type === "stock_codes" ? "stock_codes" : r.delivery_type === "api" || r.fulfillment === "api" ? "api" : "manual";
     const target = r.target_label || "";
-    const purchaseModel = r.purchase_model === "fixed_packages_with_id" || r.purchase_model === "instant_purchase" || r.purchase_model === "manual_quantity_with_id" ? r.purchase_model : deliveryType === "stock_codes" ? "instant_purchase" : (byProduct.get(r.id)?.length ? "fixed_packages_with_id" : "manual_quantity_with_id");
+    const purchaseModel = r.purchase_model === "fixed_packages_with_id" || r.purchase_model === "instant_purchase" || r.purchase_model === "manual_quantity_with_id" || r.purchase_model === "custom_fields" ? r.purchase_model : deliveryType === "stock_codes" ? "instant_purchase" : (byProduct.get(r.id)?.length ? "fixed_packages_with_id" : "manual_quantity_with_id");
     const purchaseKind = purchaseModel === "instant_purchase" || deliveryType === "stock_codes" ? "card" :
       /player|id|حساب|معرف|رقم/i.test(target) ? "topup" : "digital";
     return {
