@@ -10,14 +10,14 @@ import { fmtDateTime, fmtSyp, fmtUsd } from "@/components/shop/format";
 export const dynamic = "force-dynamic";
 const SHOW = 200;
 
-type Row = { id: number; kind: string; amount: number | string; note: string | null; created_at: string; balance_after: number | string | null };
+type Row = { id: number; kind: string; amount: number | string; note: string | null; created_at: string; balance_after: number | string | null };\ntype DepositRow = {id:number;method_name:string;amount:number|string;credit:number|string;currency_code:string;exchange_rate_snapshot:number|string;status:string;created_at:string;txn:string};
 
 export default async function Wallet({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; kind?: string }> }) {
   const sp = await searchParams;
   const { t } = await getT();
   const { sb, user } = await requireUser();
   const r = parseRange(sp);
-  const [{ data: p }, { data, error }, { data: pending }, rate] = await Promise.all([
+  const [{ data: p }, { data, error }, { data: pending }, {data: depositRows}, rate] = await Promise.all([
     sb.from("profiles").select("balance,preferred_currency").eq("id", user.id).single(),
     sb.from("ledger").select("id,kind,amount,note,created_at,balance_after").gte("created_at", r.gte).lt("created_at", r.lt).order("id", { ascending: false }).limit(2000),
     sb.from("topups").select("credit").eq("status", "pending"),
@@ -29,7 +29,7 @@ export default async function Wallet({ searchParams }: { searchParams: Promise<{
   for (const x of all) {
     count[x.kind] = (count[x.kind] ?? 0) + 1;
     if (x.kind === "order") purchases += Math.abs(Number(x.amount));
-    if (x.kind === "topup") deposits += Number(x.amount);
+    if (x.kind === "deposit" || x.kind === "topup") deposits += Number(x.amount);
   }
   const waiting = (pending ?? []).reduce((s, x) => s + Number(x.credit), 0);
   const rows = (r.kind ? all.filter((x) => x.kind === r.kind) : all).slice(0, SHOW);
@@ -59,6 +59,21 @@ export default async function Wallet({ searchParams }: { searchParams: Promise<{
         <button className="btn-ghost" style={{ height: 46 }}>{t("تطبيق")}</button>
         <Link href="/account/wallet/deposit" className="btn-solid"><Icon name="plus" size={18} />{t("إيداع")}</Link>
       </form>
+
+      <section style={{ marginTop: 24 }}>
+        <h2 style={{ margin: "6px 0 12px", fontSize: 20, fontWeight: 800 }}>سجل شحن الرصيد</h2>
+        {!depositRows?.length ? <div className="empty-state"><Icon name="wallet" size={56}/><b>لا توجد عمليات شحن ضمن الفترة المحددة</b></div> :
+          <div className="tx-list">
+            {(depositRows as DepositRow[]).map((d) => {
+              const statusLabel = d.status === "completed" || d.status === "approved" ? "مقبول" : d.status === "rejected" ? "مرفوض" : "قيد المراجعة";
+              const sourceAmount = `${Number(d.amount).toLocaleString("en-US",{maximumFractionDigits:2})} ${d.currency_code}`;
+              return <article className="tx-row" key={d.id}>
+                <div className="min-w-0"><b>{d.method_name}</b><p>{fmtDateTime(d.created_at)}</p><p className="text-xs text-muted">رقم العملية: <span dir="ltr">{d.txn}</span></p><p className="text-xs text-muted">المبلغ المحوّل: {sourceAmount} · سعر الصرف: {Number(d.exchange_rate_snapshot).toLocaleString("en-US")}</p></div>
+                <div className="tx-amt"><b>+{fmtUsd(Number(d.credit))}</b><small className={d.status==="rejected"?"neg":d.status==="completed"||d.status==="approved"?"pos":""}>{statusLabel}</small></div>
+              </article>;
+            })}
+          </div>}
+      </section>
 
       <h2 style={{ margin: "6px 0 0", fontSize: 20, fontWeight: 800 }}>{t("سجل المعاملات")}</h2>
       <div className="chip-row" role="group" aria-label={t("نوع الحركة")}>
