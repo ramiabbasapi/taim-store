@@ -8,13 +8,25 @@ type FieldRow = {
   label_en: string;
   type: "text" | "number" | "email" | "tel" | "password";
   required: boolean;
+  min_length?: number;
+  max_length?: number;
+  pattern?: string;
+  placeholder_ar?: string;
+  help_ar?: string;
 };
 
 function normalize(raw: Record<string, unknown>, index: number, required: boolean): FieldRow {
   const key = typeof raw.key === "string" && /^[a-zA-Z0-9_.-]{1,64}$/.test(raw.key) ? raw.key : `field_${index + 1}`;
   const label = typeof raw.label_ar === "string" ? raw.label_ar : typeof raw.label_en === "string" ? raw.label_en : "";
   const type = ["text", "number", "email", "tel", "password"].includes(String(raw.type)) ? raw.type as FieldRow["type"] : "text";
-  return { key, label_ar: label, label_en: label, type, required };
+  return {
+    key, label_ar: label, label_en: label, type, required,
+    ...(typeof raw.min_length === "number" ? { min_length: raw.min_length } : {}),
+    ...(typeof raw.max_length === "number" ? { max_length: raw.max_length } : {}),
+    ...(typeof raw.pattern === "string" ? { pattern: raw.pattern } : {}),
+    ...(typeof raw.placeholder_ar === "string" ? { placeholder_ar: raw.placeholder_ar } : {}),
+    ...(typeof raw.help_ar === "string" ? { help_ar: raw.help_ar } : {}),
+  };
 }
 
 export default function PurchaseFieldsEditor({ requiredFields, optionalFields }: { requiredFields: Record<string, unknown>[]; optionalFields: Record<string, unknown>[] }) {
