@@ -73,8 +73,8 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
         <label className="text-sm">الحد الأعلى<input name="max_qty" type="number" min="1" max={deliveryType === "stock_codes" ? 100 : undefined} defaultValue={product?.max_qty || (deliveryType === "stock_codes" ? 100 : 100000)} className="field mt-1" />
           <span className="mt-1 block text-xs text-muted">لمنتجات الأكواد الرقمية، اجعل الحد الأعلى 100 كود أو أقل.</span>
         </label>
-        <label className="text-sm">بيان شراء المنتج (Player ID / رقم حساب / بيانات أخرى)<input name="target_label" defaultValue={product?.target_label || "Player ID"} className="field mt-1" /></label>
-        <label className="text-sm">قالب التحقق من بيانات العميل<input name="target_regex" defaultValue={product?.target_regex || "^[0-9]{6,12}$"} className="field mt-1" /></label>
+        <label className="text-sm">بيان شراء المنتج (Player ID / رقم حساب / بيانات أخرى)<input name="target_label" defaultValue={product?.target_label || "بيانات الطلب"} className="field mt-1" /></label>
+        <label className="text-sm">قالب التحقق من بيانات العميل<input name="target_regex" defaultValue={product?.target_regex || ".*"} className="field mt-1" /></label>
         <label className="text-sm">وصف مختصر عربي<input name="short_description_ar" defaultValue={product?.short_description_ar || ""} className="field mt-1" /></label>
         <label className="text-sm">Short description EN<input name="short_description_en" defaultValue={product?.short_description_en || ""} className="field mt-1" /></label>
         <label className="text-sm sm:col-span-2">الوصف العربي<textarea name="description_ar" rows={3} defaultValue={product?.description_ar || ""} className="field mt-1" /></label>
