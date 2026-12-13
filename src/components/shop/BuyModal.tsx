@@ -67,11 +67,6 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
   }]);
 
   useEffect(() => {
-    if (fixedPackage || !canMeetMinimum) return;
-    setQty((current) => Math.max(effectiveMinQty, Math.min(current || effectiveMinQty, maxAllowedQty)));
-  }, [fixedPackage, canMeetMinimum, effectiveMinQty, maxAllowedQty]);
-
-  useEffect(() => {
     if (reviewPhase !== "countdown") return;
     if (countdown <= 0) {
       setReviewPhase("ready");
@@ -119,7 +114,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
 
           <div className="mg-grid">
             {showQuantity ? <label className="mg-pill"><span>{t("العدد")}{p.unit ? ` (${p.unit})` : ""}</span>
-              <input name="qty" type="number" inputMode="numeric" required value={qty || ""} min={effectiveMinQty} max={maxAllowedQty} onChange={(e) => setQty(Number(e.target.value))} />
+              <input name="qty" type="number" inputMode="numeric" required value={safeQty || ""} min={effectiveMinQty} max={maxAllowedQty} onChange={(e) => setQty(Number(e.target.value))} />
             </label> : <input type="hidden" name="qty" value="1" />}
             <div className="mg-pill"><span>{t("الإجمالي")}</span><output dir="ltr" style={{ textAlign: "start" }}>{showTotal(unit * safeQty)}</output></div>
             {p.deliveryType === "stock_codes" || instantPurchase
@@ -154,7 +149,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
           {reviewPhase !== "idle" && (
             <div className="mg-review" role="region" aria-label={t("مراجعة الطلب")}>
               <b>{t("مراجعة قبل التأكيد")}</b>
-              <div><span>{p.name}</span><strong dir="ltr">{show(unit * safeQty)}</strong></div>
+              <div><span>{p.name}</span><strong dir="ltr">{showTotal(unit * safeQty)}</strong></div>
               {displayFields.map((field) => fieldValues[field.key] ? (
                 <div key={field.key}><span>{field.label}</span><strong dir="ltr">{field.type === "password" ? "••••••••" : fieldValues[field.key]}</strong></div>
               ) : null)}
