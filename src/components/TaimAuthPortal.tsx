@@ -56,6 +56,9 @@ export function TaimAuthPortal({ initialMode = "login", next, notice }: Props) {
     if (password.length < 8) {
       event.preventDefault(); setLocalError("كلمة المرور يجب أن تكون 8 أحرف على الأقل"); return;
     }
+    if (mode === "register" && (!/\\p{L}/u.test(password) || !/\\d/.test(password))) {
+      event.preventDefault(); setLocalError("أضف حرفاً ورقماً على الأقل إلى كلمة المرور"); return;
+    }
     if (mode === "register" && name.trim().length < 2) {
       event.preventDefault(); setLocalError("اكتب اسمك (حرفان على الأقل)"); return;
     }
@@ -81,7 +84,7 @@ export function TaimAuthPortal({ initialMode = "login", next, notice }: Props) {
           <div className="ta-auth-portal" aria-hidden="true">
             <div className="ta-auth-ring" />
             <div className="ta-auth-core">T</div>
-            <div className="ta-auth-orbit"><span style={{ "--r": "0deg" } as CSSProperties}><i>🎮</i></span><span style={{ "--r": "90deg" } as React.CSSProperties}><i>💎</i></span><span style={{ "--r": "180deg" } as React.CSSProperties}><i>⚡</i></span><span style={{ "--r": "270deg" } as React.CSSProperties}><i>🎁</i></span></div>
+            <div className="ta-auth-orbit"><span style={{ "--r": "0deg" } as CSSProperties}><i>🎮</i></span><span style={{ "--r": "90deg" } as CSSProperties}><i>💎</i></span><span style={{ "--r": "180deg" } as CSSProperties}><i>⚡</i></span><span style={{ "--r": "270deg" } as CSSProperties}><i>🎁</i></span></div>
           </div>
           <div className="ta-auth-main">
             <h1>{mode === "login" ? "أهلاً بعودتك" : "ابدأ رحلتك معنا"}</h1>
