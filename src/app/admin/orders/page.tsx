@@ -4,8 +4,8 @@ import { reviewOrder, refundOrder, sendOrderMessage } from "./actions";
 import OrderRecipientFields from "./OrderRecipientFields";
 
 export const dynamic = "force-dynamic";
-const allowed = ["processing","queued","completed","rejected","failed","refunded","cancelled"];
-const labels: Record<string,string> = { processing:"قيد التنفيذ",queued:"قيد التنفيذ",completed:"مقبول",done:"مقبول",rejected:"مرفوض",failed:"مرفوض",pending_confirmation:"بانتظار التأكيد",refunded:"مسترد",cancelled:"ملغي" };
+const allowed = ["processing","queued","manual_review","completed","rejected","failed","refunded","cancelled"];
+const labels: Record<string,string> = { processing:"قيد التنفيذ",queued:"قيد التنفيذ",completed:"مقبول",done:"مقبول",rejected:"مرفوض",failed:"مرفوض",pending_confirmation:"بانتظار التأكيد",manual_review:"بحاجة لمراجعة",refunded:"مسترد",cancelled:"ملغي" };
 
 export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const { sb } = await requirePermission("orders.view");
