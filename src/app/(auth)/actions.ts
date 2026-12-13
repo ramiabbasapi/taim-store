@@ -21,10 +21,26 @@ const password = z
 const first = (e: z.ZodError) => e.issues[0]?.message ?? "بيانات غير صالحة";
 
 /** رسائل عربية لأخطاء Supabase المعروفة (بدون كشف تفاصيل داخلية). */
-function authMessage(e: { code?: string; status?: number }): string | null {
-  if (e.code === "over_email_send_rate_limit" || e.code === "over_request_rate_limit" || e.status === 429)
-    return "محاولات كثيرة خلال وقت قصير، انتظر دقيقة ثم حاول مجدداً";
-  if (e.code === "weak_password") return "كلمة المرور ضعيفة جداً، اختر كلمة أقوى";
+function authMessage(e: { code?: string; status?: number; message?: string }): string | null {
+  const code = (e.code || "").toLowerCase();
+  const message = (e.message || "").toLowerCase();
+  if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit" || e.status === 429 || message.includes("rate limit"))
+    return "تم تجاوز عدد المحاولات المسموح. انتظر قليلاً ثم حاول مجدداً.";
+  if (code === "weak_password" || message.includes("password") && (message.includes("weak") || message.includes("characters")))
+    return "كلمة المرور ضعيفة أو لا تحقق شروط الأمان. استخدم 8 أحرف على الأقل مع حرف ورقم.";
+  if (code === "email_not_confirmed" || message.includes("email not confirmed"))
+    return "لم يتم تأكيد بريدك الإلكتروني بعد. افتح رسالة التأكيد ثم حاول تسجيل الدخول.";
+  if (code === "invalid_credentials" || message.includes("invalid login credentials"))
+    return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+  if (code === "email_address_invalid" || message.includes("invalid email") || message.includes("unable to validate email"))
+    return "عنوان البريد الإلكتروني غير صالح. تحقق من كتابته وحاول مجدداً.";
+  if (code === "user_already_exists" || code === "email_exists" || message.includes("already registered"))
+    return "يوجد حساب مسجل بهذا البريد الإلكتروني. جرّب تسجيل الدخول بدلاً من إنشاء حساب جديد.";
+  if (code === "signup_disabled" || message.includes("signups not allowed"))
+    return "إنشاء الحسابات متوقف حالياً. يرجى المحاولة لاحقاً.";
+  if (code === "user_banned") return "هذا الحساب موقوف حالياً. تواصل مع إدارة المتجر للمساعدة.";
+  if (code === "same_password") return "اختر كلمة مرور مختلفة عن كلمة المرور الحالية.";
+  if (code === "validation_failed") return "بعض البيانات المدخلة غير صحيحة. راجع الحقول وحاول مجدداً.";
   return null;
 }
 
@@ -49,7 +65,7 @@ export async function signIn(_: FormState, fd: FormData): Promise<FormState> {
     // Supabase يتحقق من كلمة المرور أولاً، فهذا الرد لا يكشف وجود حساب لمن لا يعرف كلمة المرور
     if (error.code === "email_not_confirmed")
       return { error: "بريدك لم يُفعَّل بعد. افتح رسالة التأكيد في بريدك، أو اطلب رسالة جديدة.", step: "unconfirmed", email: r.data.email };
-    return { error: authMessage(error) ?? "البريد أو كلمة المرور غير صحيحة" };
+    return { error: authMessage(error) ?? "تعذّر تسجيل الدخول بسبب مشكلة في التحقق من الحساب. حاول مجدداً بعد التأكد من بياناتك." };
   }
   if (!(await registerCurrentUserSession(sb))) {
     await sb.auth.signOut({ scope: "local" });
@@ -70,7 +86,7 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
     password: r.data.password,
     options: { data: { name: r.data.name, preferred_currency: r.data.currency }, emailRedirectTo: `${site}/auth/callback` },
   });
-  if (error) return { error: authMessage(error) ?? "تعذّر إنشاء الحساب، تحقق من البيانات وحاول مجدداً" };
+  if (error) return { error: authMessage(error) ?? "تعذّر إنشاء الحساب بسبب مشكلة في بيانات التسجيل أو إعدادات المصادقة. حاول مجدداً." };
   if (data.session) {
     if (!(await registerCurrentUserSession(sb))) {
       await sb.auth.signOut({ scope: "local" });
