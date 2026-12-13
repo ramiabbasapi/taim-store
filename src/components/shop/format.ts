@@ -1,4 +1,4 @@
-export const fmtUsd = (n: number) => "$" + new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(n);
+export const fmtUsd = (n: number) => "$" + new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 }).format(n);
 export const fmtSyp = (n: number, unit = "ل.س") => new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(n) + " " + unit;
 export const fmtCurrency = (usd: number, currency: "USD" | "SYP", rate: number, unit = "ل.س") => currency === "SYP" ? (rate > 0 ? fmtSyp(usd * rate, unit) : "سعر الصرف غير متاح") : fmtUsd(usd);
 export const fmtStoredCurrency = (amount: number, currency: string) => {
