@@ -94,8 +94,8 @@ export function TaimAuthPortal({ initialMode = "login", next, notice }: Props) {
               <button type="button" role="tab" aria-selected={mode === "login"} onClick={() => switchMode("login")}>دخول</button>
               <button type="button" role="tab" aria-selected={mode === "register"} onClick={() => switchMode("register")}>حساب جديد</button>
             </div>
-            {mode === "login" && <form action={signInWithGoogle}><button className="ta-auth-google" type="submit">{GOOGLE}<span>المتابعة عبر Google</span></button></form>}
-            {mode === "login" && <div className="ta-auth-or">أو بالبريد</div>}
+            <form action={signInWithGoogle}><button className="ta-auth-google" type="submit">{GOOGLE}<span>المتابعة عبر Google</span></button></form>
+            <div className="ta-auth-or">أو بالبريد</div>
             <form action={mode === "login" ? loginAction : registerAction} onSubmit={submit} noValidate className="ta-auth-form">
               {mode === "register" && <label className="ta-auth-field"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><input name="name" value={name} onChange={e => setName(e.target.value)} placeholder=" " autoComplete="name" /><span>الاسم</span></label>}
               <label className="ta-auth-field"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input name="email" type="email" dir="ltr" value={email} onChange={e => setEmail(e.target.value)} placeholder=" " autoComplete="email" inputMode="email"/><span>البريد الإلكتروني</span></label>
