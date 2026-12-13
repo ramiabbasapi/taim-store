@@ -1,5 +1,6 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -45,6 +46,7 @@ export async function addDigitalCodes(formData: FormData) {
     product_id: productId,
     variant_id: variantId,
     code_value,
+    code_fingerprint: createHash("sha256").update(code_value).digest("hex"),
   })));
   if (error) {
     if (error.code === "23505") throw new Error("يوجد كود مكرر مسبقاً لهذا المنتج؛ لم تُضف أي أكواد من هذه الدفعة");
