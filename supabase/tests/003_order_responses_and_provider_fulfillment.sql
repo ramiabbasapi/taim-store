@@ -15,7 +15,10 @@ BEGIN
   IF position('v_product.provider_id' in pg_get_functiondef('public.create_checkout_intent(bigint,bigint,bigint,text,integer,text,text,jsonb)'::regprocedure))=0 THEN
     RAISE EXCEPTION 'Provider id is not persisted on API orders';
   END IF;
-  IF position('p_final_failure' in pg_get_functiondef('public.fail_provider_job(bigint,uuid,text,boolean,integer,boolean)'::regprocedure))=0 THEN\n    RAISE EXCEPTION 'Definitive provider failure classification is missing';\n  END IF;\n  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='orders_notify_customer_result' AND NOT tgisinternal) THEN
+  IF position('p_final_failure' in pg_get_functiondef('public.fail_provider_job(bigint,uuid,text,boolean,integer,boolean)'::regprocedure))=0 THEN
+    RAISE EXCEPTION 'Definitive provider failure classification is missing';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='orders_notify_customer_result' AND NOT tgisinternal) THEN
     RAISE EXCEPTION 'Order result notification trigger is missing';
   END IF;
   IF NOT has_function_privilege('authenticated','public.admin_review_order(bigint,text,text,text)','EXECUTE') OR
