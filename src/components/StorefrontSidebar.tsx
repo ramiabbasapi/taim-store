@@ -24,9 +24,6 @@ const memberItems: Item[] = [
   { href: "/account/security", icon: "shield", color: "#7C3AED", label: "حسابي" },
   { href: "/account/support", icon: "headset", color: "#2563EB", label: "الدعم والتواصل" },
 ];
-const guestItems: Item[] = [
-  { href: "/", icon: "home", color: "#34d399", label: "الرئيسية" },
-];
 const infoItems: Item[] = [
   { href: "/about", icon: "info", color: "#38bdf8", label: "من نحن" },
   { href: "/terms", icon: "doc", color: "#cbd5e1", label: "سياسة الاستخدام" },
@@ -35,7 +32,7 @@ const infoItems: Item[] = [
 export function StorefrontSidebar(props: {
   viewer: Viewer; storeName: string; logoUrl: string | null; rate: number;
   whatsapp: string | null; telegram: string | null;
-  googleAction: () => Promise<void>; signOutAction: () => Promise<void>; langAction: (f: FormData) => Promise<void>;
+  signOutAction: () => Promise<void>; langAction: (f: FormData) => Promise<void>;
 }) {
   const t = useT();
   const lang = useLang();
@@ -53,7 +50,7 @@ export function StorefrontSidebar(props: {
       <Icon name={i.icon} color={i.color} size={21} /><span>{t(i.label)}</span>{i.badge && <em className="side-badge" style={{ fontStyle: "normal" }}>{t(i.badge)}</em>}
     </Link>
   );
-  const balanceLabel = viewer ? fmtCurrency(viewer.balance, viewer.currency, rate) : "";
+  const balanceLabel = fmtCurrency(viewer.balance, viewer.currency, rate);
 
   return <>
     <button type="button" className="side-scrim" onClick={closeSidebarOnMobile} aria-label={t("إغلاق القائمة")} />
@@ -63,29 +60,19 @@ export function StorefrontSidebar(props: {
         <span><b>{storeName}</b><small>{t("متجرك الرقمي الموثوق")}</small></span>
       </Link>
 
-      {viewer ? <>
-        <div className="side-user">
-          <div className="side-avatar">{viewer.name.trim()[0]?.toUpperCase() || "T"}</div>
-          <b>{viewer.name || t("عميل TAIM")}</b>
-          <span className="side-tier">VIP {viewer.vip} ★</span>
-          <span className="side-balance" dir="ltr">{balanceLabel}</span>
-        </div>
-        <div className="side-actions">
-          <Link href="/account/notifications" className="round-btn" aria-label={t("الإشعارات")} onClick={closeSidebarOnMobile}><Icon name="bell" size={18} /></Link>
-          <Link href="/account/security" className="round-btn" aria-label={t("حسابي")} onClick={closeSidebarOnMobile}><Icon name="user" size={18} /></Link>
-          <form action={props.signOutAction}><button className="round-btn" aria-label={t("تسجيل الخروج")} title={t("تسجيل الخروج")}><Icon name="logout" size={18} /></button></form>
-        </div>
-      </> : (
-        <div className="side-login">
-          <h3>{t("تسجيل الدخول")}</h3>
-          <p>{t("قم بتسجيل الدخول وتمتع بتجربة شراء سهلة")}</p>
-          <Link href="/login" className="btn-pill solid" onClick={closeSidebarOnMobile}><Icon name="login" size={17} />{t("تسجيل الدخول")}</Link>
-          <form action={props.googleAction}><button className="btn-pill light"><b style={{ fontSize: 16 }}>G</b>{t("تسجيل بواسطة غوغل")}</button></form>
-          <Link href="/register" className="btn-pill" style={{ marginTop: 9, color: "inherit", border: "1px solid rgba(255,255,255,.25)" }} onClick={closeSidebarOnMobile}>{t("إنشاء حساب جديد")}</Link>
-        </div>
-      )}
+      <div className="side-user">
+        <div className="side-avatar">{viewer.name.trim()[0]?.toUpperCase() || "T"}</div>
+        <b>{viewer.name || t("عميل TAIM")}</b>
+        <span className="side-tier">VIP {viewer.vip} ★</span>
+        <span className="side-balance" dir="ltr">{balanceLabel}</span>
+      </div>
+      <div className="side-actions">
+        <Link href="/account/notifications" className="round-btn" aria-label={t("الإشعارات")} onClick={closeSidebarOnMobile}><Icon name="bell" size={18} /></Link>
+        <Link href="/account/security" className="round-btn" aria-label={t("حسابي")} onClick={closeSidebarOnMobile}><Icon name="user" size={18} /></Link>
+        <form action={props.signOutAction}><button className="round-btn" aria-label={t("تسجيل الخروج")} title={t("تسجيل الخروج")}><Icon name="logout" size={18} /></button></form>
+      </div>
 
-      <nav className="side-nav">{(viewer ? memberItems : guestItems).map(link)}</nav>
+      <nav className="side-nav">{memberItems.map(link)}</nav>
       {viewer?.isAdmin && <nav className="side-nav side-admin-nav"><Link href="/admin/dashboard" onClick={closeSidebarOnMobile} className={path.startsWith("/admin") ? "active" : ""}><Icon name="shield" color="#38bdf8" size={21} /><span>{t("لوحة تحكم الإدارة")}</span><em className="side-badge">ADMIN</em></Link></nav>}
       <nav className="side-nav side-secondary-nav">
         {infoItems.map(link)}
