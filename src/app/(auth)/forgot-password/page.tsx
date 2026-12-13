@@ -1,7 +1,1 @@
-import type { Metadata } from "next";
-import { AuthForm } from "@/components/AuthForm";
-import { requestReset } from "../actions";
-
-export const metadata: Metadata = { title: "Ø§Ø³ØªØ¹Ø§Ø¯Ø© ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ± | TAIM STORE" };
-
-export default function Page() { return <AuthForm mode="forgot" action={requestReset} />; }
+Šjh®Ûr¥ãµ§Zµ§ë¢iŞÆØ¦¦ŠíM¨¦ëa>ŠíjWë¢oÜ¢jhéí³ôÚŠ`.¶è®Ö¥{h®×(ËfzÖjÖŒzÖjÖ
