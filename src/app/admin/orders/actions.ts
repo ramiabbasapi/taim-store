@@ -60,3 +60,16 @@ export async function reviewOrder(formData: FormData) {
   revalidatePath(`/account/orders/${id}`);
   revalidatePath("/admin/dashboard");
 }
+
+export async function sendOrderMessage(formData: FormData) {
+  const { sb } = await requirePermission("orders.manage");
+  const id = Number(formData.get("id"));
+  const message = String(formData.get("message") || "").trim().slice(0, 2000);
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("رقم الطلب غير صالح");
+  if (message.length < 2) throw new Error("اكتب رسالة للعميل");
+  const { error } = await sb.rpc("admin_send_order_message", { p_order: id, p_message: message });
+  if (error) throw new Error("تعذر إرسال الرسالة. تأكد أن الطلب وصل إلى نتيجة نهائية.");
+  revalidatePath("/admin/orders");
+  revalidatePath("/account/orders");
+  revalidatePath(`/account/orders/${id}`);
+}
