@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { PageHead } from "@/components/shop/PageHead";
 import { DeliveredCodes } from "@/components/shop/DeliveredCodes";
+import OrderRecipientFields from "@/app/admin/orders/OrderRecipientFields";
 import { fmtDateTime, fmtStoredCurrency } from "@/components/shop/format";
 
 export const dynamic = "force-dynamic";
@@ -14,11 +15,13 @@ export default async function OrderDetails({ params }: { params: Promise<{ id: s
   const { sb, user } = await requireUser();
   const { data: order, error } = await sb
     .from("orders")
-    .select("id,order_no,user_id,product_name,target,recipient,qty,price,status,created_at,currency_code,currency_amount,exchange_rate_snapshot,vip_level_snapshot,vip_discount_percent,delivery_type")
+    .select("id,order_no,user_id,product_id,product_name,target,recipient,qty,price,status,created_at,currency_code,currency_amount,exchange_rate_snapshot,vip_level_snapshot,vip_discount_percent,delivery_type")
     .eq("id", parsed.data)
     .eq("user_id", user.id)
     .maybeSingle();
   if (error || !order) notFound();
+  const { data: fieldProduct } = await sb.from("products").select("required_fields,optional_fields").eq("id", order.product_id).maybeSingle();
+  const fieldDefinitions = [...(Array.isArray(fieldProduct?.required_fields) ? fieldProduct.required_fields : []), ...(Array.isArray(fieldProduct?.optional_fields) ? fieldProduct.optional_fields : [])] as Record<string, unknown>[];
 
   const { data: codes } = order.delivery_type === "stock_codes"
     ? await sb.from("digital_codes").select("code_value").eq("order_id", order.id).eq("status", "sold").order("id")
@@ -44,16 +47,7 @@ export default async function OrderDetails({ params }: { params: Promise<{ id: s
         {order.target && order.target !== "manual_request" && (
           <div className="mg-info mt-4"><b>بيانات التنفيذ</b><span dir="ltr">{order.target}</span></div>
         )}
-        {order.recipient && typeof order.recipient === "object" && Object.keys(order.recipient).length > 0 && (
-          <div className="mg-info mt-4">
-            <b>حقول الشراء المحفوظة</b>
-            {Object.entries(order.recipient).map(([key, value]) => (
-              <div key={key} dir="ltr" style={{ display:"flex", justifyContent:"space-between", gap:12 }}>
-                <span>{key}</span><b>{String(value)}</b>
-              </div>
-            ))}
-          </div>
-        )}
+        {order.recipient && typeof order.recipient === "object" && Object.keys(order.recipient).length > 0 && <OrderRecipientFields fields={order.recipient as Record<string, unknown>} definitions={fieldDefinitions} heading="البيانات التي أرسلتها" />}
         {!!codes?.length && <DeliveredCodes codes={codes.map((code) => code.code_value)} />}
       </div>
     </div>
