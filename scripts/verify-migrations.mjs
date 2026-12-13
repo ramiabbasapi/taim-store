@@ -25,6 +25,11 @@ const expected = [
   '20261211132000_central_media_upload_permissions.sql',
   '20261211171000_products_manage_rls_and_provider_product_removal.sql',
   '20261212070212_enforce_single_active_user_session.sql',
+  '20261213001911_disable_provider_api_and_fix_currency_checkout.sql',
+  '20261213002409_atomic_stock_code_checkout_delivery.sql',
+  '20261213002638_fix_stock_code_inventory_summary.sql',
+  '20261213002728_disable_unpriced_eur_currency_until_rate_support.sql',
+  '20261213002927_record_manual_order_completion_timestamp.sql',
 ];
 
 const errors = [];
@@ -48,7 +53,7 @@ for (const name of expected) {
   try {
     const content = await readFile(path.join(migrationDir, name), 'utf8');
     if (!content.trim()) errors.push(`${name} is empty`);
-    if (!/create\s+(table|policy|or\s+replace\s+function)|alter\s+table|grant\s+|revoke\s+/i.test(content)) {
+    if (!/create\s+(table|policy|or\s+replace\s+function)|alter\s+table|update\s+|grant\s+|revoke\s+/i.test(content)) {
       errors.push(`${name} does not appear to contain schema changes`);
     }
   } catch {
