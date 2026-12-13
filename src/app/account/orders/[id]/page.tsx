@@ -3,8 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { PageHead } from "@/components/shop/PageHead";
 import { DeliveredCodes } from "@/components/shop/DeliveredCodes";
-import { fmtDateTime, fmtCurrency } from "@/components/shop/format";
-import { getSypRate } from "@/lib/shop";
+import { fmtDateTime, fmtStoredCurrency } from "@/components/shop/format";
 
 export const dynamic = "force-dynamic";
 
@@ -13,11 +12,6 @@ export default async function OrderDetails({ params }: { params: Promise<{ id: s
   if (!parsed.success) notFound();
 
   const { sb, user } = await requireUser();
-  const [{ data: profile }, rate] = await Promise.all([
-    sb.from("profiles").select("preferred_currency").eq("id", user.id).single(),
-    getSypRate(),
-  ]);
-  const currency = profile?.preferred_currency === "SYP" ? "SYP" : "USD";
   const { data: order, error } = await sb
     .from("orders")
     .select("id,order_no,user_id,product_name,target,recipient,qty,price,status,created_at,currency_code,currency_amount,exchange_rate_snapshot,vip_level_snapshot,vip_discount_percent,delivery_type")
@@ -42,12 +36,12 @@ export default async function OrderDetails({ params }: { params: Promise<{ id: s
           <span className="st">{order.status}</span>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 mt-5">
-          <div className="tx-row"><div><small>السعر</small><b>{fmtCurrency(Number(order.price), currency, rate)}</b></div></div>
+          <div className="tx-row"><div><small>السعر</small><b>{fmtStoredCurrency(Number(order.currency_amount ?? order.price), order.currency_code)}</b></div></div>
           <div className="tx-row"><div><small>الكمية</small><b>{order.qty}</b></div></div>
           <div className="tx-row"><div><small>الحالة</small><b>{order.status}</b></div></div>
           <div className="tx-row"><div><small>التاريخ</small><b>{fmtDateTime(order.created_at)}</b></div></div>
         </div>
-        {order.target && (
+        {order.target && order.target !== "manual_request" && (
           <div className="mg-info mt-4"><b>بيانات التنفيذ</b><span dir="ltr">{order.target}</span></div>
         )}
         {order.recipient && typeof order.recipient === "object" && Object.keys(order.recipient).length > 0 && (
