@@ -7,7 +7,7 @@ import OrderRecipientFields from "@/app/admin/orders/OrderRecipientFields";
 import { fmtDateTime, fmtStoredCurrency } from "@/components/shop/format";
 
 export const dynamic = "force-dynamic";
-const STATUS_LABEL: Record<string,string> = {processing:"قيد التنفيذ",queued:"قيد التنفيذ",completed:"مقبول",done:"مقبول",rejected:"مرفوض",failed:"مرفوض",refunded:"مسترد",cancelled:"ملغي",pending_confirmation:"بانتظار التأكيد"};
+const STATUS_LABEL: Record<string,string> = {processing:"قيد التنفيذ",queued:"قيد التنفيذ",completed:"مقبول",done:"مقبول",rejected:"مرفوض",failed:"مرفوض",refunded:"مسترد",cancelled:"ملغي",pending_confirmation:"بانتظار التأكيد",manual_review:"قيد المراجعة"};
 
 export default async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
   const parsed = z.coerce.number().int().positive().safeParse((await params).id);
