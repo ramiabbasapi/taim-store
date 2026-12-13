@@ -3,7 +3,7 @@ export type ShopCurrency = { code: "USD" | "SYP"; label: string };
 export type PurchaseField = {
   key: string;
   label: string;
-  type: "text" | "number" | "email" | "tel";
+  type: "text" | "number" | "email" | "tel" | "password";
   required: boolean;
   placeholder?: string;
   pattern?: string;
@@ -13,7 +13,7 @@ export type PurchaseField = {
 };
 export type ShopProduct = {
   id: number; name: string; image: string | null; unit: string; unitPrice: number; minQty: number; maxQty: number;
-  targetLabel: string; deliveryType: "manual" | "api" | "stock_codes" | "staff";
+  targetLabel: string; deliveryType: "manual" | "stock_codes";
   purchaseKind: "topup" | "card" | "digital";
   purchaseModel: "fixed_packages_with_id" | "instant_purchase" | "manual_quantity_with_id";
   emoji: string; c1: string; c2: string; variants: ShopVariant[];
