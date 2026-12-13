@@ -23,15 +23,26 @@ function parseFieldList(raw:string,label:string):Record<string,unknown>[]{
 export async function saveProduct(f:FormData){
  const {sb}=await requirePermission("products.manage"); const id=Number(f.get("id")||0); const category_id=Number(f.get("category_id")); const unit_price=Number(f.get("unit_price")); const min_qty=Number(f.get("min_qty")||1); const max_qty=Number(f.get("max_qty")||100000);
  if(!Number.isInteger(category_id)||category_id<1||!Number.isFinite(unit_price)||unit_price<=0||!Number.isInteger(min_qty)||min_qty<1||!Number.isInteger(max_qty)||max_qty<min_qty) throw new Error("تحقق من القسم والسعر والكميات");
- const delivery_type=str(f,"delivery_type",20)||"manual";
+ const fulfillmentMode=str(f,"fulfillment_mode",20)||"manual";
+ const delivery_type=fulfillmentMode==="api"?"api":fulfillmentMode==="stock_codes"?"stock_codes":"manual";
  const purchase_model=delivery_type==="stock_codes"?"instant_purchase":str(f,"purchase_model",40)||"manual_quantity_with_id";
  if(!["fixed_packages_with_id","instant_purchase","manual_quantity_with_id"].includes(purchase_model)) throw new Error("نموذج الشراء غير صالح");
  let variants:Record<string,unknown>[]=[];
  try { const parsed=JSON.parse(str(f,"variants_json",20000)||"[]"); if(!Array.isArray(parsed)||parsed.length>100) throw new Error(); variants=parsed; } catch { throw new Error("قائمة الباقات يجب أن تكون JSON Array صحيحة وبحد أقصى 100 باقة"); }
  for(const v of variants){ if(!v||typeof v!=="object"||typeof v.name_ar!=="string"||v.name_ar.trim().length<1||!Number.isFinite(Number(v.price))||Number(v.price)<=0||!Number.isFinite(Number(v.cost_price??0))||Number(v.cost_price??0)<0) throw new Error("تحقق من اسم وسعر وتكلفة كل باقة"); }
  if(purchase_model==="fixed_packages_with_id"&&variants.length===0) throw new Error("نموذج الباقات الثابتة يحتاج إضافة باقة واحدة على الأقل");
- if(!["manual","stock_codes"].includes(delivery_type)) throw new Error("اختر التنفيذ اليدوي أو التنفيذ الآلي من المخزون");
- const fulfillment="manual";
+ if(!["manual","stock_codes","api"].includes(delivery_type)) throw new Error("اختر طريقة التنفيذ الصحيحة");
+ const fulfillment=delivery_type;
+ const provider_id=delivery_type==="api"?Number(f.get("provider_id")||0):null;
+ const provider_product_id=delivery_type==="api"?Number(f.get("provider_product_id")||0):null;
+ let provider_sku:string|null=null;
+ if(delivery_type==="api"){
+  if(!Number.isSafeInteger(provider_id)||provider_id<1||!Number.isSafeInteger(provider_product_id)||provider_product_id<1)throw new Error("اختر مزود API وخدمته المرتبطة قبل حفظ المنتج");
+  const {data:provider}=await sb.from("providers").select("id,active").eq("id",provider_id).maybeSingle();
+  const {data:providerProduct}=await sb.from("provider_products").select("id,provider_id,external_sku,active").eq("id",provider_product_id).maybeSingle();
+  if(!provider?.active||!providerProduct?.active||providerProduct.provider_id!==provider_id)throw new Error("المزود أو الخدمة الخارجية غير مفعّلين أو لا يتبعان بعضهما");
+  provider_sku=providerProduct.external_sku;
+ }
  if(delivery_type==="stock_codes"&&max_qty>100) throw new Error("حد الكمية لمنتجات الأكواد الرقمية هو 100 كود لكل طلب");
  const required_fields=parseFieldList(str(f,"required_fields",12000),"حقول شراء مطلوبة");
  const optional_fields=parseFieldList(str(f,"optional_fields",12000),"حقول شراء اختيارية");
@@ -42,7 +53,9 @@ export async function saveProduct(f:FormData){
  if(str(f,"name",120).length<2) throw new Error("اسم المنتج مطلوب");
  const imageFile=f.get("image");
  const uploadedImage=imageFile instanceof File && imageFile.size>0 ? await uploadPublicMedia(sb,imageFile,"products") : null;
- const row={category_id,purchase_model,name:str(f,"name",120),name_en:str(f,"name_en",120),short_description_ar:str(f,"short_description_ar",300),short_description_en:str(f,"short_description_en",300),description_ar:str(f,"description_ar",5000),description_en:str(f,"description_en",5000),image_url:uploadedImage?.publicUrl||str(f,"image_url",1000)||null,unit:str(f,"unit",40),unit_price,min_qty,max_qty,target_label:delivery_type==="stock_codes"?"كود رقمي":str(f,"target_label",40)||"بيانات الطلب",target_regex:delivery_type==="stock_codes"?"^digital_code$":str(f,"target_regex",200)||".*",requirements_ar:str(f,"requirements_ar",1000),requirements_en:str(f,"requirements_en",1000),delivery_type,fulfillment,provider_id:null,provider_sku:null,provider_product_id:null,provider_field_map:{},required_fields,optional_fields,active:f.get("active")==="on",is_featured:f.get("is_featured")==="on",sort:Number(f.get("sort")||0)};
+ const response_mode=str(f,"response_mode",20)||"manual";
+ if(!["manual","automatic"].includes(response_mode))throw new Error("طريقة إرسال النتيجة غير صالحة");
+ const row={category_id,purchase_model,response_mode,success_message_ar:str(f,"success_message_ar",2000)||"تم تنفيذ طلبك بنجاح. شكراً لثقتك بـ TAIM STORE.",failure_message_ar:str(f,"failure_message_ar",2000)||"نعتذر، تعذّر تنفيذ طلبك. تمت مراجعة النتيجة من فريق الدعم.",name:str(f,"name",120),name_en:str(f,"name_en",120),short_description_ar:str(f,"short_description_ar",300),short_description_en:str(f,"short_description_en",300),description_ar:str(f,"description_ar",5000),description_en:str(f,"description_en",5000),image_url:uploadedImage?.publicUrl||str(f,"image_url",1000)||null,unit:str(f,"unit",40),unit_price,min_qty,max_qty,target_label:delivery_type==="stock_codes"?"كود رقمي":str(f,"target_label",40)||"بيانات الطلب",target_regex:delivery_type==="stock_codes"?"^digital_code$":str(f,"target_regex",200)||".*",requirements_ar:str(f,"requirements_ar",1000),requirements_en:str(f,"requirements_en",1000),delivery_type,fulfillment,provider_id,provider_sku,provider_product_id,provider_field_map:delivery_type==="api"?JSON.parse(str(f,"provider_field_map",12000)||"{}"): {},required_fields,optional_fields,active:f.get("active")==="on",is_featured:f.get("is_featured")==="on",sort:Number(f.get("sort")||0)};
  if(row.name.length<2) throw new Error("اسم المنتج مطلوب");
  const result=id?await sb.from("products").update(row).eq("id",id).select("id").single():await sb.from("products").insert(row).select("id").single();
  if(result.error) { await rollbackPublicMedia(sb,uploadedImage?.path||null); throw new Error(result.error.message); }
