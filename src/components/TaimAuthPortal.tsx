@@ -56,7 +56,7 @@ export function TaimAuthPortal({ initialMode = "login", next, notice }: Props) {
     if (password.length < 8) {
       event.preventDefault(); setLocalError("كلمة المرور يجب أن تكون 8 أحرف على الأقل"); return;
     }
-    if (mode === "register" && (!/\\p{L}/u.test(password) || !/\\d/.test(password))) {
+    if (mode === "register" && (!/\p{L}/u.test(password) || !/\d/.test(password))) {
       event.preventDefault(); setLocalError("أضف حرفاً ورقماً على الأقل إلى كلمة المرور"); return;
     }
     if (mode === "register" && name.trim().length < 2) {
