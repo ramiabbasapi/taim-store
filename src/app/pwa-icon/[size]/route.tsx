@@ -7,7 +7,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ size: s
   if (size !== "192" && size !== "512") return new Response("Not found", { status: 404 });
   const n = Number(size);
   const settings = await getSettings();
-  const logo = safeUrl(settings.logo_url);
+  const logo = safeUrl(settings.logo_url) || safeUrl(settings.favicon_url);
 
   return new ImageResponse(
     (
