@@ -12,11 +12,11 @@ export default function OrderRecipientFields({ fields, definitions = [], heading
   if (!entries.length) return null;
   return (
     <section className="mt-3 rounded-xl border border-line bg-black/5 p-3 dark:bg-white/5">
-      <div className="mb-2 flex items-center justify-between gap-2"><b className="text-sm">{heading}</b>{adminOnly && <span className="text-xs text-muted">معلومات حساسة — للإدارة فقط</span>}</div>
+      <div className="mb-2 flex items-center justify-between gap-2"><b className="text-sm">{heading}</b>{adminOnly && <span className="text-xs text-muted">بيانات التنفيذ — مرئية للإدارة المخوّلة</span>}</div>
       <div className="space-y-2">
         {entries.map(([key, value]) => {
           const definition = labels.get(key);
-          const secret = definition?.type === "password" || /password|pass|secret|token/i.test(key);
+          const secret = !adminOnly && (definition?.type === "password" || /password|pass|secret|token/i.test(key));
           const text = String(value);
           return <div key={key} className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-2 last:border-0 last:pb-0">
             <span className="text-xs text-muted">{definition?.label || key}</span>
