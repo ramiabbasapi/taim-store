@@ -2,8 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { getT } from "@/lib/i18n-server";
 import { Icon } from "@/components/icons";
 import { PageHead } from "@/components/shop/PageHead";
-import { fmtDateTime, fmtCurrency } from "@/components/shop/format";
-import { getSypRate } from "@/lib/shop";
+import { fmtDateTime, fmtStoredCurrency } from "@/components/shop/format";
 import { DeliveredCodes } from "@/components/shop/DeliveredCodes";
 import Link from "next/link";
 
@@ -17,11 +16,6 @@ const tone = (s: string) => (["completed", "done", "paid"].includes(s) ? "ok" : 
 export default async function Orders({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
   const { sb, user } = await requireUser();
   const { t } = await getT();
-  const [{ data: profile }, rate] = await Promise.all([
-    sb.from("profiles").select("preferred_currency").eq("id", user.id).single(),
-    getSypRate(),
-  ]);
-  const currency = profile?.preferred_currency === "SYP" ? "SYP" : "USD";
   const sp = await searchParams;
   const { data: orderData, error } = await sb.from("orders").select("id,order_no,product_name,target,recipient,qty,price,status,created_at,currency_code,currency_amount,exchange_rate_snapshot,vip_level_snapshot,vip_discount_percent,delivery_type").order("id", { ascending: false }).limit(50);
   const orderIds = (orderData ?? []).map((order) => order.id);
@@ -44,11 +38,11 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
         <div className="tx-list">
           {data.map((o) => (
             <Link className="tx-row" key={o.id} href={`/account/orders/${o.id}`}>
-              <div className="min-w-0 flex-1"><b>{o.product_name}</b><p dir="ltr" style={{ textAlign: "start" }}>{o.order_no} · {o.delivery_type === "stock_codes" ? "أكواد رقمية" : o.target}</p><p>{fmtDateTime(o.created_at)} · {t("الكمية")} {o.qty}</p>
+              <div className="min-w-0 flex-1"><b>{o.product_name}</b><p dir="ltr" style={{ textAlign: "start" }}>{o.order_no} · {o.delivery_type === "stock_codes" ? "أكواد رقمية" : o.target === "manual_request" ? "" : o.target}</p><p>{fmtDateTime(o.created_at)} · {t("الكمية")} {o.qty}</p>
                 {codesByOrder.has(o.id) && <DeliveredCodes codes={codesByOrder.get(o.id) ?? []} />}
                 {o.delivery_type === "stock_codes" && codeError && <p role="alert" className="mt-2 text-xs text-red-500">تعذر تحميل الأكواد المسلّمة. أعد المحاولة لاحقاً أو تواصل مع الدعم.</p>}
               </div>
-              <div className="tx-amt" style={{ color: "var(--ink)" }}>{fmtCurrency(Number(o.price), currency, rate, t("ل.س"))}
+              <div className="tx-amt" style={{ color: "var(--ink)" }}>{fmtStoredCurrency(Number(o.currency_amount ?? o.price), o.currency_code)}
                 <small>{o.currency_code === "SYP" ? `${Number(o.currency_amount ?? 0).toLocaleString("en-US")} {t("ل.س")} · {t("صرف")} ${Number(o.exchange_rate_snapshot).toLocaleString("en-US")}` : ""}</small>
                 <small>VIP {o.vip_level_snapshot} · {t("خصم")} {Number(o.vip_discount_percent ?? 0)}%</small>
                 <span className={`st ${tone(o.status)}`}>{t(ST[o.status] ?? o.status)}</span></div>
