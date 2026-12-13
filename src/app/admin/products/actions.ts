@@ -24,7 +24,7 @@ export async function saveProduct(f:FormData){
  const {sb}=await requirePermission("products.manage"); const id=Number(f.get("id")||0); const category_id=Number(f.get("category_id")); const unit_price=Number(f.get("unit_price")); const min_qty=Number(f.get("min_qty")||1); const max_qty=Number(f.get("max_qty")||100000);
  if(!Number.isInteger(category_id)||category_id<1||!Number.isFinite(unit_price)||unit_price<=0||!Number.isInteger(min_qty)||min_qty<1||!Number.isInteger(max_qty)||max_qty<min_qty) throw new Error("تحقق من القسم والسعر والكميات");
  const delivery_type=str(f,"delivery_type",20)||"manual";
- const purchase_model=str(f,"purchase_model",40)||"manual_quantity_with_id";
+ const purchase_model=delivery_type==="stock_codes"?"instant_purchase":str(f,"purchase_model",40)||"manual_quantity_with_id";
  if(!["fixed_packages_with_id","instant_purchase","manual_quantity_with_id"].includes(purchase_model)) throw new Error("نموذج الشراء غير صالح");
  let variants:Record<string,unknown>[]=[];
  try { const parsed=JSON.parse(str(f,"variants_json",20000)||"[]"); if(!Array.isArray(parsed)||parsed.length>100) throw new Error(); variants=parsed; } catch { throw new Error("قائمة الباقات يجب أن تكون JSON Array صحيحة وبحد أقصى 100 باقة"); }
