@@ -1347,3 +1347,10 @@ body .guest-shell {
 .guest-shell .side-scrim,
 .guest-shell .sidebar-toggle,
 .guest-shell .tb-sidebar-toggle { display:none !important; }
+
+
+/* Catalog layout: exactly three cards per row for main categories, subcategories, and products. */
+.cat-grid,
+.app-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
