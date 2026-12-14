@@ -1,0 +1,223 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Card, Empty } from "@/components/ui";
+import { disableCategory, saveCategory } from "./actions";
+
+type CategoryRow = {
+  id: number;
+  parent_id: number | null;
+  title: string;
+  title_en: string | null;
+  emoji: string | null;
+  description_ar: string | null;
+  description_en: string | null;
+  sort: number;
+  active: boolean;
+  image_url?: string | null;
+};
+
+type Props = { categories: CategoryRow[] };
+
+export default function CategoryManager({ categories }: Props) {
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+
+  const mainCategories = useMemo(
+    () => categories.filter((category) => category.parent_id === null),
+    [categories],
+  );
+  const subCategories = useMemo(
+    () => categories.filter((category) => category.parent_id !== null),
+    [categories],
+  );
+
+  const parentNames = useMemo(
+    () => new Map(mainCategories.map((category) => [category.id, category.title])),
+    [mainCategories],
+  );
+
+  const matches = (category: CategoryRow) => {
+    if (!search) return true;
+    const parentName = category.parent_id
+      ? parentNames.get(category.parent_id) || ""
+      : "";
+    return [
+      category.title,
+      category.title_en || "",
+      category.emoji || "",
+      parentName,
+    ].some((value) => value.toLocaleLowerCase("ar").includes(search.toLocaleLowerCase("ar")));
+  };
+
+  const filteredMain = mainCategories.filter(matches);
+  const filteredSub = subCategories.filter(matches);
+
+  const categoryForm = (category: CategoryRow | null = null) => (
+    <form action={saveCategory} className="grid gap-3 sm:grid-cols-2">
+      {category && (
+        <>
+          <input type="hidden" name="id" value={category.id} />
+          <input type="hidden" name="image_url" value={category.image_url || ""} />
+        </>
+      )}
+      <label className="text-sm">
+        اسم القسم عربي
+        <input name="title" required defaultValue={category?.title || ""} className="field mt-1" />
+      </label>
+      <label className="text-sm">
+        English name
+        <input name="title_en" defaultValue={category?.title_en || ""} className="field mt-1" />
+      </label>
+      <label className="text-sm">
+        القسم الرئيسي
+        <select
+          name="parent_id"
+          defaultValue={category?.parent_id || ""}
+          className="field mt-1"
+        >
+          <option value="">قسم رئيسي</option>
+          {mainCategories
+            .filter((item) => item.id !== category?.id)
+            .map((item) => (
+              <option key={item.id} value={item.id}>{item.title}</option>
+            ))}
+        </select>
+      </label>
+      <label className="text-sm">
+        الرمز التعبيري
+        <input name="emoji" defaultValue={category?.emoji || "🎮"} className="field mt-1" />
+      </label>
+      <label className="text-sm">
+        الوصف العربي
+        <input name="description_ar" defaultValue={category?.description_ar || ""} className="field mt-1" />
+      </label>
+      <label className="text-sm">
+        English description
+        <input name="description_en" defaultValue={category?.description_en || ""} className="field mt-1" />
+      </label>
+      <label className="text-sm sm:col-span-2">
+        صورة القسم من المعرض
+        <input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="field mt-1" />
+        <span className="mt-1 block text-xs text-muted">JPG / PNG / WEBP · حتى 5 MB</span>
+      </label>
+      <label className="text-sm">
+        الترتيب
+        <input name="sort" type="number" defaultValue={category?.sort || 0} className="field mt-1" />
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="active" defaultChecked={category ? category.active : true} />
+        فعال
+      </label>
+      <button className="rounded-xl bg-acc px-4 py-2 font-bold text-white sm:col-span-2">
+        {category ? "حفظ التعديلات" : "إضافة القسم"}
+      </button>
+    </form>
+  );
+
+  const categoryCard = (category: CategoryRow) => (
+    <Card key={category.id} className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <b className="text-base">{category.emoji} {category.title}</b>
+            <span className="rounded-full border border-line px-2 py-1 text-[11px] text-muted">
+              {category.active ? "فعال" : "معطل"}
+            </span>
+          </div>
+          {category.title_en && <p className="mt-1 text-xs text-muted" dir="ltr">{category.title_en}</p>}
+          {category.parent_id && (
+            <p className="mt-1 text-xs text-muted">
+              القسم الرئيسي: {parentNames.get(category.parent_id) || "غير معروف"}
+            </p>
+          )}
+        </div>
+        {category.active ? (
+          <form action={disableCategory}>
+            <input type="hidden" name="id" value={category.id} />
+            <button className="rounded-lg border border-line px-3 py-2 text-xs">تعطيل</button>
+          </form>
+        ) : (
+          <span className="rounded-lg border border-line px-3 py-2 text-xs text-muted">متوقف</span>
+        )}
+      </div>
+      <details>
+        <summary className="cursor-pointer text-sm font-medium text-acc">تعديل القسم</summary>
+        <div className="pt-4">{categoryForm(category)}</div>
+      </details>
+    </Card>
+  );
+
+  return (
+    <div className="space-y-5">
+      <Card>
+        <h2 className="mb-3 text-xl font-bold">إضافة قسم جديد</h2>
+        {categoryForm()}
+      </Card>
+
+      <Card>
+        <h2 className="mb-3 text-lg font-bold">البحث عن قسم</h2>
+        <form
+          className="flex flex-col gap-2 sm:flex-row"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setSearch(searchInput.trim());
+          }}
+        >
+          <input
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder="ابحث باسم القسم أو الاسم الإنجليزي أو القسم الرئيسي..."
+            className="field min-w-0 flex-1"
+            aria-label="البحث عن قسم"
+          />
+          <button type="submit" className="rounded-xl bg-acc px-5 py-2 font-bold text-white">
+            بحث
+          </button>
+          {search && (
+            <button
+              type="button"
+              onClick={() => { setSearch(""); setSearchInput(""); }}
+              className="rounded-xl border border-line px-4 py-2"
+            >
+              مسح
+            </button>
+          )}
+        </form>
+        {search && <p className="mt-2 text-xs text-muted">نتائج البحث عن: {search}</p>}
+      </Card>
+
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold">الأقسام الرئيسية</h2>
+            <p className="text-xs text-muted">الأقسام الأساسية التي لا تتبع لقسم آخر</p>
+          </div>
+          <span className="rounded-full border border-line px-3 py-1 text-sm">{filteredMain.length}</span>
+        </div>
+        {filteredMain.length ? filteredMain.map(categoryCard) : (
+          <Empty
+            title={search ? "لا توجد أقسام رئيسية مطابقة" : "لا توجد أقسام رئيسية"}
+            hint={search ? "جرّب كلمة بحث أخرى." : "أضف قسماً رئيسياً جديداً من النموذج أعلاه."}
+          />
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold">الأقسام الفرعية</h2>
+            <p className="text-xs text-muted">جميع الأقسام المرتبطة بقسم رئيسي</p>
+          </div>
+          <span className="rounded-full border border-line px-3 py-1 text-sm">{filteredSub.length}</span>
+        </div>
+        {filteredSub.length ? filteredSub.map(categoryCard) : (
+          <Empty
+            title={search ? "لا توجد أقسام فرعية مطابقة" : "لا توجد أقسام فرعية"}
+            hint={search ? "جرّب كلمة بحث أخرى." : "الأقسام الفرعية التي تضيفها ستظهر هنا."}
+          />
+        )}
+      </section>
+    </div>
+  );
+}
