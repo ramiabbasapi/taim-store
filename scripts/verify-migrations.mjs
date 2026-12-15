@@ -37,6 +37,7 @@ const expected = [
   '20261213043700_add_custom_fields_purchase_model.sql',
   '20261215005025_fix_missing_topup_and_merchant_quota_rpcs.sql',
   '20261215005234_harden_manual_topup_numeric_input.sql',
+  '20261215005321_harden_legacy_submit_topup_numeric_input.sql',
 ];
 
 const errors = [];
