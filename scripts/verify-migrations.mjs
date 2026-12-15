@@ -35,6 +35,7 @@ const expected = [
   '20261213041000_order_fulfillment_responses_and_wallet_history.sql',
   '20261213042500_add_product_short_descriptions.sql',
   '20261213043700_add_custom_fields_purchase_model.sql',
+  '20261215005025_fix_missing_topup_and_merchant_quota_rpcs.sql',
 ];
 
 const errors = [];
