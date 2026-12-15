@@ -2,6 +2,7 @@ import { requirePermission } from "@/lib/auth";
 import { Card, Empty } from "@/components/ui";
 import { archiveProduct, saveProduct } from "./actions";
 import PurchaseFieldsEditor from "./PurchaseFieldsEditor";
+import BrandedImageForm from "@/components/admin/BrandedImageForm";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +66,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
   const form = (product?: ProductRow) => {
     const deliveryType = product?.delivery_type === "stock_codes" ? "stock_codes" : product?.delivery_type === "api" || product?.fulfillment === "api" ? "api" : "manual";
     return (
-      <form action={saveProduct} className="grid gap-3 sm:grid-cols-2">
+      <BrandedImageForm action={saveProduct} titleField="name" className="grid gap-3 sm:grid-cols-2">
         {product && <input type="hidden" name="id" value={product.id} />}
         <label className="text-sm">الاسم العربي<input name="name" required defaultValue={product?.name || ""} className="field mt-1" /></label>
         <label className="text-sm">الاسم الإنجليزي<input name="name_en" defaultValue={product?.name_en || ""} className="field mt-1" /></label>
@@ -112,7 +113,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
           <label><input type="checkbox" name="is_featured" defaultChecked={product?.is_featured || false} /> مميز</label>
         </div>
         <button className="rounded-xl bg-acc px-4 py-3 font-bold text-white sm:col-span-2">{product ? "حفظ التعديلات" : "إضافة المنتج"}</button>
-      </form>
+      </BrandedImageForm>
     );
   };
 

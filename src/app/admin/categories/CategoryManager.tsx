@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Card, Empty } from "@/components/ui";
 import { disableCategory, saveCategory } from "./actions";
+import BrandedImageForm from "@/components/admin/BrandedImageForm";
 
 type CategoryRow = {
   id: number;
@@ -54,7 +55,7 @@ export default function CategoryManager({ categories }: Props) {
   const filteredSub = subCategories.filter(matches);
 
   const categoryForm = (category: CategoryRow | null = null) => (
-    <form action={saveCategory} className="grid gap-3 sm:grid-cols-2">
+    <BrandedImageForm action={saveCategory} titleField="title" className="grid gap-3 sm:grid-cols-2">
       {category && (
         <>
           <input type="hidden" name="id" value={category.id} />
@@ -112,7 +113,7 @@ export default function CategoryManager({ categories }: Props) {
       <button className="rounded-xl bg-acc px-4 py-2 font-bold text-white sm:col-span-2">
         {category ? "حفظ التعديلات" : "إضافة القسم"}
       </button>
-    </form>
+    </BrandedImageForm>
   );
 
   const categoryCard = (category: CategoryRow) => (
