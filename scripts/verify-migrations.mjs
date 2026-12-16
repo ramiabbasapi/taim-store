@@ -37,6 +37,7 @@ const expected = [
   '20261213043700_add_custom_fields_purchase_model.sql',
   '20261216124300_identity_verification_and_deposit_eligibility.sql',
   '20261216124318_identity_verification_profile_guard.sql',
+  '20261216124330_identity_verification_file_path_regex_fix.sql',
 ];
 
 const errors = [];
