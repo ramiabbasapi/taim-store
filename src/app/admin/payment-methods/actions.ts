@@ -31,8 +31,10 @@ export async function savePaymentMethod(form: FormData) {
   const maxRaw = String(form.get("max_amount") || "").trim();
   const max_amount = maxRaw ? Number(maxRaw) : null;
   const fee_percent = Number(form.get("fee_percent") || 0);
+  const account_info = String(form.get("account_info") || "").trim().slice(0, 3000);
   const payment_config = objectJson(String(form.get("payment_config") || "{}"), "إعدادات API");
   if (name.length < 2 || !["USD", "SYP"].includes(currency) || !["manual", "automatic"].includes(mode)) throw new Error("تحقق من الاسم والعملة ونوع التنفيذ");
+  if (mode === "manual" && !account_info) throw new Error("أدخل عنوان التحويل أو بيانات الحساب لطريقة الإيداع اليدوية");
   if (!Number.isFinite(min_amount) || min_amount <= 0 || (max_amount !== null && (!Number.isFinite(max_amount) || max_amount < min_amount)) || !Number.isFinite(fee_percent) || fee_percent < 0 || fee_percent > 100) throw new Error("حدود المبلغ أو الرسوم غير صالحة");
   if (mode === "automatic") {
     if (!provider_id) throw new Error("اختر مزود API لطريقة الإيداع الآلية");
@@ -56,7 +58,7 @@ export async function savePaymentMethod(form: FormData) {
   const payload = {
     name, head: String(form.get("head") || "").trim().slice(0, 160), emoji: String(form.get("emoji") || "💳").slice(0, 8),
     currency, min_amount, max_amount, fee_percent,
-    account_info: String(form.get("account_info") || "").slice(0, 3000),
+    account_info,
     instructions_ar: String(form.get("instructions_ar") || "").slice(0, 3000),
     payment_mode: mode, provider_id: mode === "automatic" ? provider_id : null,
     integration_code: mode === "automatic" ? String(form.get("integration_code") || "").trim().slice(0, 80) || null : null,
