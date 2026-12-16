@@ -18,8 +18,9 @@ export default async function AccountSecurity({ searchParams }: { searchParams: 
   ]);
   const factors = (factorData?.totp || []).map((f) => ({ id: f.id, friendly_name: f.friendly_name, status: f.status }));
   const verification = Array.isArray(identityRows) ? identityRows[0] : null;
-  const verified = verification?.identity_verified === true;\n  const canSubmitVerification = !identityStatusError && !verified && !pending;
+  const verified = verification?.identity_verified === true;
   const pending = verification?.status === "pending";
+  const canSubmitVerification = !identityStatusError && !verified && !pending;
   return (
     <div>
       <PageHead title="حسابي" icon="user" back="/" />
