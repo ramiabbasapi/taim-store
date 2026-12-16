@@ -7,6 +7,11 @@ import { getT } from "@/lib/i18n-server";
 
 const ITEMS = [
   ["/admin/dashboard", "لوحة المعلومات", "▦", "reports.view"],
+  ["/admin/orders", "الطلبات", "▤", "orders.manage"],
+  ["/admin/deposits", "الإيداعات", "＋", "finance.manage"],
+  ["/admin/withdrawals", "السحوبات", "↗", "finance.manage"],
+  ["/admin/support", "الدعم الفني", "✉", "support.manage"],
+  ["/admin/notifications", "الإشعارات", "♧", "notifications.manage"],
   ["/admin/products", "المنتجات", "▣", "catalog.manage"],
   ["/admin/provider-catalog", "كتالوج خدمات المزودين", "▤", "products.manage"],
   ["/admin/stock-codes", "مخزون الأكواد", "⌑", "catalog.manage"],
@@ -15,9 +20,6 @@ const ITEMS = [
   ["/admin/mapping", "ربط المنتجات بالمزودين", "⇄", "catalog.manage"],
   ["/admin/payment-methods", "طرق الإيداع", "◉", "finance.manage"],
   ["/admin/deposit-eligibility", "أهلية وسائل الإيداع", "◉", "finance.manage"],
-  ["/admin/orders", "الطلبات", "▤", "orders.manage"],
-  ["/admin/deposits", "الإيداعات", "＋", "finance.manage"],
-  ["/admin/withdrawals", "السحوبات", "↗", "finance.manage"],
   ["/admin/users", "المستخدمون", "♙", "users.manage"],
   ["/admin/identity-verifications", "توثيق الهوية", "✓", "users.manage"],
   ["/admin/pricing", "العملات والأسعار", "＄", "prices.manage"],
@@ -25,7 +27,6 @@ const ITEMS = [
   ["/admin/settings", "إعدادات المتجر", "⚙", "settings.manage"],
   ["/admin/media", "مكتبة الصور", "▧", "settings.manage"],
   ["/admin/vip", "مستويات VIP", "◇", "users.manage"],
-  ["/admin/support", "الدعم الفني", "✉", "support.manage"],
   ["/admin/roles", "الأدوار والصلاحيات", "♧", "admin.access"],
   ["/admin/logs", "سجل العمليات", "≡", "admin.access"],
 ] as const;
@@ -38,7 +39,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const canManageProviders = ITEMS.some((item, index) => item[3] === "providers.manage" && checks[index].data === true);
   const links = ITEMS.filter((item, index) => checks[index].data === true && (item[0] !== "/admin/mapping" || (canManageProducts && canManageProviders)));
   const groups = [
-    { title: t("العمليات"), paths: ["/admin/dashboard", "/admin/orders", "/admin/deposits", "/admin/withdrawals", "/admin/support"] },
+    { title: t("العمليات"), paths: ["/admin/dashboard", "/admin/orders", "/admin/deposits", "/admin/withdrawals", "/admin/support", "/admin/notifications"] },
     { title: t("الكتالوج"), paths: ["/admin/products", "/admin/provider-catalog", "/admin/stock-codes", "/admin/categories", "/admin/providers", "/admin/mapping", "/admin/payment-methods", "/admin/deposit-eligibility", "/admin/pricing", "/admin/banners"] },
     { title: t("الحسابات والإعدادات"), paths: ["/admin/users", "/admin/identity-verifications", "/admin/vip", "/admin/roles", "/admin/settings", "/admin/media", "/admin/logs"] },
   ];
