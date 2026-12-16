@@ -39,6 +39,7 @@ const expected = [
   '20261216124318_identity_verification_profile_guard.sql',
   '20261216124330_identity_verification_file_path_regex_fix.sql',
   '20261216124345_identity_documents_staff_only_deletion.sql',
+  '20261216124355_identity_verification_single_pending_request.sql',
 ];
 
 const errors = [];
