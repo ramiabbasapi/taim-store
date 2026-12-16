@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";\nimport { supabaseAdmin } from "@/lib/supabase/admin";
 
 const allowed=new Map([["image/jpeg","jpg"],["image/png","png"],["image/webp","webp"]]);
 async function validImage(file:File){
@@ -35,7 +35,7 @@ export async function submitIdentityVerification(formData:FormData){
   const {error}=await sb.rpc("submit_identity_verification",{p_document_type:documentType,p_national_id:nationalId,p_full_name:fullName,p_additional_info:additional,p_front_path:front,p_back_path:back,p_selfie_path:selfie});
   if(error)throw new Error(error.message);
  }catch(error){
-  if(uploaded.length)await sb.storage.from("identity-documents").remove(uploaded);
+  if(uploaded.length)await supabaseAdmin().storage.from("identity-documents").remove(uploaded);
   const message=error instanceof Error?error.message:"";
   const code=message.includes("VERIFICATION_ALREADY_PENDING")?"pending":message.includes("ALREADY_VERIFIED")?"verified":message.includes("INVALID_IMAGE")?"image":message.includes("UPLOAD_FAILED")?"upload":"save";
   redirect("/account/security?identity="+code);
