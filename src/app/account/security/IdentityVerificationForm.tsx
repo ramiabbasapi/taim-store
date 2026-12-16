@@ -22,7 +22,8 @@ export function IdentityVerificationForm({userId}:{userId:string}){
  const handleSubmit=(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault();setError("");setProgress("");
   const form=new FormData(event.currentTarget);
-  setPending(true);\n  void (async()=>{
+  setPending(true);
+  void (async()=>{
    const folder=crypto.randomUUID();
    const uploaded:string[]=[];
    try{
@@ -45,7 +46,8 @@ export function IdentityVerificationForm({userId}:{userId:string}){
    payload.set("front_path",uploaded[0]);payload.set("back_path",uploaded[1]);payload.set("selfie_path",uploaded[2]);
    setProgress("تم رفع الصور. جارٍ إرسال طلب التوثيق...");
    await submitIdentityVerification(payload);
-  })()});
+   setPending(false);
+  })();
  };
  return <form onSubmit={handleSubmit} className="mt-4 grid gap-3 sm:grid-cols-2">
   <label className="text-sm">نوع الوثيقة<select name="document_type" required className="field mt-1"><option value="syrian_id">هوية سورية</option><option value="national_id">هوية بلد آخر</option><option value="passport">جواز سفر</option><option value="driving_license">رخصة قيادة</option><option value="other">وثيقة أخرى</option></select></label>
