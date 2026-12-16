@@ -21,6 +21,7 @@ function Modal({ m, onClose }: { m: DepositMethod; onClose: () => void }) {
   const [amount, setAmount] = useState("");
   const [copied, setCopied] = useState(false);
   const auto = m.payment_mode === "automatic";
+  const missingAccountInfo = !auto && !m.account_info.trim();
 
   useDialogA11y(dialogRef, true, onClose);
 
@@ -72,7 +73,7 @@ function Modal({ m, onClose }: { m: DepositMethod; onClose: () => void }) {
 
             {state?.error && <p role="alert" className="mg-msg err">{state.error}</p>}
             <div className="mg-actions">
-              <button className="btn-buy" disabled={pending}>{pending ? t("جارٍ الإرسال…") : auto ? t("إنشاء رابط دفع آمن") : t("إرسال الطلب")}</button>
+              <button className="btn-buy" disabled={pending || missingAccountInfo}>{pending ? t("جارٍ الإرسال…") : auto ? t("إنشاء رابط دفع آمن") : t("إرسال الطلب")}</button>
               <button type="button" className="btn-cancel" onClick={onClose}>{t("الغاء")}</button>
             </div>
             <p className="mg-note">{auto ? t("يُضاف الرصيد تلقائياً بعد تأكيد مزود الدفع.") : t("يُضاف الرصيد بعد مراجعة الإدارة لإثبات التحويل. سعر الصرف المعتمد يُطبَّق عند الاعتماد.")}</p>
