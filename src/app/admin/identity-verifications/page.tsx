@@ -5,7 +5,7 @@ export const dynamic="force-dynamic";
 const labels:Record<string,string>={national_id:"هوية بلد آخر",syrian_id:"هوية سورية",passport:"جواز سفر",driving_license:"رخصة قيادة",other:"وثيقة أخرى"};
 export default async function IdentityVerificationsPage({searchParams}:{searchParams:Promise<{status?:string}>}){
  const {sb}=await requirePermission("users.manage");const {status="pending"}=await searchParams;const selected=["pending","approved","rejected"].includes(status)?status:"pending";
- const {data,error}=await sb.from("identity_verifications").select("id,user_id,document_type,national_id,full_name,additional_info,front_path,back_path,selfie_path,status,review_note,created_at,profiles(name,email)").eq("status",selected).order("created_at",{ascending:false}).limit(100);
+ const {data,error}=await sb.from("identity_verifications").select("id,user_id,document_type,national_id,full_name,additional_info,front_path,back_path,selfie_path,status,review_note,created_at,profiles!identity_verifications_user_id_fkey(name,email)").eq("status",selected).order("created_at",{ascending:false}).limit(100);
  if(error)return <Empty title="تعذر تحميل طلبات التوثيق" hint={error.message}/>;
  const rows=data||[];const paths=rows.flatMap(r=>[r.front_path,r.back_path,r.selfie_path]);
  const signed=paths.length?await sb.storage.from("identity-documents").createSignedUrls(paths,300):{data:[]};
