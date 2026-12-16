@@ -24,7 +24,8 @@ export function IdentityVerificationForm({userId}:{userId:string}){
   const form=new FormData(event.currentTarget);
   setPending(true);
   void (async()=>{
-   const supabase=createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);\n   const folder=crypto.randomUUID();
+   const supabase=createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+   const folder=crypto.randomUUID();
    const uploaded:string[]=[];
    try{
     const fields=[["front",form.get("front")],["back",form.get("back")],["selfie",form.get("selfie")]] as const;
