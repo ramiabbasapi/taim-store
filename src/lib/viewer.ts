@@ -9,7 +9,7 @@ export const getViewer = cache(async () => {
     if (!user) return null;
     const [{ data: p }, { count }] = await Promise.all([
       sb.from("profiles").select("balance,name,vip_level,is_admin,preferred_currency,identity_verified").eq("id", user.id).single(),
-      sb.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
+      sb.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null),
     ]);
     return {
       id: user.id, name: (p?.name as string | undefined) ?? "", balance: p ? Number(p.balance) : 0,
