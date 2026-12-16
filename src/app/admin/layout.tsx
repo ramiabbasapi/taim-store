@@ -4,6 +4,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import { AdminNavigation } from "@/components/AdminNavigation";
 import { getT } from "@/lib/i18n-server";
+import { Icon } from "@/components/icons";
 
 const ITEMS = [
   ["/admin/dashboard", "لوحة المعلومات", "▦", "reports.view"],
@@ -50,6 +51,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <div className="admin-side-label">{t("القائمة الرئيسية")}</div><AdminNavigation groups={navGroups} />
       <div className="admin-sidebar-bottom"><span className="admin-online-dot"/> <span>{t("جلسة آمنة")} · {viewer?.name || t("مدير النظام")}</span><Link href="/" className="admin-store-link">{t("العودة إلى المتجر")} ←</Link></div>
     </aside>
-    <section className="admin-workspace"><div className="admin-topbar"><div><span className="admin-breadcrumb">TAIM STORE / CONTROL CENTER</span><b>{t("مركز إدارة المتجر")}</b></div><Link href="/" className="admin-top-link">{t("عرض المتجر")} ↗</Link></div><div className="admin-content">{children}</div></section>
+    <section className="admin-workspace"><div className="admin-topbar"><div><span className="admin-breadcrumb">TAIM STORE / CONTROL CENTER</span><b>{t("مركز إدارة المتجر")}</b></div><div className="flex items-center gap-3"><Link href="/account/notifications" className="admin-top-link relative" aria-label={t("الإشعارات")}><Icon name="bell" size={18}/>{(viewer?.unread ?? 0) > 0 && <span className="absolute -end-2 -top-2 rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{viewer!.unread > 9 ? "9+" : viewer!.unread}</span>}</Link><Link href="/" className="admin-top-link">{t("عرض المتجر")} ↗</Link></div></div><div className="admin-content">{children}</div></section>
   </div>;
 }
