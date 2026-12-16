@@ -56,7 +56,7 @@ async function createBrandedImage(sourceFile: File, title: string) {
   try {
     const source = await loadImage(sourceUrl);
     if (document.fonts) {
-      await document.fonts.load('800 84px "IBM Plex Sans Arabic"');
+      await document.fonts.load('700 84px "IBM Plex Sans Arabic"');
     }
 
     const canvas = document.createElement("canvas");
