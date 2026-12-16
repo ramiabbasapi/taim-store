@@ -147,12 +147,25 @@ async function createBrandedImage(sourceFile: File, title: string) {
       context.restore();
     }
 
-    const blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((result) => result ? resolve(result) : reject(new Error("تعذر تصدير التصميم النهائي")), "image/png");
-    });
-    if (blob.size > 5 * 1024 * 1024) throw new Error("حجم التصميم النهائي تجاوز 5 ميغابايت؛ اختر صورة أصغر");
+    // Keep the complete Server Action request safely below Next.js's 1 MB default limit.
+    // Prefer high visual quality and reduce WebP quality only as much as needed.
+    const maxUploadBytes = 850 * 1024;
+    const qualities = [0.92, 0.88, 0.84, 0.80, 0.76, 0.72, 0.68, 0.64, 0.60, 0.56, 0.52];
+    let blob: Blob | null = null;
+    for (const quality of qualities) {
+      const candidate = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, "image/webp", quality);
+      });
+      if (!candidate) continue;
+      blob = candidate;
+      if (candidate.size <= maxUploadBytes) break;
+    }
+    if (!blob) throw new Error("متصفحك لا يدعم تصدير WebP؛ جرّب متصفحاً أحدث");
+    if (blob.size > maxUploadBytes) {
+      throw new Error("تعذر ضغط الصورة إلى أقل من 850 كيلوبايت مع الحفاظ على جودتها؛ اختر صورة أبسط");
+    }
     const safeName = cleanTitle.replace(/[^\p{L}\p{N}-]+/gu, "-").replace(/^-|-$/g, "").slice(0, 48) || "item";
-    return new File([blob], `taim-${safeName}.png`, { type: "image/png" });
+    return new File([blob], `taim-${safeName}.webp`, { type: "image/webp" });
   } finally {
     URL.revokeObjectURL(sourceUrl);
   }
