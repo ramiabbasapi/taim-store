@@ -15,7 +15,7 @@ import type { ShopCurrency, ShopProduct } from "@/components/shop/types";
  * نافذة الشراء. السعر المعروض هنا للعرض فقط: الخادم (place_order_v3) يعيد حسابه من قاعدة البيانات
  * بما فيه خصم VIP وسعر الصرف، ولا يثق بأي رقم يأتي من المتصفح.
  */
-export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurrency = "USD", favorite = false, onClose }: { product: ShopProduct; currencies: ShopCurrency[]; rate: number; loggedIn: boolean; preferredCurrency?: "USD" | "SYP"; favorite?: boolean; onClose: () => void }) {
+export function BuyModal({ product: p, rate, loggedIn, preferredCurrency = "USD", favorite = false, onClose }: { product: ShopProduct; currencies: ShopCurrency[]; rate: number; loggedIn: boolean; preferredCurrency?: "USD" | "SYP"; favorite?: boolean; onClose: () => void }) {
   const t = useT();
   const [state, run, pending] = useActionState(placeOrder, undefined);
   const dialogRef = useRef<HTMLDivElement>(null);
