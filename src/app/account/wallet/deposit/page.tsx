@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth";
-import { getSypRate, selectTolerant } from "@/lib/shop";
+import { selectTolerant } from "@/lib/shop";
 import { getT } from "@/lib/i18n-server";
 import { Empty } from "@/components/ui";
 import { PageHead } from "@/components/shop/PageHead";
@@ -10,11 +10,9 @@ export const dynamic = "force-dynamic";
 export default async function Deposit() {
   const { sb, user } = await requireUser();
   const { t } = await getT();
-  const [rows, rate, { data: profile }, { data: identityRows, error: identityError }] = await Promise.all([
+  const [rows, { data: identityRows, error: identityError }] = await Promise.all([
     selectTolerant<Record<string, unknown>>((cols) => sb.from("topup_methods").select(cols).eq("active", true).order("sort"),
       "id,name,currency,min_amount,max_amount,fee_percent,account_info,instructions_ar,payment_mode,emoji,c1,c2", "image_url"),
-    getSypRate(),
-    sb.from("profiles").select("preferred_currency").eq("id", user.id).single(),
     sb.rpc("get_my_identity_status"),
   ]);
   if(identityError) return <div><PageHead title={t("إضافة رصيد")} icon="addcard" back="/account/wallet"/><Empty title="تعذر التحقق من أهلية الإيداع" hint="حدّث الصفحة أو تواصل مع الدعم قبل متابعة الإيداع."/></div>;
@@ -36,6 +34,6 @@ export default async function Deposit() {
     emoji: (r.emoji as string | null) ?? null, c1: (r.c1 as string | null) ?? null, c2: (r.c2 as string | null) ?? null, image_url: (r.image_url as string | null) ?? null,
   }));
   return <div><PageHead title={t("إضافة رصيد")} icon="addcard" back="/account/wallet"/>
-    {methods.length?<DepositMethods methods={methods} rate={rate} preferredCurrency={profile?.preferred_currency==="SYP"?"SYP":"USD"}/>:<Empty emoji="💳" title={t("لا توجد وسائل إيداع متاحة لهذا الحساب حالياً")} hint={t("تحقق من حالة توثيق حسابك أو تواصل مع الإدارة")}/>}
+    {methods.length?<DepositMethods methods={methods}/>:<Empty emoji="💳" title={t("لا توجد وسائل إيداع متاحة لهذا الحساب حالياً")} hint={t("تحقق من حالة توثيق حسابك أو تواصل مع الإدارة")}/>}
   </div>;
 }
