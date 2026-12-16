@@ -30,6 +30,11 @@ export async function submitIdentityVerification(formData:FormData) {
   await cleanupIdentityUploads(paths);
   redirect("/account/security?identity=invalid");
  }
+ const {data:proofFiles,error:proofError}=await sb.storage.from("identity-documents").createSignedUrls(paths,60);
+ if(proofError||proofFiles?.length!==3||proofFiles.some(file=>!file.signedUrl)){
+  await cleanupIdentityUploads(paths);
+  redirect("/account/security?identity=save");
+ }
  const {error}=await sb.rpc("submit_identity_verification",{
   p_document_type:documentType,p_national_id:nationalId,p_full_name:fullName,p_additional_info:additional,
   p_front_path:front,p_back_path:back,p_selfie_path:selfie
