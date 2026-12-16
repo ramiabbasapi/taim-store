@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function AccountSecurity({ searchParams }: { searchParams: Promise<{ mfa?: string; error?: string; saved?: string; password?: string; identity?: string }> }) {
   const { mfa, error, saved, password, identity } = await searchParams;
   const { sb, user } = await requireUser();
-  const [{ data: factorData }, { data: aal }, { data: profile }, { data: identityRows }] = await Promise.all([
+  const [{ data: factorData }, { data: aal }, { data: profile }, { data: identityRows, error: identityStatusError }] = await Promise.all([
     sb.auth.mfa.listFactors(),
     sb.auth.mfa.getAuthenticatorAssuranceLevel(),
     sb.from("profiles").select("name,phone,preferred_language,preferred_theme,preferred_currency,telegram_chat_id,telegram_username").eq("id", user.id).maybeSingle(),
@@ -18,7 +18,7 @@ export default async function AccountSecurity({ searchParams }: { searchParams: 
   ]);
   const factors = (factorData?.totp || []).map((f) => ({ id: f.id, friendly_name: f.friendly_name, status: f.status }));
   const verification = Array.isArray(identityRows) ? identityRows[0] : null;
-  const verified = verification?.identity_verified === true;
+  const verified = verification?.identity_verified === true;\n  const canSubmitVerification = !identityStatusError && !verified && !pending;
   const pending = verification?.status === "pending";
   return (
     <div>
@@ -46,7 +46,7 @@ export default async function AccountSecurity({ searchParams }: { searchParams: 
         {(identity==="upload"||identity==="save")&&<p role="alert" className="mg-msg err mt-3">تعذر رفع الملفات أو حفظ الطلب. تحقق من الصور وحاول مجدداً.</p>}
         {verification?.review_note&&verification.status==="rejected"&&<p className="mt-3 rounded-xl border border-red-500/30 p-3 text-sm text-red-400">سبب الرفض: {verification.review_note}</p>}
         {verified&&<p className="mt-3 text-sm text-blue-400">تم اعتماد هويتك من الإدارة. ستظهر شارة التوثيق بجانب اسم حسابك.</p>}
-        {!verified&&!pending&&<form action={submitIdentityVerification} className="mt-4 grid gap-3 sm:grid-cols-2">
+        {identityStatusError&&<p role="alert" className="mg-msg err mt-3">تعذر تحميل حالة التوثيق. حدّث الصفحة قبل إرسال طلب جديد.</p>}\n        {canSubmitVerification&&<form action={submitIdentityVerification} className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="text-sm">نوع الوثيقة<select name="document_type" required className="field mt-1"><option value="syrian_id">هوية سورية</option><option value="national_id">هوية بلد آخر</option><option value="passport">جواز سفر</option><option value="driving_license">رخصة قيادة</option><option value="other">وثيقة أخرى</option></select></label>
           <label className="text-sm">الرقم الوطني / رقم الوثيقة<input name="national_id" required minLength={3} maxLength={80} className="field mt-1" autoComplete="off"/></label>
           <label className="text-sm sm:col-span-2">الاسم الكامل كما هو مكتوب على الوثيقة<input name="full_name" required minLength={2} maxLength={160} className="field mt-1" autoComplete="name"/></label>
