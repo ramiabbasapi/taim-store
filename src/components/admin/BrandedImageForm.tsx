@@ -55,25 +55,39 @@ async function createBrandedImage(sourceFile: File, title: string) {
   const sourceUrl = URL.createObjectURL(sourceFile);
   try {
     const source = await loadImage(sourceUrl);
+    if (document.fonts) {
+      await document.fonts.load('800 84px "IBM Plex Sans Arabic"');
+    }
+
     const canvas = document.createElement("canvas");
     canvas.width = 1024;
     canvas.height = 1024;
     const context = canvas.getContext("2d");
     if (!context) throw new Error("تعذر تجهيز قالب الصورة");
 
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
     context.drawImage(template, 0, 0, 1024, 1024);
-    const frame = { x: 540, y: 345, width: 385, height: 385, radius: 72 };
+
+    // Match the full glass tile in the supplied TAIM template.
+    // The source is clipped directly to the glass shape: no artificial white card or inner padding.
+    const frame = { x: 505, y: 318, width: 445, height: 445, radius: 91 };
     context.save();
     roundedRect(context, frame.x, frame.y, frame.width, frame.height, frame.radius);
     context.clip();
-    context.fillStyle = "rgba(255,255,255,0.96)";
-    context.fillRect(frame.x, frame.y, frame.width, frame.height);
-    const scale = Math.min((frame.width - 30) / source.naturalWidth, (frame.height - 30) / source.naturalHeight);
+
+    // Fill the glass tile edge-to-edge while keeping its rounded silhouette.
+    // Center-cropping is limited to the frame; the uploaded file itself is never modified.
+    const scale = Math.max(frame.width / source.naturalWidth, frame.height / source.naturalHeight);
     const drawWidth = source.naturalWidth * scale;
     const drawHeight = source.naturalHeight * scale;
-    context.shadowColor = "rgba(28, 190, 255, 0.22)";
-    context.shadowBlur = 18;
-    context.drawImage(source, frame.x + (frame.width - drawWidth) / 2, frame.y + (frame.height - drawHeight) / 2, drawWidth, drawHeight);
+    context.drawImage(
+      source,
+      frame.x + (frame.width - drawWidth) / 2,
+      frame.y + (frame.height - drawHeight) / 2,
+      drawWidth,
+      drawHeight,
+    );
     context.restore();
 
     const cleanTitle = title.trim().slice(0, 100);
@@ -82,35 +96,63 @@ async function createBrandedImage(sourceFile: File, title: string) {
       context.direction = "rtl";
       context.textAlign = "center";
       context.textBaseline = "middle";
-      let fontSize = 48;
+
+      let fontSize = 86;
       let lines: string[] = [];
       do {
-        context.font = `800 ${fontSize}px Arial, "Noto Sans Arabic", sans-serif`;
-        lines = wrapText(context, cleanTitle, 350);
-        if (lines.length <= 3 && lines.every((line) => context.measureText(line).width <= 350)) break;
+        context.font = `800 ${fontSize}px "IBM Plex Sans Arabic", Tahoma, Arial, sans-serif`;
+        lines = wrapText(context, cleanTitle, 420);
+        if (lines.length <= 2 && lines.every((line) => context.measureText(line).width <= 420)) break;
         fontSize -= 2;
-      } while (fontSize >= 30);
-      const lineHeight = fontSize * 1.35;
-      const startY = 610 - ((Math.min(lines.length, 3) - 1) * lineHeight) / 2;
-      context.shadowColor = "rgba(45, 205, 255, 0.75)";
-      context.shadowBlur = 18;
-      context.lineWidth = 1.5;
-      context.strokeStyle = "rgba(75, 205, 255, 0.55)";
-      context.fillStyle = "#ffffff";
-      lines.slice(0, 3).forEach((line, index) => {
+      } while (fontSize >= 48);
+
+      const lineHeight = fontSize * 1.12;
+      const visibleLines = lines.slice(0, 2);
+      const centerY = 700;
+      const startY = centerY - ((visibleLines.length - 1) * lineHeight) / 2;
+
+      visibleLines.forEach((line, index) => {
         const y = startY + index * lineHeight;
-        context.strokeText(line, 275, y, 360);
-        context.fillText(line, 275, y, 360);
+        const gradient = context.createLinearGradient(0, y - fontSize / 2, 0, y + fontSize / 2);
+        gradient.addColorStop(0, "#c8fbff");
+        gradient.addColorStop(0.42, "#55ddff");
+        gradient.addColorStop(1, "#1688ff");
+
+        // Deep blue dimensional edge, cyan outer glow, then the bright blue-cyan fill.
+        context.shadowColor = "rgba(35, 205, 255, 0.95)";
+        context.shadowBlur = 24;
+        context.shadowOffsetX = 0;
+        context.shadowOffsetY = 4;
+        context.lineJoin = "round";
+        context.lineWidth = 13;
+        context.strokeStyle = "#071d50";
+        context.strokeText(line, 275, y, 440);
+
+        context.shadowBlur = 15;
+        context.lineWidth = 6;
+        context.strokeStyle = "#39cfff";
+        context.strokeText(line, 275, y, 440);
+
+        context.shadowColor = "rgba(0, 145, 255, 0.72)";
+        context.shadowBlur = 17;
+        context.fillStyle = gradient;
+        context.fillText(line, 275, y, 440);
+
+        context.shadowBlur = 0;
+        context.shadowOffsetY = 0;
+        context.lineWidth = 1.5;
+        context.strokeStyle = "rgba(225, 253, 255, 0.62)";
+        context.strokeText(line, 275, y, 440);
       });
       context.restore();
     }
 
     const blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((result) => result ? resolve(result) : reject(new Error("تعذر تصدير التصميم النهائي")), "image/jpeg", 0.92);
+      canvas.toBlob((result) => result ? resolve(result) : reject(new Error("تعذر تصدير التصميم النهائي")), "image/png");
     });
     if (blob.size > 5 * 1024 * 1024) throw new Error("حجم التصميم النهائي تجاوز 5 ميغابايت؛ اختر صورة أصغر");
     const safeName = cleanTitle.replace(/[^\\p{L}\\p{N}-]+/gu, "-").replace(/^-|-$/g, "").slice(0, 48) || "item";
-    return new File([blob], `taim-${safeName}.jpg`, { type: "image/jpeg" });
+    return new File([blob], `taim-${safeName}.png`, { type: "image/png" });
   } finally {
     URL.revokeObjectURL(sourceUrl);
   }
