@@ -7,7 +7,10 @@ begin
   if not exists (select 1 from storage.buckets where id='identity-documents' and public=false) then
     raise exception 'identity-documents bucket must remain private';
   end if;
-  if not exists (select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='identity_documents_delete_staff' and cmd='DELETE' and qual like '%users.manage%') then\n    raise exception 'identity documents must be deletable only by authorized staff';\n  end if;\n  if not exists (select 1 from pg_trigger where tgname='topups_verification_method_guard' and not tgisinternal) then
+  if not exists (select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='identity_documents_delete_staff' and cmd='DELETE' and qual like '%users.manage%') then
+    raise exception 'identity documents must be deletable only by authorized staff';
+  end if;
+  if not exists (select 1 from pg_trigger where tgname='topups_verification_method_guard' and not tgisinternal) then
     raise exception 'topups verification eligibility guard is missing';
   end if;
   if exists (select 1 from public.profiles where identity_verified is true) then
