@@ -40,6 +40,8 @@ const expected = [
   '20261216124330_identity_verification_file_path_regex_fix.sql',
   '20261216124345_identity_documents_staff_only_deletion.sql',
   '20261216124355_identity_verification_single_pending_request.sql',
+  '20261216235320_professional_notifications_system.sql',
+  '20261216235533_notifications_realtime_delivery.sql',
 ];
 
 const errors = [];
@@ -51,7 +53,7 @@ if (JSON.stringify(migrations) !== JSON.stringify(expected)) {
 
 const rootEntries = await readdir(supabaseDir, { withFileTypes: true });
 for (const entry of rootEntries) {
-  if (entry.isFile() && /^\d{3}_.+\.sql$/.test(entry.name)) {
+  if (entry.isFile() && /^\\d{3}_.+\\.sql$/.test(entry.name)) {
     errors.push(`Legacy root migration must not remain: supabase/${entry.name}`);
   }
   if (entry.isDirectory() && entry.name === 'bundles') {
@@ -63,7 +65,7 @@ for (const name of expected) {
   try {
     const content = await readFile(path.join(migrationDir, name), 'utf8');
     if (!content.trim()) errors.push(`${name} is empty`);
-    if (!/create\s+(table|policy|index|unique\s+index|or\s+replace\s+function)|alter\s+table|update\s+|grant\s+|revoke\s+/i.test(content)) {
+    if (!/create\\s+(table|policy|index|unique\\s+index|or\\s+replace\\s+function)|alter\\s+(table|publication)|update\\s+|grant\\s+|revoke\\s+/i.test(content)) {
       errors.push(`${name} does not appear to contain schema changes`);
     }
   } catch {
@@ -76,6 +78,7 @@ const requiredTests = [
   '002_financial_checkout_atomicity.sql',
   '003_order_responses_and_provider_fulfillment.sql',
   '004_identity_verification_and_deposit_eligibility.sql',
+  '005_notifications_security_and_delivery.sql',
 ];
 for (const name of requiredTests) {
   try {
