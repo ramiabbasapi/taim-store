@@ -53,7 +53,7 @@ if (JSON.stringify(migrations) !== JSON.stringify(expected)) {
 
 const rootEntries = await readdir(supabaseDir, { withFileTypes: true });
 for (const entry of rootEntries) {
-  if (entry.isFile() && /^\\d{3}_.+\\.sql$/.test(entry.name)) {
+  if (entry.isFile() && /^\d{3}_.+\.sql$/.test(entry.name)) {
     errors.push(`Legacy root migration must not remain: supabase/${entry.name}`);
   }
   if (entry.isDirectory() && entry.name === 'bundles') {
@@ -65,7 +65,7 @@ for (const name of expected) {
   try {
     const content = await readFile(path.join(migrationDir, name), 'utf8');
     if (!content.trim()) errors.push(`${name} is empty`);
-    if (!/create\\s+(table|policy|index|unique\\s+index|or\\s+replace\\s+function)|alter\\s+(table|publication)|update\\s+|grant\\s+|revoke\\s+/i.test(content)) {
+    if (!/create\s+(table|policy|index|unique\s+index|or\s+replace\s+function)|alter\s+(table|publication)|update\s+|grant\s+|revoke\s+/i.test(content)) {
       errors.push(`${name} does not appear to contain schema changes`);
     }
   } catch {
