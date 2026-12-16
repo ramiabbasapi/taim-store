@@ -9,9 +9,12 @@ type DepositRow = { id:number; user_id:string; method_name:string; txn:string; a
 export default async function AdminDepositsPage() {
   const { sb } = await requirePermission("payments.review");
   const { data, error } = await sb.from("topups")
-    .select("id,user_id,method_name,txn,amount,credit,currency_code,exchange_rate_snapshot,image_path,status,note,created_at,payment_url,profiles(name,email)")
+    .select("id,user_id,method_name,txn,amount,credit,currency_code,exchange_rate_snapshot,image_path,status,note,created_at,payment_url,profiles:profiles!topups_user_id_fkey(name,email)")
     .order("id", { ascending: false }).limit(100);
-  if (error) throw new Error("تعذر تحميل طلبات الإيداع. تأكد من تطبيق Migration 008.");
+  if (error) {
+    console.error("[admin/deposits] Failed to load topups:", { code: error.code, message: error.message, details: error.details, hint: error.hint });
+    throw new Error("تعذر تحميل طلبات الإيداع. يرجى مراجعة سجل الخادم لمعرفة السبب.");
+  }
 
   const rows = data as DepositRow[] | null;
   const proofPaths = (rows ?? []).flatMap((row) => row.image_path ? [row.image_path] : []);
