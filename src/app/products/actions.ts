@@ -13,7 +13,6 @@ const schema = z.object({
   fields: z.string().max(30000).optional(),
   qty: z.coerce.number().int().positive().max(1_000_000),
   idem: z.string().min(8).max(100),
-  currency: z.enum(["USD", "SYP"]).default("USD"),
 });
 
 /** السعر لا يُرسل من المتصفح؛ قاعدة البيانات تعيد حسابه ذرياً وتخزن حقول المستلم في place_order_v4. */
@@ -42,6 +41,11 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) redirect(`/login?next=/products/${r.data.product}`);
+
+  const { data: profile, error: profileError } = await sb.from("profiles")
+    .select("preferred_currency").eq("id", user.id).single();
+  if (profileError || !profile) return { error: "تعذر التحقق من عملة حسابك. حدّث الصفحة وحاول مجدداً." };
+  const accountCurrency = profile.preferred_currency === "SYP" ? "SYP" : "USD";
 
   const { data: product, error: productError } = await sb
     .from("products")
@@ -130,7 +134,7 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
 
   const v4 = await sb.rpc("place_order_v4", {
     p_product: r.data.product, p_variant: r.data.variant, p_target: target, p_qty: r.data.qty,
-    p_idem: r.data.idem, p_currency: r.data.currency, p_recipient: recipientSnapshot,
+    p_idem: r.data.idem, p_currency: accountCurrency, p_recipient: recipientSnapshot,
   });
   let data = v4.data;
   let error = v4.error;
@@ -141,7 +145,7 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
     }
     const v3 = await sb.rpc("place_order_v3", {
       p_product: r.data.product, p_variant: r.data.variant, p_target: target, p_qty: r.data.qty,
-      p_idem: r.data.idem, p_currency: r.data.currency,
+      p_idem: r.data.idem, p_currency: accountCurrency,
     });
     data = v3.data;
     error = v3.error;
