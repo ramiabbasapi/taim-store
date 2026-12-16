@@ -27,8 +27,7 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const heart = () => { if (!loggedIn) return; const next = !fav; setFav(next); startFav(async () => { const r = await toggleFavorite(p.id); if (!r.ok) setFav(!next); else if (r.on !== undefined) setFav(r.on); }); };
   const idem = useMemo(uuid, []);
-  const allowed = currencies.filter((c) => c.code === "USD" || c.code === "SYP");
-  const [currency, setCurrency] = useState<"USD" | "SYP">(preferredCurrency);
+  const currency = preferredCurrency;
   const hasVariants = p.variants.length > 0;
   const fixedPackage = p.purchaseModel === "fixed_packages_with_id";
   const instantPurchase = p.purchaseModel === "instant_purchase";
@@ -97,18 +96,12 @@ export function BuyModal({ product: p, currencies, rate, loggedIn, preferredCurr
         <form ref={formRef} action={run}>
           <input type="hidden" name="product" value={p.id} />
           <input type="hidden" name="idem" value={idem} />
-          <input type="hidden" name="currency" value={currency} />
           <input type="hidden" name="variant" value={useVariantPrice ? variantId : ""} />
           <input type="hidden" name="fields" value={JSON.stringify(fieldValues)} />
 
           <p className="mg-kind-copy">{kindHint}</p>
           {currency === "SYP" && rate <= 0 && <p role="alert" className="mg-msg err">{t("سعر صرف الليرة غير مضبوط حالياً. لا يمكن تأكيد الطلب بهذه العملة حتى تضبط الإدارة سعر الصرف.")}</p>}
           {!canMeetMinimum && <p role="alert" className="mg-msg err">قيمة هذا المنتج أقل من الحد الأدنى القابل للخصم من المحفظة. زِد الكمية أو اطلب من الإدارة تعديل السعر/الحد الأدنى.</p>}
-          {allowed.length > 1 && (
-            <div className="mg-chips" role="group" aria-label={t("العملة")}>
-              {allowed.map((c) => <button type="button" key={c.code} className="mg-chip" aria-pressed={currency === c.code} onClick={() => setCurrency(c.code)}>{c.code === "SYP" ? t("ل.س") : t("$ دولار")}</button>)}
-            </div>
-          )}
           {useVariantPrice && (
             <div className="mg-chips" role="group" aria-label={t("الباقة")}>
               {p.variants.map((v) => <button type="button" key={v.id} className="mg-chip" aria-pressed={variantId === v.id} onClick={() => setVariantId(v.id)}>{v.name} · {show(v.price)}</button>)}
