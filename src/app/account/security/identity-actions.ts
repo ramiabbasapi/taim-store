@@ -2,7 +2,8 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth";\nimport { supabaseAdmin } from "@/lib/supabase/admin";
+import { requireUser } from "@/lib/auth";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 const allowed=new Map([["image/jpeg","jpg"],["image/png","png"],["image/webp","webp"]]);
 async function validImage(file:File){
