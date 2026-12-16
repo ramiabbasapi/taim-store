@@ -19,6 +19,9 @@ begin
   if exists (select 1 from public.verification_deposit_settings where configured is true) then
     raise exception 'existing deposit methods must remain unrestricted until each category is configured';
   end if;
+  if not exists (select 1 from pg_indexes where schemaname='public' and indexname='identity_verifications_one_pending_per_user') then
+    raise exception 'only one pending identity request per account must be enforced';
+  end if;
   if not exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='admin_review_identity_verification') then
     raise exception 'admin-only identity review function is missing';
   end if;
