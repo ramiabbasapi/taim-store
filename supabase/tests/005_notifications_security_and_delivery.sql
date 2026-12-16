@@ -44,7 +44,10 @@ BEGIN
     RAISE EXCEPTION 'Mark-all-read RPC grants are incorrect';
   END IF;
 
-  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='topups_notify_customer_status' AND NOT tgisinternal)
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='topups_notify_created' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='withdrawals_notify_created' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='orders_notify_staff_created' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='topups_notify_customer_status' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='withdrawals_notify_customer_status' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='support_messages_notify' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='identity_verifications_notify_staff' AND NOT tgisinternal)
