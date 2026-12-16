@@ -10,6 +10,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { StorefrontSidebar } from "@/components/StorefrontSidebar";
 import { FloatingMenu } from "@/components/FloatingMenu";
 import { NoticeModal } from "@/components/NoticeModal";
+import { NotificationLiveRefresh } from "@/components/NotificationLiveRefresh";
 import { signOut } from "@/app/(auth)/actions";
 import { setLang } from "@/app/lang-action";
 import { I18nProvider } from "@/components/I18n";
@@ -53,6 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <PWARegister />
         <IdleSessionGuard enabled={!!sessionViewer} />
+        {sessionViewer && <NotificationLiveRefresh userId={sessionViewer.id} />}
         <I18nProvider lang={lang}>{bare ? children : <>
           <div className={viewer ? "shell member-shell" : "shell guest-shell"}>
             {viewer && <StorefrontSidebar
