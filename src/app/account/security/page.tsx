@@ -3,7 +3,7 @@ import { PageHead } from "@/components/shop/PageHead";
 import { TotpManager } from "./TotpManager";
 import { TelegramConnect } from "./TelegramConnect";
 import { updateProfile, changeAccountPassword } from "./actions";
-import { submitIdentityVerification } from "./identity-actions";
+import { IdentityVerificationForm } from "./IdentityVerificationForm";
 
 export const dynamic = "force-dynamic";
 
@@ -47,17 +47,8 @@ export default async function AccountSecurity({ searchParams }: { searchParams: 
         {(identity==="upload"||identity==="save")&&<p role="alert" className="mg-msg err mt-3">تعذر رفع الملفات أو حفظ الطلب. تحقق من الصور وحاول مجدداً.</p>}
         {verification?.review_note&&verification.status==="rejected"&&<p className="mt-3 rounded-xl border border-red-500/30 p-3 text-sm text-red-400">سبب الرفض: {verification.review_note}</p>}
         {verified&&<p className="mt-3 text-sm text-blue-400">تم اعتماد هويتك من الإدارة. ستظهر شارة التوثيق بجانب اسم حسابك.</p>}
-        {identityStatusError&&<p role="alert" className="mg-msg err mt-3">تعذر تحميل حالة التوثيق. حدّث الصفحة قبل إرسال طلب جديد.</p>}\n        {canSubmitVerification&&<form action={submitIdentityVerification} className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="text-sm">نوع الوثيقة<select name="document_type" required className="field mt-1"><option value="syrian_id">هوية سورية</option><option value="national_id">هوية بلد آخر</option><option value="passport">جواز سفر</option><option value="driving_license">رخصة قيادة</option><option value="other">وثيقة أخرى</option></select></label>
-          <label className="text-sm">الرقم الوطني / رقم الوثيقة<input name="national_id" required minLength={3} maxLength={80} className="field mt-1" autoComplete="off"/></label>
-          <label className="text-sm sm:col-span-2">الاسم الكامل كما هو مكتوب على الوثيقة<input name="full_name" required minLength={2} maxLength={160} className="field mt-1" autoComplete="name"/></label>
-          <label className="text-sm">صورة الوجه الأمامي للوثيقة<input name="front" type="file" accept="image/jpeg,image/png,image/webp" required className="field mt-1"/></label>
-          <label className="text-sm">صورة الوجه الخلفي للوثيقة<input name="back" type="file" accept="image/jpeg,image/png,image/webp" required className="field mt-1"/></label>
-          <label className="text-sm sm:col-span-2">صورة شخصية واضحة لك<input name="selfie" type="file" accept="image/jpeg,image/png,image/webp" required className="field mt-1"/></label>
-          <label className="text-sm sm:col-span-2">معلومات إضافية (اختياري)<textarea name="additional_info" maxLength={1000} rows={3} className="field mt-1"/></label>
-          <p className="text-xs leading-6 text-muted sm:col-span-2">صورك وبياناتك سرية ومحفوظة في مساحة تخزين خاصة. لا يستطيع المستخدمون الآخرون الاطلاع عليها، ويقتصر الوصول للمراجعة على الإدارة المخوّلة. علامة التوثيق لا تظهر قبل موافقة الإدارة.</p>
-          <button className="btn-solid sm:col-span-2">إرسال طلب التوثيق للمراجعة</button>
-        </form>}
+        {identityStatusError&&<p role="alert" className="mg-msg err mt-3">تعذر تحميل حالة التوثيق. حدّث الصفحة قبل إرسال طلب جديد.</p>}
+        {canSubmitVerification&&<IdentityVerificationForm userId={user.id}/>}}
       </div>
       <div className="panel">
         <h2>تغيير كلمة المرور</h2>
