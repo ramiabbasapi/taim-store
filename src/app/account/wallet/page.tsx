@@ -5,7 +5,7 @@ import { getT } from "@/lib/i18n-server";
 import { KINDS, KIND_LABEL, parseRange } from "@/lib/wallet-range";
 import { Icon } from "@/components/icons";
 import { PageHead } from "@/components/shop/PageHead";
-import { fmtDateTime, fmtSyp } from "@/components/shop/format";
+import { fmtDateTime, fmtSyp, fmtUsd } from "@/components/shop/format";
 
 export const dynamic = "force-dynamic";
 const SHOW = 200;
