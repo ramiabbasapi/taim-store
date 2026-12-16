@@ -9,8 +9,15 @@ const pathPattern=(userId:string,label:string)=>new RegExp("^"+userId.replace(/[
 export async function cleanupIdentityUploads(paths:string[]) {
  const {user}=await requireUser();
  const safe=paths.filter(path=>typeof path==="string"&&(["front","back","selfie"].some(label=>pathPattern(user.id,label).test(path))));
- if(safe.length) {
-  const {error}=await supabaseAdmin().storage.from("identity-documents").remove(safe);
+ if(!safe.length)return;
+ const admin=supabaseAdmin();
+ const {data:requests,error:lookupError}=await admin.from("identity_verifications")
+  .select("front_path,back_path,selfie_path").eq("user_id",user.id);
+ if(lookupError)return;
+ const referenced=new Set((requests||[]).flatMap(row=>[row.front_path,row.back_path,row.selfie_path]));
+ const removable=safe.filter(path=>!referenced.has(path));
+ if(removable.length) {
+  const {error}=await admin.storage.from("identity-documents").remove(removable);
   if(error) console.error("Identity upload cleanup failed",error.message);
  }
 }
