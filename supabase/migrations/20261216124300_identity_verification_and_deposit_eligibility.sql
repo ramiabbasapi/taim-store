@@ -49,7 +49,7 @@ begin
  or length(trim(coalesce(p_national_id,''))) not between 3 and 80
  or length(trim(coalesce(p_full_name,''))) not between 2 and 160
  or length(coalesce(p_additional_info,''))>1000 then raise exception 'INVALID_IDENTITY_DATA'; end if;
- if p_front_path !~ ('^'||uid::text||'/[0-9a-f-]{36}/front[.] (jpg|png|webp)$')
+ if p_front_path !~ ('^'||uid::text||'/[0-9a-f-]{36}/front[.](jpg|png|webp)$')
  or p_back_path !~ ('^'||uid::text||'/[0-9a-f-]{36}/back[.](jpg|png|webp)$')
  or p_selfie_path !~ ('^'||uid::text||'/[0-9a-f-]{36}/selfie[.](jpg|png|webp)$') then raise exception 'INVALID_IDENTITY_FILES'; end if;
  if coalesce((select identity_verified from public.profiles where id=uid),false) then raise exception 'ALREADY_VERIFIED'; end if;
