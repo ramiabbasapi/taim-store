@@ -42,6 +42,7 @@ const expected = [
   '20261216124355_identity_verification_single_pending_request.sql',
   '20261216235320_professional_notifications_system.sql',
   '20261216235533_notifications_realtime_delivery.sql',
+  '20261216235826_notification_submission_and_staff_alerts.sql',
 ];
 
 const errors = [];
