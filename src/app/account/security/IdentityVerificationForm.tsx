@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState, useTransition, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 import { cleanupIdentityUploads, submitIdentityVerification } from "./identity-actions";
 
@@ -16,13 +16,13 @@ async function validImage(file:File){
 
 export function IdentityVerificationForm({userId}:{userId:string}){
  const supabase=useMemo(()=>createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!),[]);
- const [pending,startTransition]=useTransition();
+ const [pending,setPending]=useState(false);
  const [error,setError]=useState("");
  const [progress,setProgress]=useState("");
  const handleSubmit=(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault();setError("");setProgress("");
   const form=new FormData(event.currentTarget);
-  startTransition(()=>{void (async()=>{
+  setPending(true);\n  void (async()=>{
    const folder=crypto.randomUUID();
    const uploaded:string[]=[];
    try{
@@ -38,7 +38,7 @@ export function IdentityVerificationForm({userId}:{userId:string}){
     }
    }catch(e){
     if(uploaded.length)await cleanupIdentityUploads(uploaded);
-    setProgress("");setError(e instanceof Error?e.message:"تعذر رفع الصور.");return;
+    setProgress("");setError(e instanceof Error?e.message:"تعذر رفع الصور.");setPending(false);return;
    }
    const payload=new FormData();
    for(const [key,value] of form.entries())if(typeof value==="string")payload.set(key,value);
