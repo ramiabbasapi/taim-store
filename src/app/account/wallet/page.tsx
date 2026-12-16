@@ -5,7 +5,7 @@ import { getT } from "@/lib/i18n-server";
 import { KINDS, KIND_LABEL, parseRange } from "@/lib/wallet-range";
 import { Icon } from "@/components/icons";
 import { PageHead } from "@/components/shop/PageHead";
-import { fmtDateTime, fmtSyp, fmtUsd } from "@/components/shop/format";
+import { fmtDateTime, fmtSyp } from "@/components/shop/format";
 
 export const dynamic = "force-dynamic";
 const SHOW = 200;
@@ -71,7 +71,7 @@ export default async function Wallet({ searchParams }: { searchParams: Promise<{
               const sourceAmount = `${Number(d.amount).toLocaleString("en-US",{maximumFractionDigits:2})} ${d.currency_code}`;
               return <article className="tx-row" key={d.id}>
                 <div className="min-w-0"><b>{d.method_name}</b><p>{fmtDateTime(d.created_at)}</p><p className="text-xs text-muted">رقم العملية: <span dir="ltr">{d.txn}</span></p><p className="text-xs text-muted">المبلغ المحوّل: {sourceAmount} · سعر الصرف: {Number(d.exchange_rate_snapshot).toLocaleString("en-US")}</p></div>
-                <div className="tx-amt"><b>+{fmtUsd(Number(d.credit))}</b><small className={d.status==="rejected"?"neg":d.status==="completed"||d.status==="approved"?"pos":""}>{statusLabel}</small></div>
+                <div className="tx-amt"><b>+{display(Number(d.credit))}</b><small className={d.status==="rejected"?"neg":d.status==="completed"||d.status==="approved"?"pos":""}>{statusLabel}</small></div>
               </article>;
             })}
           </div>}
