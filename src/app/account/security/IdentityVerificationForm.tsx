@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 import { cleanupIdentityUploads, submitIdentityVerification } from "./identity-actions";
 
@@ -15,7 +15,7 @@ async function validImage(file:File){
 }
 
 export function IdentityVerificationForm({userId}:{userId:string}){
- const supabase=useMemo(()=>createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!),[]);
+
  const [pending,setPending]=useState(false);
  const [error,setError]=useState("");
  const [progress,setProgress]=useState("");
@@ -24,7 +24,7 @@ export function IdentityVerificationForm({userId}:{userId:string}){
   const form=new FormData(event.currentTarget);
   setPending(true);
   void (async()=>{
-   const folder=crypto.randomUUID();
+   const supabase=createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);\n   const folder=crypto.randomUUID();
    const uploaded:string[]=[];
    try{
     const fields=[["front",form.get("front")],["back",form.get("back")],["selfie",form.get("selfie")]] as const;
