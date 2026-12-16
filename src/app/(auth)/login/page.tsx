@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { TaimAuthPortal } from "@/components/TaimAuthPortal";
+import { getSettings, safeUrl } from "@/lib/settings";
 
 export const metadata: Metadata = { title: "تسجيل الدخول | TAIM STORE" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string; error?: string; reason?: string }> }) {
-  const { next, error, reason } = await searchParams;
+  const [{ next, error, reason }, settings] = await Promise.all([searchParams, getSettings()]);
   const notice =
     reason === "other-device"
       ? "تم تسجيل خروجك لأن حسابك سُجّل الدخول من جهاز آخر. لا يمكن استخدام الحساب على جهازين في الوقت نفسه."
@@ -17,5 +18,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
             : error === "session"
               ? "تعذّر تأمين جلسة الدخول. يرجى المحاولة مجدداً."
               : undefined;
-  return <TaimAuthPortal initialMode="login" next={next} notice={notice} />;
+  return <TaimAuthPortal initialMode="login" next={next} notice={notice} logoUrl={safeUrl(settings.logo_url)} />;
 }
