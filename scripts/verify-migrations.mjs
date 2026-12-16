@@ -35,6 +35,8 @@ const expected = [
   '20261213041000_order_fulfillment_responses_and_wallet_history.sql',
   '20261213042500_add_product_short_descriptions.sql',
   '20261213043700_add_custom_fields_purchase_model.sql',
+  '20261216124300_identity_verification_and_deposit_eligibility.sql',
+  '20261216124318_identity_verification_profile_guard.sql',
 ];
 
 const errors = [];
@@ -70,6 +72,7 @@ const requiredTests = [
   '001_schema_contract.sql',
   '002_financial_checkout_atomicity.sql',
   '003_order_responses_and_provider_fulfillment.sql',
+  '004_identity_verification_and_deposit_eligibility.sql',
 ];
 for (const name of requiredTests) {
   try {
