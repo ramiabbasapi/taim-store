@@ -124,6 +124,23 @@ export async function submitDeposit(_: DepositState, formData: FormData): Promis
   if (methodError || !method) return { error: "وسيلة الدفع غير متاحة حالياً" };
   if (amount < Number(method.min_amount) || (method.max_amount !== null && amount > Number(method.max_amount))) return { error: "المبلغ خارج الحدود المسموحة لهذه الوسيلة" };
 
+  // Apply the account-verification deposit policy before any proof upload or provider checkout.
+  const { data: identityRows, error: identityError } = await sb.rpc("get_my_identity_status");
+  if (identityError) return { error: "تعذر التحقق من أهلية الإيداع. حاول مجدداً." };
+  const identity = Array.isArray(identityRows) ? identityRows[0] : null;
+  const verificationStatus = identity?.identity_verified === true ? "verified" : identity?.status === "pending" ? "pending" : "unverified";
+  const { data: eligibilitySetting, error: eligibilityError } = await sb.from("verification_deposit_settings")
+    .select("configured").eq("verification_status", verificationStatus).maybeSingle();
+  if (eligibilityError) return { error: "تعذر تحميل ضوابط الإيداع. حاول مجدداً." };
+  if (eligibilitySetting?.configured) {
+    const { data: allowedMethods, error: allowedError } = await sb.from("verification_deposit_methods")
+      .select("method_id").eq("verification_status", verificationStatus).eq("enabled", true);
+    if (allowedError) return { error: "تعذر التحقق من وسيلة الإيداع المسموحة." };
+    if (!(allowedMethods || []).some((item) => Number(item.method_id) === methodId)) {
+      return { error: "وسيلة الإيداع هذه غير متاحة لفئة توثيق حسابك." };
+    }
+  }
+
   if (method.payment_mode === "automatic") {
     if (!/^[0-9a-f-]{36}$/i.test(idemRaw)) return { error: "انتهت صلاحية نموذج الدفع. حدّث الصفحة وحاول مجدداً." };
     return submitAutomaticDeposit(sb, user, method, amount, idemRaw);
@@ -149,7 +166,7 @@ export async function submitDeposit(_: DepositState, formData: FormData): Promis
   const { data, error } = await sb.rpc("submit_topup_v2", { p_method: methodId, p_txn: txn, p_amount: amount, p_currency: method.currency, p_image: path, p_idem: idem });
   if (error) {
     await sb.storage.from("deposit-proofs").remove([path]);
-    const known: Record<string, string> = { DUP_TXN_OR_IDEMPOTENCY: "رقم التحويل مستخدم مسبقاً أو تم إرسال الطلب سابقاً", CURRENCY_MISMATCH: "العملة لا تطابق عملة وسيلة الدفع", AUTOMATIC_PROVIDER_NOT_CONFIGURED: "هذه الوسيلة الآلية غير مهيأة حالياً", TOO_MANY_PENDING: "لديك خمسة طلبات إيداع قيد المراجعة بالفعل", EXCHANGE_RATE_MISSING: "سعر الصرف غير مضبوط حالياً", BAD_AMOUNT: "المبلغ خارج الحدود المسموحة لهذه الوسيلة", PROOF_REQUIRED: "إثبات التحويل مطلوب" };
+    const known: Record<string, string> = { DUP_TXN_OR_IDEMPOTENCY: "رقم التحويل مستخدم مسبقاً أو تم إرسال الطلب سابقاً", CURRENCY_MISMATCH: "العملة لا تطابق عملة وسيلة الدفع", AUTOMATIC_PROVIDER_NOT_CONFIGURED: "هذه الوسيلة الآلية غير مهيأة حالياً", TOO_MANY_PENDING: "لديك خمسة طلبات إيداع قيد المراجعة بالفعل", EXCHANGE_RATE_MISSING: "سعر الصرف غير مضبوط حالياً", BAD_AMOUNT: "المبلغ خارج الحدود المسموحة لهذه الوسيلة", DEPOSIT_METHOD_NOT_ALLOWED_FOR_VERIFICATION: "وسيلة الإيداع هذه غير متاحة لفئة توثيق حسابك", PROOF_REQUIRED: "إثبات التحويل مطلوب" };
     const code = error.message.match(/[A-Z_]{4,}/)?.[0] ?? "";
     return { error: known[code] ?? "تعذّر تسجيل طلب الإيداع. تحقق من البيانات وحاول مجدداً." };
   }
