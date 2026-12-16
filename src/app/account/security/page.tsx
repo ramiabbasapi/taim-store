@@ -48,7 +48,7 @@ export default async function AccountSecurity({ searchParams }: { searchParams: 
         {verification?.review_note&&verification.status==="rejected"&&<p className="mt-3 rounded-xl border border-red-500/30 p-3 text-sm text-red-400">سبب الرفض: {verification.review_note}</p>}
         {verified&&<p className="mt-3 text-sm text-blue-400">تم اعتماد هويتك من الإدارة. ستظهر شارة التوثيق بجانب اسم حسابك.</p>}
         {identityStatusError&&<p role="alert" className="mg-msg err mt-3">تعذر تحميل حالة التوثيق. حدّث الصفحة قبل إرسال طلب جديد.</p>}
-        {canSubmitVerification&&<IdentityVerificationForm userId={user.id}/>}}
+        {canSubmitVerification&&<IdentityVerificationForm userId={user.id}/>}
       </div>
       <div className="panel">
         <h2>تغيير كلمة المرور</h2>
