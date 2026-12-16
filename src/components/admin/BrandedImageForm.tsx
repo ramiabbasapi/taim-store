@@ -34,7 +34,7 @@ function roundedRect(context: CanvasRenderingContext2D, x: number, y: number, wi
 }
 
 function wrapText(context: CanvasRenderingContext2D, value: string, maxWidth: number) {
-  const words = value.trim().split(/\\s+/).filter(Boolean);
+  const words = value.trim().split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   let line = "";
   for (const word of words) {
@@ -151,7 +151,7 @@ async function createBrandedImage(sourceFile: File, title: string) {
       canvas.toBlob((result) => result ? resolve(result) : reject(new Error("تعذر تصدير التصميم النهائي")), "image/png");
     });
     if (blob.size > 5 * 1024 * 1024) throw new Error("حجم التصميم النهائي تجاوز 5 ميغابايت؛ اختر صورة أصغر");
-    const safeName = cleanTitle.replace(/[^\\p{L}\\p{N}-]+/gu, "-").replace(/^-|-$/g, "").slice(0, 48) || "item";
+    const safeName = cleanTitle.replace(/[^\p{L}\p{N}-]+/gu, "-").replace(/^-|-$/g, "").slice(0, 48) || "item";
     return new File([blob], `taim-${safeName}.png`, { type: "image/png" });
   } finally {
     URL.revokeObjectURL(sourceUrl);
