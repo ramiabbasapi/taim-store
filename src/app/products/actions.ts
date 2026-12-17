@@ -49,12 +49,13 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
 
   const { data: product, error: productError } = await sb
     .from("products")
-    .select("id,target_label,target_regex,delivery_type,purchase_model,required_fields,optional_fields")
+    .select("id,is_available,target_label,target_regex,delivery_type,purchase_model,required_fields,optional_fields")
     .eq("id", r.data.product)
     .eq("active", true)
     .eq("is_archived", false)
     .maybeSingle();
   if (productError || !product) return { error: "المنتج غير متاح أو تعذر التحقق منه" };
+  if (product.is_available === false) return { error: "هذا المنتج غير متوفر حالياً ولا يمكن طلبه." };
   if (product.delivery_type === "api") return { error: "هذا المنتج لم يعد يستخدم التنفيذ عبر API. يرجى تحديث نموذج المنتج من لوحة الإدارة." };
 
   const requiredRaw = Array.isArray(product.required_fields) ? product.required_fields : [];
