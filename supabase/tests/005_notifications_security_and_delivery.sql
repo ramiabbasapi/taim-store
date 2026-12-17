@@ -55,6 +55,10 @@ BEGIN
     RAISE EXCEPTION 'One or more notification event triggers are missing';
   END IF;
 
+  IF position('customer_message=v_message' in pg_get_functiondef('private.notify_order_result()'::regprocedure))=0 THEN
+    RAISE EXCEPTION 'Order notification response persistence must be preserved';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_publication_tables
     WHERE pubname='supabase_realtime' AND schemaname='public' AND tablename='notifications'
