@@ -20,6 +20,7 @@ const TEMPLATE = {
     centerX: 540,
     centerY: 450,
     width: 500,
+    artworkScale: 0.92,
     height: 540,
     radius: 68,
     // Same affine transform as the glass frame in GLASS_OVERLAY_SVG.
@@ -30,7 +31,7 @@ const TEMPLATE = {
   },
   title: {
     centerX: 512,
-    centerY: 895,
+    centerY: 875,
     maxWidth: 620,
     maxFontSize: 76,
     minFontSize: 42,
@@ -180,7 +181,10 @@ function drawProductInsideGlass(context: CanvasRenderingContext2D, source: HTMLI
 
   // Contain preserves the complete uploaded artwork; the rounded clip is a
   // hard boundary, so no pixel can escape beyond the inner glass window.
-  const scale = Math.min(width / source.naturalWidth, height / source.naturalHeight);
+  const fitScale = Math.min(width / source.naturalWidth, height / source.naturalHeight);
+  // A little breathing room keeps the uploaded artwork visually clear of the
+  // top-left brand mark while preserving the glass frame and its reflections.
+  const scale = fitScale * slot.artworkScale;
   const drawWidth = source.naturalWidth * scale;
   const drawHeight = source.naturalHeight * scale;
   context.imageSmoothingEnabled = true;
