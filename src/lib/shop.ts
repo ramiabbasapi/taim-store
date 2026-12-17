@@ -36,7 +36,7 @@ export async function selectTolerant<T>(run: (cols: string) => PromiseLike<{ dat
 }
 
 type RawProduct = {
-  id: number; name: string; name_en?: string | null; image_url: string | null; unit: string | null; unit_price: number | string;
+  id: number; name: string; name_en?: string | null; image_url: string | null; unit: string | null; unit_price: number | string; is_available?: boolean;
   min_qty: number | null; max_qty: number | null; target_label: string | null; short_description_ar?: string | null;
   delivery_type?: string | null; fulfillment?: string | null; purchase_model?: string | null;
   required_fields?: unknown; optional_fields?: unknown;
@@ -86,7 +86,7 @@ export async function toShopProducts(rows: RawProduct[], lang: Lang = "ar"): Pro
     const purchaseKind = purchaseModel === "instant_purchase" || deliveryType === "stock_codes" ? "card" :
       /player|id|حساب|معرف|رقم/i.test(target) ? "topup" : "digital";
     return {
-    id: r.id, name: pick(lang, r.name, r.name_en), image: r.image_url, unit: r.unit ?? "", unitPrice: Number(r.unit_price),
+    id: r.id, name: pick(lang, r.name, r.name_en), image: r.image_url, unit: r.unit ?? "", unitPrice: Number(r.unit_price), isAvailable: r.is_available !== false,
     minQty: r.min_qty ?? 1, maxQty: r.max_qty ?? 100000, targetLabel: r.target_label || "المعرّف",
     deliveryType,
     purchaseKind,
