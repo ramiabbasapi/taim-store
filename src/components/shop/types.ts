@@ -12,7 +12,7 @@ export type PurchaseField = {
   help?: string;
 };
 export type ShopProduct = {
-  id: number; name: string; image: string | null; unit: string; unitPrice: number; minQty: number; maxQty: number;
+  id: number; name: string; image: string | null; unit: string; unitPrice: number; minQty: number; maxQty: number; isAvailable: boolean;
   targetLabel: string; deliveryType: "manual" | "stock_codes" | "api";
   purchaseKind: "topup" | "card" | "digital";
   purchaseModel: "fixed_packages_with_id" | "instant_purchase" | "manual_quantity_with_id" | "custom_fields";
