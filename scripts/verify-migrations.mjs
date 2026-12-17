@@ -46,6 +46,7 @@ const expected = [
   '20261217000010_restore_order_notification_response_persistence.sql',
   '20261217000020_optional_profile_avatars.sql',
   '20261217151454_add_product_availability_status.sql',
+  '20261217151828_enforce_product_availability_on_checkout.sql',
 ];
 
 const errors = [];
