@@ -20,6 +20,7 @@ type ProductRow = {
   min_qty: number;
   max_qty: number;
   active: boolean;
+  is_available: boolean;
   is_featured: boolean;
   image_url: string | null;
   short_description_ar: string | null;
@@ -52,7 +53,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
   const editId = Number(params.edit || 0);
   const [{ data: productData, error }, { data: categoryData, error: categoryError }, {data: providerData}, {data: providerProductData}] = await Promise.all([
     sb.from("products")
-      .select("id,name,name_en,category_id,unit_price,min_qty,max_qty,active,is_featured,image_url,short_description_ar,short_description_en,description_ar,description_en,unit,target_label,target_regex,requirements_ar,requirements_en,delivery_type,fulfillment,sort,provider_id,provider_sku,provider_product_id,provider_field_map,required_fields,optional_fields,purchase_model,response_mode,success_message_ar,failure_message_ar,product_variants(id,name_ar,name_en,amount,price,cost_price,provider_sku,provider_product_id,sort,active)")
+      .select("id,name,name_en,category_id,unit_price,min_qty,max_qty,active,is_available,is_featured,image_url,short_description_ar,short_description_en,description_ar,description_en,unit,target_label,target_regex,requirements_ar,requirements_en,delivery_type,fulfillment,sort,provider_id,provider_sku,provider_product_id,provider_field_map,required_fields,optional_fields,purchase_model,response_mode,success_message_ar,failure_message_ar,product_variants(id,name_ar,name_en,amount,price,cost_price,provider_sku,provider_product_id,sort,active)")
       .order("id", { ascending: false }).limit(100),
     sb.from("categories").select("id,title,title_en,parent_id").order("sort"),
     sb.from("providers").select("id,name,active").order("name"),
@@ -109,7 +110,8 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
         <label className="text-sm sm:col-span-2">الباقات / الفئات بصيغة JSON<textarea name="variants_json" rows={6} defaultValue={JSON.stringify((product?.product_variants||[]).filter(v=>v.active).map(v=>({...v,price:Number(v.price),cost_price:Number(v.cost_price),amount:Number(v.amount)})),null,2)} className="field mt-1 font-mono text-xs" dir="ltr" placeholder={'[{"name_ar":"60 UC","price":1.5,"cost_price":1.2,"amount":60}]'}/><span className="mt-1 block text-xs text-muted">أضف الباقات أو الفئات مع السعر والتكلفة والكمية. الباقات المحذوفة تُعطّل ولا تُحذف من سجل قاعدة البيانات.</span></label>
         <label className="text-sm">الترتيب<input name="sort" type="number" defaultValue={product?.sort || 0} className="field mt-1" /></label>
         <div className="flex flex-wrap items-center gap-4 text-sm">
-          <label><input type="checkbox" name="active" defaultChecked={product ? product.active : true} /> متاح</label>
+          <label><input type="checkbox" name="active" defaultChecked={product ? product.active : true} /> ظاهر في المتجر</label>
+          <label><input type="checkbox" name="is_available" defaultChecked={product ? product.is_available : true} /> متوفر للشراء</label>
           <label><input type="checkbox" name="is_featured" defaultChecked={product?.is_featured || false} /> مميز</label>
         </div>
         <button className="rounded-xl bg-acc px-4 py-3 font-bold text-white sm:col-span-2">{product ? "حفظ التعديلات" : "إضافة المنتج"}</button>
@@ -129,7 +131,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
       {error ? <Empty title="تعذر تحميل المنتجات" hint={error.message} /> : products?.map((product) => (
         <Card key={product.id} className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div><b>#{product.id} · {product.name}</b><p className="text-xs text-muted">{product.name_en} · ${Number(product.unit_price).toFixed(3)} · {product.active ? "متاح" : "معطل"}</p></div>
+            <div><b>#{product.id} · {product.name}</b><p className="text-xs text-muted">{product.name_en} · ${Number(product.unit_price).toFixed(3)} · {product.active ? "ظاهر" : "معطل"} · {product.is_available ? "متوفر" : "غير متوفر"}</p></div>
             <form action={archiveProduct}><input type="hidden" name="id" value={product.id} /><button className="rounded-lg border border-line px-3 py-2 text-xs">أرشفة</button></form>
           </div>
           <details id={`product-${product.id}`} open={product.id === editId}><summary className="cursor-pointer text-sm font-semibold text-acc">تعديل المنتج</summary><div className="pt-4">{form(product)}</div></details>
