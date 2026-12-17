@@ -16,7 +16,7 @@ function localCategoryImage(title: string) {
 }
 
 export function CategoryCard({ c }: { c: CatCard }) {
-  const image = localCategoryImage(c.title) ?? c.image_url ?? null;
+  const image = c.image_url || localCategoryImage(c.title);
   return (
     <Link href={`/products?cat=${c.id}`} className="cat-card">
       <span className="cat-art" style={{ background: `linear-gradient(135deg, ${c.c1 ?? "#5b4ce1"}, ${c.c2 ?? "#22d3ee"})` }}>
