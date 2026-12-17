@@ -65,3 +65,25 @@ export async function disableCategory(formData: FormData) {
   revalidatePath("/admin/categories");
   revalidatePath("/products");
 }
+
+/** Delete only empty categories; preserve products and child-category relationships. */
+export async function deleteCategory(formData: FormData) {
+  const { sb } = await requirePermission("catalog.manage");
+  const id = Number(formData.get("id"));
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("معرّف القسم غير صالح");
+
+  const [children, products] = await Promise.all([
+    sb.from("categories").select("id", { count: "exact", head: true }).eq("parent_id", id),
+    sb.from("products").select("id", { count: "exact", head: true }).eq("category_id", id),
+  ]);
+  if (children.error) throw new Error("تعذر التحقق من الأقسام الفرعية: " + children.error.message);
+  if (products.error) throw new Error("تعذر التحقق من منتجات القسم: " + products.error.message);
+  if ((children.count ?? 0) > 0) throw new Error("لا يمكن حذف هذا القسم لأنه يحتوي على أقسام فرعية. احذف الأقسام الفرعية أو انقلها أولاً.");
+  if ((products.count ?? 0) > 0) throw new Error("لا يمكن حذف هذا القسم لأنه يحتوي على منتجات. انقل المنتجات إلى قسم آخر أولاً.");
+
+  const { error } = await sb.from("categories").delete().eq("id", id);
+  if (error) throw new Error("تعذر حذف القسم: " + error.message);
+  revalidatePath("/admin/categories");
+  revalidatePath("/products");
+  revalidatePath("/");
+}
