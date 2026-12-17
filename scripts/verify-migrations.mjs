@@ -43,6 +43,7 @@ const expected = [
   '20261216235320_professional_notifications_system.sql',
   '20261216235533_notifications_realtime_delivery.sql',
   '20261216235826_notification_submission_and_staff_alerts.sql',
+  '20261217000010_restore_order_notification_response_persistence.sql',
 ];
 
 const errors = [];
