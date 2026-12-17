@@ -16,7 +16,7 @@ export function ProductCard({ p }: { p: CardProduct }) {
   const auto = p.delivery_type === "api";
   return (
     <Link href={`/products/${p.id}`} className="pcard">
-      <div className="pcard-cover" style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}>
+      <div className="pcard-cover" style={{ background: `linear-gradient(135deg, ${from}, ${to})`, position: "relative", overflow: "hidden" }}>
         {p.image_url ? <Image src={p.image_url} alt={p.name} fill unoptimized sizes="(max-width: 640px) 100vw, 25vw" className="object-cover"/> : <span className="pcard-emoji" aria-hidden="true">{c?.emoji ?? "🎮"}</span>}
         {p.is_featured && <span className="pbadge" style={{ insetInlineEnd: 10 }}>⭐ مميز</span>}
         {p.is_available === false && <span style={{ position: "absolute", zIndex: 5, top: "42%", left: "-18%", width: "136%", transform: "rotate(-35deg)", background: "rgba(185, 28, 28, 0.94)", color: "#fff", textAlign: "center", fontWeight: 800, fontSize: 12, padding: "7px 0", pointerEvents: "none" }}>غير متوفر</span>}
