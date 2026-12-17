@@ -3,7 +3,7 @@ import Image from "next/image";
 
 export type CardProduct = {
   id: number; name: string; image_url?: string | null; description_ar: string | null; short_description_ar?: string | null; unit: string; unit_price: number | string;
-  color: string | null; is_featured: boolean | null; delivery_type: string | null; delivery_days: number | null; min_qty: number | null;
+  color: string | null; is_featured: boolean | null; is_available?: boolean; delivery_type: string | null; delivery_days: number | null; min_qty: number | null;
   categories?: { title: string; emoji: string | null; c1: string | null; c2: string | null } | null;
 };
 
@@ -19,6 +19,7 @@ export function ProductCard({ p }: { p: CardProduct }) {
       <div className="pcard-cover" style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}>
         {p.image_url ? <Image src={p.image_url} alt={p.name} fill unoptimized sizes="(max-width: 640px) 100vw, 25vw" className="object-cover"/> : <span className="pcard-emoji" aria-hidden="true">{c?.emoji ?? "🎮"}</span>}
         {p.is_featured && <span className="pbadge" style={{ insetInlineEnd: 10 }}>⭐ مميز</span>}
+        {p.is_available === false && <span style={{ position: "absolute", zIndex: 5, top: "42%", left: "-18%", width: "136%", transform: "rotate(-35deg)", background: "rgba(185, 28, 28, 0.94)", color: "#fff", textAlign: "center", fontWeight: 800, fontSize: 12, padding: "7px 0", pointerEvents: "none" }}>غير متوفر</span>}
         <span className="pbadge" style={{ insetInlineStart: 10 }}>{auto ? "⚡ تنفيذ آلي" : "🕐 تنفيذ يدوي"}</span>
       </div>
       <div className="flex flex-1 flex-col p-4">
