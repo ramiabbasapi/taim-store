@@ -21,7 +21,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   }
   const sb = await supabaseServer();
   const { data: p } = await sb.from("products")
-    .select("id,name,name_en,image_url,description_ar,description_en,requirements_en,unit,unit_price,min_qty,max_qty,target_label,delivery_type,fulfillment,purchase_model,required_fields,optional_fields,requirements_ar,category_id,categories(title,emoji,c1,c2)")
+    .select("id,name,name_en,image_url,description_ar,description_en,requirements_en,unit,unit_price,min_qty,max_qty,is_available,target_label,delivery_type,fulfillment,purchase_model,required_fields,optional_fields,requirements_ar,category_id,categories(title,emoji,c1,c2)")
     .eq("id", id.data).eq("active", true).eq("is_archived", false).maybeSingle();
   if (!p) notFound();
   const { t, lang } = await getT();
@@ -36,6 +36,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       <div className="product-hero">
         <span className="app-ic" style={{ background: `linear-gradient(135deg, ${shop.c1}, ${shop.c2})` }}>
           {shop.image ? <Image src={shop.image} alt={shop.name} fill unoptimized sizes="200px" /> : <span className="app-emoji" aria-hidden="true">{shop.emoji}</span>}
+          {!shop.isAvailable && <span style={{ position: "absolute", zIndex: 5, top: "42%", left: "-18%", width: "136%", transform: "rotate(-35deg)", background: "rgba(185, 28, 28, 0.94)", color: "#fff", textAlign: "center", fontWeight: 800, fontSize: 12, padding: "7px 0", pointerEvents: "none" }}>غير متوفر</span>}
         </span>
         <div>
           <span className="product-kind">{shop.purchaseKind === "topup" ? "شحن ألعاب وحسابات" : shop.purchaseKind === "card" ? "بطاقات رقمية" : "خدمات رقمية"}</span>
