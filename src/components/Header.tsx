@@ -16,6 +16,11 @@ export async function Header() {
     <header className="topbar">
       {viewer && <SidebarToggle />}
       {viewer ? <>
+        <Link href="/account/avatar" className="tb-btn" aria-label="تغيير الصورة الشخصية" title="الصورة الشخصية" style={{padding:3}}>
+          <span style={{width:30,height:30,borderRadius:"50%",overflow:"hidden",display:"grid",placeItems:"center",background:"linear-gradient(135deg,var(--accent),#7c3aed)",color:"#fff",fontWeight:800,fontSize:13}}>
+            {viewer.avatarUrl ? <Image src={viewer.avatarUrl} alt="" width={30} height={30} unoptimized style={{width:30,height:30,objectFit:"cover"}} /> : (viewer.name.trim()[0]?.toUpperCase() || "T")}
+          </span>
+        </Link>
         {viewer.name && <Link href="/account/security" className="tb-btn" style={{gap:6,fontSize:12,fontWeight:700}} aria-label="إعدادات الحساب">
           <span>{viewer.name}</span>
           {viewer.identityVerified && <span title="حساب موثّق" aria-label="حساب موثّق" style={{display:"inline-grid",placeItems:"center",width:17,height:17,borderRadius:"50%",background:"#2563eb",color:"#fff",fontSize:11,lineHeight:1}}>✓</span>}
