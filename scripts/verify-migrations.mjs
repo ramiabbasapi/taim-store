@@ -44,6 +44,7 @@ const expected = [
   '20261216235533_notifications_realtime_delivery.sql',
   '20261216235826_notification_submission_and_staff_alerts.sql',
   '20261217000010_restore_order_notification_response_persistence.sql',
+  '20261217000020_optional_profile_avatars.sql',
 ];
 
 const errors = [];
@@ -81,6 +82,7 @@ const requiredTests = [
   '003_order_responses_and_provider_fulfillment.sql',
   '004_identity_verification_and_deposit_eligibility.sql',
   '005_notifications_security_and_delivery.sql',
+  '006_optional_profile_avatars.sql',
 ];
 for (const name of requiredTests) {
   try {
