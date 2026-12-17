@@ -12,10 +12,11 @@ export function ProductShelf({ products, currencies, rate, loggedIn, currency = 
   return <>
     <div className={layout === "rail" ? "rail" : "app-grid"}>
       {products.map((p) => (
-        <button type="button" key={p.id} className="app-tile" onClick={() => setSel(p)} aria-label={p.name}>
+        <button type="button" key={p.id} className="app-tile" onClick={() => p.isAvailable && setSel(p)} aria-label={p.name} disabled={!p.isAvailable} aria-disabled={!p.isAvailable}>
           <span className="app-ic" style={{ background: `linear-gradient(135deg, ${p.c1}, ${p.c2})` }}>
             {p.image ? <Image src={p.image} alt="" fill unoptimized sizes="(max-width:640px) 30vw, 160px" /> : <span className="app-emoji" aria-hidden="true">{p.emoji}</span>}
             <span className="app-type">{p.purchaseKind === "topup" ? "شحن" : p.purchaseKind === "card" ? "بطاقة" : "رقمي"}</span>
+            {!p.isAvailable && <span style={{ position: "absolute", zIndex: 5, top: "42%", left: "-18%", width: "136%", transform: "rotate(-35deg)", background: "rgba(185, 28, 28, 0.94)", color: "#fff", textAlign: "center", fontWeight: 800, fontSize: 12, padding: "7px 0", letterSpacing: "0.02em", boxShadow: "0 2px 12px rgba(0,0,0,.4)", pointerEvents: "none" }}>غير متوفر</span>}
             <span className="app-status">{p.deliveryType === "api" ? "تنفيذ آلي عبر المزود" : p.deliveryType === "stock_codes" ? "تسليم فوري" : "تنفيذ يدوي"}</span>
           </span>
           <span className="app-name">{p.name}</span>
