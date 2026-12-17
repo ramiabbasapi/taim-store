@@ -9,21 +9,137 @@ type Props = {
   children: ReactNode;
 };
 
+/**
+ * TAIM product-card generator.
+ * All artwork is deterministic SVG/canvas composition: no AI-generated text,
+ * no external image service, and no per-product template variation.
+ */
 const OUTPUT_SIZE = 1024;
-const GLASS = {
-  centerX: 715,
-  centerY: 501,
-  width: 380,
-  height: 450,
-  radius: 54,
-  rotation: (7.2 * Math.PI) / 180,
+const TEMPLATE = {
+  product: {
+    centerX: 540,
+    centerY: 450,
+    width: 500,
+    height: 540,
+    radius: 68,
+    // Same affine transform as the glass frame in GLASS_OVERLAY_SVG.
+    a: 1,
+    b: 0.06,
+    c: -0.1,
+    d: 1,
+  },
+  title: {
+    centerX: 512,
+    centerY: 895,
+    maxWidth: 620,
+    maxFontSize: 76,
+    minFontSize: 42,
+  },
 };
+
+const BASE_TEMPLATE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#06102f"/><stop offset=".52" stop-color="#071b49"/><stop offset="1" stop-color="#160b3b"/></linearGradient>
+  <linearGradient id="split" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#071b49" stop-opacity="0"/><stop offset="1" stop-color="#32105e" stop-opacity=".72"/></linearGradient>
+  <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d8ffff"/><stop offset=".35" stop-color="#21dfff"/><stop offset="1" stop-color="#0872ff"/></linearGradient>
+  <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff7aff"/><stop offset="1" stop-color="#7b20ff"/></linearGradient>
+  <linearGradient id="word" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#ffffff"/><stop offset=".52" stop-color="#26dfff"/><stop offset="1" stop-color="#df55ff"/></linearGradient>
+  <linearGradient id="plaque" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#071a42"/><stop offset=".5" stop-color="#07112f"/><stop offset="1" stop-color="#1b1048"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#0b9fff" stop-opacity=".35"/><stop offset="1" stop-color="#0b9fff" stop-opacity="0"/></radialGradient>
+  <filter id="softGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="10"/></filter>
+  <filter id="smallGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<path d="M650 0H1024V1024H480Z" fill="url(#split)"/>
+<ellipse cx="530" cy="460" rx="440" ry="420" fill="url(#glow)"/>
+<g fill="#36dfff" opacity=".55"><circle cx="92" cy="285" r="4"/><circle cx="126" cy="285" r="4"/><circle cx="160" cy="285" r="4"/><circle cx="92" cy="319" r="4"/><circle cx="126" cy="319" r="4"/><circle cx="160" cy="319" r="4"/><circle cx="92" cy="353" r="4"/><circle cx="126" cy="353" r="4"/><circle cx="160" cy="353" r="4"/><circle cx="92" cy="387" r="4"/><circle cx="126" cy="387" r="4"/><circle cx="160" cy="387" r="4"/></g>
+<g fill="#d84cff" opacity=".5"><circle cx="875" cy="95" r="4"/><circle cx="909" cy="95" r="4"/><circle cx="943" cy="95" r="4"/><circle cx="875" cy="129" r="4"/><circle cx="909" cy="129" r="4"/><circle cx="943" cy="129" r="4"/><circle cx="875" cy="163" r="4"/><circle cx="909" cy="163" r="4"/><circle cx="943" cy="163" r="4"/></g>
+<g fill="none" stroke-linejoin="round">
+  <path d="M26 170V24H246L270 44H480" stroke="#1fe7ff" stroke-width="9" opacity=".9"/>
+  <path d="M34 185V38H238L260 57H480" stroke="#52cfff" stroke-width="2"/>
+  <path d="M544 42H770L794 23H998V170" stroke="#c84cff" stroke-width="8" opacity=".9"/>
+  <path d="M545 57H776L800 39H985V184" stroke="#a95aff" stroke-width="2"/>
+  <path d="M26 850V978H250L270 958H470" stroke="#21dfff" stroke-width="8" opacity=".9"/>
+  <path d="M34 838V965H244L263 946H470" stroke="#4ccfff" stroke-width="2"/>
+  <path d="M548 958H770L794 978H998V850" stroke="#ce4cff" stroke-width="8" opacity=".9"/>
+  <path d="M548 946H777L800 965H985V838" stroke="#b65aff" stroke-width="2"/>
+  <path d="M26 170V260L43 278V730L26 748V850M998 170V260L981 278V730L998 748V850" stroke="url(#word)" stroke-width="5"/>
+</g>
+<g opacity=".65" stroke-width="5" stroke-linecap="round"><path d="M285 38l-12 12m34-12l-12 12m34-12l-12 12m34-12l-12 12" stroke="#29dfff"/><path d="M720 38l12 12m20-12l12 12m20-12l12 12m20-12l12 12" stroke="#d64cff"/><path d="M285 972l-12-12m34 12l-12-12m34 12l-12-12m34 12l-12-12" stroke="#29dfff"/><path d="M720 972l12-12m20 12l12-12m20 12l12-12m20 12l12-12" stroke="#d64cff"/></g>
+<!-- Fixed TAIM STORE logo, top-left -->
+<g transform="translate(78 32)">
+  <ellipse cx="105" cy="105" rx="105" ry="62" transform="rotate(-17 105 105)" fill="none" stroke="#1bdcff" stroke-width="9" opacity=".95" filter="url(#smallGlow)"/>
+  <ellipse cx="105" cy="105" rx="105" ry="62" transform="rotate(-17 105 105)" fill="none" stroke="url(#word)" stroke-width="5"/>
+  <path d="M52 62Q52 49 67 49H139Q153 49 156 64L166 145Q168 159 153 159H47Q33 159 36 144Z" fill="#071b50" stroke="url(#cyan)" stroke-width="7"/>
+  <path d="M79 54V28Q79 5 103 5Q127 5 127 28V54" fill="none" stroke="url(#cyan)" stroke-width="11" stroke-linecap="round"/>
+  <path d="M77 91H139L125 109H111L103 150H78L87 109H66Z" fill="#ffffff" stroke="#bdefff" stroke-width="2"/>
+  <path d="M43 69L4 76M38 88L0 96M37 108L8 116" stroke="#29dfff" stroke-width="5" opacity=".8"/>
+  <text x="105" y="194" text-anchor="middle" font-family="Arial,sans-serif" font-size="35" font-style="italic" font-weight="900" fill="url(#word)" stroke="#07102d" stroke-width="2" paint-order="stroke">TAIM STORE</text>
+</g>
+<!-- Empty name plaque: product name is rendered by Canvas, never by image generation -->
+<path d="M180 842L202 822H822L844 842L824 944H194L174 862Z" fill="#07142f" stroke="#07142f" stroke-width="12" opacity=".85"/>
+<path d="M180 842L202 822H822L844 842L824 944H194L174 862Z" fill="url(#plaque)" stroke="url(#word)" stroke-width="5"/>
+<path d="M195 852L210 836H813L829 852L812 930H205L188 860Z" fill="none" stroke="#44dfff" stroke-width="2" opacity=".75"/>
+<path d="M200 827H410M614 827H815" stroke="#2bdfff" stroke-width="3" opacity=".8"/>
+<path d="M212 940H380M650 940H806" stroke="#d84cff" stroke-width="3" opacity=".8"/>
+<path d="M92 878H170M852 878H932" stroke="#23dfff" stroke-width="4" opacity=".85"/>
+<path d="M92 898H170M852 898H932" stroke="#a83fff" stroke-width="2" opacity=".8"/>
+<g fill="#35dfff"><path d="M890 360l15 28-28-8z"/><path d="M154 548l30 8-20 24z"/><circle cx="235" cy="230" r="5"/><circle cx="788" cy="752" r="4"/></g>
+<g fill="#df55ff"><path d="M865 550l28 9-20 21z"/><path d="M370 116l16 22-26-4z"/><circle cx="900" cy="680" r="4"/></g>
+</svg>`;
+
+const GLASS_OVERLAY_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+  <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eaffff"/><stop offset=".22" stop-color="#28dcff"/><stop offset=".58" stop-color="#5a72ff"/><stop offset="1" stop-color="#ef5aff"/></linearGradient>
+  <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff" stop-opacity=".65"/><stop offset=".4" stop-color="#8beaff" stop-opacity=".12"/><stop offset="1" stop-color="#d65aff" stop-opacity=".2"/></linearGradient>
+  <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="10"/></filter>
+  <filter id="flare" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<g fill="none">
+  <ellipse cx="540" cy="450" rx="370" ry="245" transform="rotate(-24 540 450)" stroke="#19dfff" stroke-width="5" opacity=".75" filter="url(#glow)"/>
+  <ellipse cx="540" cy="450" rx="370" ry="245" transform="rotate(-24 540 450)" stroke="#27dfff" stroke-width="3" opacity=".85"/>
+  <ellipse cx="540" cy="450" rx="370" ry="245" transform="rotate(22 540 450)" stroke="#e34cff" stroke-width="5" opacity=".65" filter="url(#glow)"/>
+  <ellipse cx="540" cy="450" rx="370" ry="245" transform="rotate(22 540 450)" stroke="#df55ff" stroke-width="3" opacity=".85"/>
+</g>
+<!-- Bezel and glass highlights. Product artwork is drawn beneath this overlay. -->
+<g transform="matrix(1 0.06 -0.1 1 540 450)">
+  <rect x="-280" y="-300" width="560" height="600" rx="86" fill="none" stroke="#24dfff" stroke-width="28" opacity=".22" filter="url(#glow)"/>
+  <rect x="-280" y="-300" width="560" height="600" rx="86" fill="none" stroke="url(#rim)" stroke-width="13"/>
+  <rect x="-267" y="-287" width="534" height="574" rx="75" fill="none" stroke="#e5ffff" stroke-width="4" opacity=".92"/>
+  <rect x="-253" y="-273" width="506" height="546" rx="65" fill="none" stroke="#28dfff" stroke-width="3" opacity=".72"/>
+  <path d="M-225 -258Q-205 -280 -160 -280H125" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity=".7"/>
+  <path d="M-250 235Q-220 275 -150 278H80" fill="none" stroke="#b8faff" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+  <path d="M165 -275Q245 -255 260 -185V-90" fill="none" stroke="#f6caff" stroke-width="6" stroke-linecap="round" opacity=".45"/>
+  <path d="M-235 -130L-60 -275L-5 -275L-205 -55Z" fill="url(#shine)" opacity=".42"/>
+  <path d="M-40 275L235 35V120L65 275Z" fill="url(#shine)" opacity=".16"/>
+</g>
+<g fill="#ffffff" filter="url(#flare)"><circle cx="790" cy="220" r="16"/><circle cx="250" cy="720" r="13"/><circle cx="840" cy="610" r="10"/></g>
+<g stroke="#ffffff" stroke-width="3" opacity=".9"><path d="M790 195v50M765 220h50M250 700v40M230 720h40"/></g>
+<g fill="#2fe7ff"><path d="M914 370l22 10-20 17z"/><path d="M174 604l18 5-15 17z"/></g>
+<g fill="#df55ff"><path d="M845 690l20 8-18 17z"/><path d="M382 112l16 7-14 14z"/></g>
+</svg>`;
+
+function svgImage(svg: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+    const image = new Image();
+    image.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(image);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("تعذر تحميل قالب TAIM STORE"));
+    };
+    image.src = url;
+  });
+}
 
 function loadImage(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("تعذر قراءة صورة القالب أو الصورة المختارة"));
+    image.onerror = () => reject(new Error("تعذر قراءة الصورة المختارة"));
     image.src = src;
   });
 }
@@ -50,111 +166,21 @@ function roundedRect(
   context.closePath();
 }
 
-function insideRoundedRect(x: number, y: number, halfWidth: number, halfHeight: number, radius: number) {
-  const dx = Math.abs(x) - (halfWidth - radius);
-  const dy = Math.abs(y) - (halfHeight - radius);
-  if (dx <= 0 || dy <= 0) return Math.abs(x) <= halfWidth && Math.abs(y) <= halfHeight;
-  return dx * dx + dy * dy <= radius * radius;
-}
-
-function wrapText(context: CanvasRenderingContext2D, value: string, maxWidth: number) {
-  const words = value.trim().split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let line = "";
-  for (const word of words) {
-    const candidate = line ? `${line} ${word}` : word;
-    if (line && context.measureText(candidate).width > maxWidth) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = candidate;
-    }
-  }
-  if (line) lines.push(line);
-  return lines;
-}
-
-/**
- * Extracts only the glass frame and its reflections from the supplied template.
- * The template remains the background; the product is composited below this layer.
- */
-function createGlassOverlay(template: HTMLImageElement) {
-  const overlay = document.createElement("canvas");
-  overlay.width = OUTPUT_SIZE;
-  overlay.height = OUTPUT_SIZE;
-  const overlayContext = overlay.getContext("2d", { willReadFrequently: true });
-  if (!overlayContext) throw new Error("تعذر تجهيز طبقة الزجاج");
-
-  overlayContext.drawImage(template, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
-  const image = overlayContext.getImageData(0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
-  const pixels = image.data;
-  const cos = Math.cos(GLASS.rotation);
-  const sin = Math.sin(GLASS.rotation);
-  const halfWidth = GLASS.width / 2;
-  const halfHeight = GLASS.height / 2;
-
-  for (let y = 0; y < OUTPUT_SIZE; y += 1) {
-    for (let x = 0; x < OUTPUT_SIZE; x += 1) {
-      const dx = x - GLASS.centerX;
-      const dy = y - GLASS.centerY;
-      const localX = dx * cos + dy * sin;
-      const localY = -dx * sin + dy * cos;
-      const index = (y * OUTPUT_SIZE + x) * 4;
-
-      // Outside the glass frame, this overlay must be transparent.
-      if (!insideRoundedRect(localX, localY, halfWidth + 18, halfHeight + 18, GLASS.radius + 18)) {
-        pixels[index + 3] = 0;
-        continue;
-      }
-
-      // Keep the frame, bevel, colored rim and outer glow fully visible.
-      if (!insideRoundedRect(localX, localY, halfWidth - 13, halfHeight - 13, GLASS.radius - 13)) {
-        continue;
-      }
-
-      // Inside the glass, retain only a subtle tint and the brightest reflections.
-      // This prevents the original pale placeholder from hiding the product image.
-      const red = pixels[index];
-      const green = pixels[index + 1];
-      const blue = pixels[index + 2];
-      const luminance = red * 0.2126 + green * 0.7152 + blue * 0.0722;
-      const saturation = Math.max(red, green, blue) - Math.min(red, green, blue);
-      const highlight = Math.max(0, (luminance - 220) / 35) * 0.34;
-      const colorReflection = (saturation / 255) * 0.12;
-      const alpha = Math.min(0.48, Math.max(0.035, highlight + colorReflection));
-      pixels[index + 3] = Math.round(alpha * 255);
-    }
-  }
-
-  overlayContext.putImageData(image, 0, 0);
-  return overlay;
-}
-
 function drawProductInsideGlass(context: CanvasRenderingContext2D, source: HTMLImageElement) {
-  const { centerX, centerY, width, height, radius, rotation } = GLASS;
+  const slot = TEMPLATE.product;
   context.save();
-  context.translate(centerX, centerY);
-  context.rotate(rotation);
+  context.transform(slot.a, slot.b, slot.c, slot.d, slot.centerX, slot.centerY);
 
-  // Keep the entire product artwork inside a smaller rounded rectangle,
-  // safely inset from the glass bevel so no image edge can escape the frame.
-  const inset = 30;
-  const availableWidth = width - inset * 2;
-  const availableHeight = height - inset * 2;
-  const innerRadius = Math.max(12, radius - inset * 0.55);
-  roundedRect(
-    context,
-    -availableWidth / 2,
-    -availableHeight / 2,
-    availableWidth,
-    availableHeight,
-    innerRadius,
-  );
+  const inset = 24;
+  const width = slot.width - inset * 2;
+  const height = slot.height - inset * 2;
+  const radius = Math.max(20, slot.radius - inset * 0.55);
+  roundedRect(context, -width / 2, -height / 2, width, height, radius);
   context.clip();
 
-  // Contain (not cover): preserve the complete source image without cropping
-  // its edges. The rounded clipping path also protects all four corners.
-  const scale = Math.min(availableWidth / source.naturalWidth, availableHeight / source.naturalHeight);
+  // Contain preserves the complete uploaded artwork; the rounded clip is a
+  // hard boundary, so no pixel can escape beyond the inner glass window.
+  const scale = Math.min(width / source.naturalWidth, height / source.naturalHeight);
   const drawWidth = source.naturalWidth * scale;
   const drawHeight = source.naturalHeight * scale;
   context.imageSmoothingEnabled = true;
@@ -164,75 +190,57 @@ function drawProductInsideGlass(context: CanvasRenderingContext2D, source: HTMLI
 }
 
 function drawProductTitle(context: CanvasRenderingContext2D, value: string) {
-  const title = value.trim().slice(0, 100);
+  const title = value.trim().replace(/\s+/g, " ").slice(0, 80);
   if (!title) return;
 
+  const { centerX, centerY, maxWidth, maxFontSize, minFontSize } = TEMPLATE.title;
   context.save();
   context.direction = "rtl";
   context.textAlign = "center";
   context.textBaseline = "middle";
 
-  let fontSize = 84;
-  let lines: string[] = [];
-  do {
-    context.font = `800 ${fontSize}px "IBM Plex Sans Arabic", Tahoma, Arial, sans-serif`;
-    lines = wrapText(context, title, 430);
-    if (lines.length <= 2 && lines.every((line) => context.measureText(line).width <= 430)) break;
+  let fontSize = maxFontSize;
+  context.font = `800 ${fontSize}px "IBM Plex Sans Arabic", Tahoma, Arial, sans-serif`;
+  while (fontSize > minFontSize && context.measureText(title).width > maxWidth) {
     fontSize -= 2;
-  } while (fontSize >= 46);
-
-  if (lines.length > 2) {
-    lines = [lines[0], lines.slice(1).join(" ")];
+    context.font = `800 ${fontSize}px "IBM Plex Sans Arabic", Tahoma, Arial, sans-serif`;
   }
 
-  const visibleLines = lines.slice(0, 2);
-  const lineHeight = fontSize * 1.1;
-  const centerY = 545; // Increase to move the Arabic product name downward.
-  const startY = centerY - ((visibleLines.length - 1) * lineHeight) / 2;
+  const gradient = context.createLinearGradient(0, centerY - fontSize / 2, 0, centerY + fontSize / 2);
+  gradient.addColorStop(0, "#ffffff");
+  gradient.addColorStop(0.42, "#c8f8ff");
+  gradient.addColorStop(1, "#39caff");
 
-  visibleLines.forEach((line, index) => {
-    const y = startY + index * lineHeight;
-    const gradient = context.createLinearGradient(0, y - fontSize / 2, 0, y + fontSize / 2);
-    gradient.addColorStop(0, "#f2ffff");
-    gradient.addColorStop(0.48, "#9ceeff");
-    gradient.addColorStop(1, "#39bfff");
+  context.lineJoin = "round";
+  context.shadowColor = "rgba(25, 202, 255, 0.95)";
+  context.shadowBlur = 20;
+  context.shadowOffsetY = 3;
+  context.lineWidth = 12;
+  context.strokeStyle = "#061536";
+  context.strokeText(title, centerX, centerY, maxWidth);
 
-    context.shadowColor = "rgba(35, 205, 255, 0.95)";
-    context.shadowBlur = 23;
-    context.shadowOffsetX = 0;
-    context.shadowOffsetY = 4;
-    context.lineJoin = "round";
-    context.lineWidth = 13;
-    context.strokeStyle = "#071d50";
-    context.strokeText(line, 260, y, 440);
+  context.shadowBlur = 13;
+  context.lineWidth = 5;
+  context.strokeStyle = "#29cfff";
+  context.strokeText(title, centerX, centerY, maxWidth);
 
-    context.shadowBlur = 15;
-    context.lineWidth = 6;
-    context.strokeStyle = "#39cfff";
-    context.strokeText(line, 260, y, 440);
-
-    context.shadowColor = "rgba(0, 145, 255, 0.72)";
-    context.shadowBlur = 17;
-    context.fillStyle = gradient;
-    context.fillText(line, 260, y, 440);
-
-    context.shadowBlur = 0;
-    context.shadowOffsetY = 0;
-    context.lineWidth = 1.5;
-    context.strokeStyle = "rgba(225, 253, 255, 0.72)";
-    context.strokeText(line, 260, y, 440);
-  });
-
+  context.shadowColor = "rgba(0, 100, 255, 0.72)";
+  context.shadowBlur = 15;
+  context.fillStyle = gradient;
+  context.fillText(title, centerX, centerY, maxWidth);
   context.restore();
 }
 
 async function createBrandedImage(sourceFile: File, title: string) {
-  const template = await loadImage("/images/reference-template.jpg");
+  const [baseTemplate, glassOverlay] = await Promise.all([
+    svgImage(BASE_TEMPLATE_SVG),
+    svgImage(GLASS_OVERLAY_SVG),
+  ]);
   const sourceUrl = URL.createObjectURL(sourceFile);
   try {
     const source = await loadImage(sourceUrl);
     if (document.fonts) {
-      await document.fonts.load('800 84px "IBM Plex Sans Arabic"');
+      await document.fonts.load('800 76px "IBM Plex Sans Arabic"');
     }
 
     const canvas = document.createElement("canvas");
@@ -244,19 +252,19 @@ async function createBrandedImage(sourceFile: File, title: string) {
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = "high";
 
-    // Layer 1: the original TAIM template stays untouched as the base.
-    context.drawImage(template, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
+    // 1) Fixed branded background, logo and empty product-name plaque.
+    context.drawImage(baseTemplate, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
 
-    // Layer 2: the product sits inside the tilted glass, clipped to its exact silhouette.
+    // 2) Product artwork clipped inside the exact transformed glass window.
     drawProductInsideGlass(context, source);
 
-    // Layer 3: restore the glass bevel, reflections and neon rim above the product.
-    context.drawImage(createGlassOverlay(template), 0, 0);
+    // 3) Neon bezel, glass reflections, light rings and flares above the artwork.
+    context.drawImage(glassOverlay, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
 
-    // Layer 4: Arabic product title, rendered with the fixed TAIM cyan-white style.
+    // 4) Product name rendered as real Arabic text, centered in the bottom plaque.
     drawProductTitle(context, title);
 
-    // Keep the complete Server Action request safely below Next.js's 1 MB default limit.
+    // Stay below Next.js's default Server Action request-body limit.
     const maxUploadBytes = 850 * 1024;
     const qualities = [0.92, 0.88, 0.84, 0.8, 0.76, 0.72, 0.68, 0.64, 0.6, 0.56, 0.52];
     let blob: Blob | null = null;
@@ -270,7 +278,7 @@ async function createBrandedImage(sourceFile: File, title: string) {
     }
     if (!blob) throw new Error("متصفحك لا يدعم تصدير WebP؛ جرّب متصفحاً أحدث");
     if (blob.size > maxUploadBytes) {
-      throw new Error("تعذر ضغط الصورة إلى أقل من 850 كيلوبايت مع الحفاظ على جودتها؛ اختر صورة أبسط");
+      throw new Error("تعذر ضغط الصورة إلى أقل من 850 كيلوبايت؛ اختر صورة أصغر");
     }
 
     const safeName = title
