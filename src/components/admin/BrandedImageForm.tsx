@@ -135,15 +135,26 @@ function drawProductInsideGlass(context: CanvasRenderingContext2D, source: HTMLI
   context.save();
   context.translate(centerX, centerY);
   context.rotate(rotation);
-  roundedRect(context, -width / 2, -height / 2, width, height, radius);
-  context.clip();
 
-  // Fill the glass edge-to-edge: crop excess outside the frame instead of
-  // leaving the template's pale placeholder visible around square app artwork.
-  const inset = 10;
+  // Keep the entire product artwork inside a smaller rounded rectangle,
+  // safely inset from the glass bevel so no image edge can escape the frame.
+  const inset = 30;
   const availableWidth = width - inset * 2;
   const availableHeight = height - inset * 2;
-  const scale = Math.max(availableWidth / source.naturalWidth, availableHeight / source.naturalHeight);
+  const innerRadius = Math.max(12, radius - inset * 0.55);
+  roundedRect(
+    context,
+    -availableWidth / 2,
+    -availableHeight / 2,
+    availableWidth,
+    availableHeight,
+    innerRadius,
+  );
+  context.clip();
+
+  // Contain (not cover): preserve the complete source image without cropping
+  // its edges. The rounded clipping path also protects all four corners.
+  const scale = Math.min(availableWidth / source.naturalWidth, availableHeight / source.naturalHeight);
   const drawWidth = source.naturalWidth * scale;
   const drawHeight = source.naturalHeight * scale;
   context.imageSmoothingEnabled = true;
@@ -176,7 +187,7 @@ function drawProductTitle(context: CanvasRenderingContext2D, value: string) {
 
   const visibleLines = lines.slice(0, 2);
   const lineHeight = fontSize * 1.1;
-  const centerY = 520;
+  const centerY = 545; // Increase to move the Arabic product name downward.
   const startY = centerY - ((visibleLines.length - 1) * lineHeight) / 2;
 
   visibleLines.forEach((line, index) => {
