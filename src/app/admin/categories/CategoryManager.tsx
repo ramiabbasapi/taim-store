@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Card, Empty } from "@/components/ui";
-import { disableCategory, saveCategory } from "./actions";
+import { deleteCategory, disableCategory, saveCategory } from "./actions";
 import BrandedImageForm from "@/components/admin/BrandedImageForm";
 
 type CategoryRow = {
@@ -141,6 +141,17 @@ export default function CategoryManager({ categories }: Props) {
         ) : (
           <span className="rounded-lg border border-line px-3 py-2 text-xs text-muted">متوقف</span>
         )}
+        <form
+          action={deleteCategory}
+          onSubmit={(event) => {
+            if (!window.confirm(`هل أنت متأكد من حذف القسم «${category.title}»؟ لن يُحذف إلا إذا كان فارغاً ولا يحتوي على أقسام فرعية أو منتجات.`)) {
+              event.preventDefault();
+            }
+          }}
+        >
+          <input type="hidden" name="id" value={category.id} />
+          <button type="submit" className="rounded-lg border border-red-500/40 px-3 py-2 text-xs text-red-400">حذف القسم</button>
+        </form>
       </div>
       <details>
         <summary className="cursor-pointer text-sm font-medium text-acc">تعديل القسم</summary>
