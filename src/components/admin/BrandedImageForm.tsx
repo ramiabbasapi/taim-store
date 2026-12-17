@@ -138,12 +138,12 @@ function drawProductInsideGlass(context: CanvasRenderingContext2D, source: HTMLI
   roundedRect(context, -width / 2, -height / 2, width, height, radius);
   context.clip();
 
-  // App and service artwork is contained rather than stretched or cropped.
-  // This keeps the complete product mark visible inside the glass.
-  const inset = 24;
+  // Fill the glass edge-to-edge: crop excess outside the frame instead of
+  // leaving the template's pale placeholder visible around square app artwork.
+  const inset = 10;
   const availableWidth = width - inset * 2;
   const availableHeight = height - inset * 2;
-  const scale = Math.min(availableWidth / source.naturalWidth, availableHeight / source.naturalHeight);
+  const scale = Math.max(availableWidth / source.naturalWidth, availableHeight / source.naturalHeight);
   const drawWidth = source.naturalWidth * scale;
   const drawHeight = source.naturalHeight * scale;
   context.imageSmoothingEnabled = true;
