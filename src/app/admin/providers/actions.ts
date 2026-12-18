@@ -270,10 +270,9 @@ export async function syncProviderCatalog(formData: FormData) {
   const config = (provider.request_config || {}) as Record<string, unknown>;
   if (provider.adapter_code === "alzaeem_api") {
     const { syncAlzaeemCatalog } = await import("../../../../workers/alzaeem-catalog-sync.mjs");
-    const result = await syncAlzaeemCatalog(sb, provider);
+    await syncAlzaeemCatalog(sb, provider);
     revalidatePath("/admin/providers"); revalidatePath("/admin/provider-catalog"); revalidatePath("/admin/mapping");
     revalidatePath("/admin/categories"); revalidatePath("/products"); revalidatePath("/");
-    return result;
   }
   if (provider.adapter_code === "dhru_fusion") {
     const accountResult = await dhruRequest(provider, "accountinfo");
