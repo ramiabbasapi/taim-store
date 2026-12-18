@@ -19,10 +19,48 @@ type CategoryRow = {
 };
 
 type Props = { categories: CategoryRow[] };
+const PAGE_SIZE = 20;
+
+function Pagination({
+  total,
+  page,
+  onPageChange,
+}: {
+  total: number;
+  page: number;
+  onPageChange: (page: number) => void;
+}) {
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (pageCount <= 1) return null;
+
+  return (
+    <div className="flex items-center justify-center gap-3 pt-2" dir="rtl">
+      <button
+        type="button"
+        disabled={page <= 1}
+        onClick={() => onPageChange(page - 1)}
+        className="rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-40"
+      >
+        السابق
+      </button>
+      <span className="text-sm text-muted">صفحة {page} من {pageCount}</span>
+      <button
+        type="button"
+        disabled={page >= pageCount}
+        onClick={() => onPageChange(page + 1)}
+        className="rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-40"
+      >
+        التالي
+      </button>
+    </div>
+  );
+}
 
 export default function CategoryManager({ categories }: Props) {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
+  const [mainPage, setMainPage] = useState(1);
+  const [subPage, setSubPage] = useState(1);
 
   const mainCategories = useMemo(
     () => categories.filter((category) => category.parent_id === null),
@@ -174,6 +212,8 @@ export default function CategoryManager({ categories }: Props) {
           onSubmit={(event) => {
             event.preventDefault();
             setSearch(searchInput.trim());
+            setMainPage(1);
+            setSubPage(1);
           }}
         >
           <input
@@ -189,7 +229,12 @@ export default function CategoryManager({ categories }: Props) {
           {search && (
             <button
               type="button"
-              onClick={() => { setSearch(""); setSearchInput(""); }}
+              onClick={() => {
+                setSearch("");
+                setSearchInput("");
+                setMainPage(1);
+                setSubPage(1);
+              }}
               className="rounded-xl border border-line px-4 py-2"
             >
               مسح
@@ -207,7 +252,18 @@ export default function CategoryManager({ categories }: Props) {
           </div>
           <span className="rounded-full border border-line px-3 py-1 text-sm">{filteredMain.length}</span>
         </div>
-        {filteredMain.length ? filteredMain.map(categoryCard) : (
+        {filteredMain.length ? (
+          <>
+            {filteredMain
+              .slice((mainPage - 1) * PAGE_SIZE, mainPage * PAGE_SIZE)
+              .map(categoryCard)}
+            <Pagination
+              total={filteredMain.length}
+              page={mainPage}
+              onPageChange={setMainPage}
+            />
+          </>
+        ) : (
           <Empty
             title={search ? "لا توجد أقسام رئيسية مطابقة" : "لا توجد أقسام رئيسية"}
             hint={search ? "جرّب كلمة بحث أخرى." : "أضف قسماً رئيسياً جديداً من النموذج أعلاه."}
@@ -223,7 +279,18 @@ export default function CategoryManager({ categories }: Props) {
           </div>
           <span className="rounded-full border border-line px-3 py-1 text-sm">{filteredSub.length}</span>
         </div>
-        {filteredSub.length ? filteredSub.map(categoryCard) : (
+        {filteredSub.length ? (
+          <>
+            {filteredSub
+              .slice((subPage - 1) * PAGE_SIZE, subPage * PAGE_SIZE)
+              .map(categoryCard)}
+            <Pagination
+              total={filteredSub.length}
+              page={subPage}
+              onPageChange={setSubPage}
+            />
+          </>
+        ) : (
           <Empty
             title={search ? "لا توجد أقسام فرعية مطابقة" : "لا توجد أقسام فرعية"}
             hint={search ? "جرّب كلمة بحث أخرى." : "الأقسام الفرعية التي تضيفها ستظهر هنا."}
