@@ -128,8 +128,19 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     }
     for (const item of parsed.products) {
       const id = cleanId(item?.id ?? item?.product_id);
-      const parent = cleanId(item?.parent_id ?? item?.category_id) || (contentId === '0' ? '' : contentId);
-      if (id && parent) contentProductsById.set(id, parent);
+      // The response endpoint is authoritative for the product's immediate
+      // category. Some Alzaeem payloads repeat the top-level parent_id even
+      // when the product is returned by /content/{childCategoryId}; preferring
+      // that field incorrectly leaves products on the parent category.
+      const explicitParent = cleanId(item?.parent_id ?? item?.category_id);
+      const parent = contentId !== '0' ? contentId : explicitParent;
+      if (id && parent) {
+        const previous = contentProductsById.get(id);
+        if (previous && previous !== parent) {
+          throw new Error('أعاد Alzaeem المنتج ' + id + ' ضمن أكثر من قسم (' + previous + ' و' + parent + ')؛ أوقفنا الربط لتجنب وضعه في قسم خاطئ.');
+        }
+        contentProductsById.set(id, parent);
+      }
     }
   }
   const categories = [...categoryByExternal.values()];
