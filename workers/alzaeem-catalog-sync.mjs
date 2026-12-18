@@ -1,0 +1,189 @@
+import { requestAlzaeemApi } from './alzaeem-api-adapter.mjs';
+
+const cleanId = (value) => value === null || value === undefined ? '' : String(value).trim();
+const safeImage = (value) => {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try { const u = new URL(value); return u.protocol === 'https:' ? u.toString() : null; } catch { return null; }
+};
+const unwrap = (value) => value?.data && !Array.isArray(value.data) && typeof value.data === 'object' ? value.data : value;
+const pickArray = (value, keys) => {
+  for (const key of keys) if (Array.isArray(value?.[key])) return value[key];
+  return null;
+};
+function categoryRows(content) {
+  const root = unwrap(content);
+  const categories = pickArray(root, ['categories', 'category', 'sections']);
+  const products = pickArray(root, ['products', 'services', 'items']);
+  if (!categories?.length || categories.length > 5000 || !products || products.length > 10000) {
+    throw new Error('استجابة Alzaeem content/0 لا تطابق بنية الأقسام والمنتجات المتوقعة؛ لم يتم تعديل أي بيانات.');
+  }
+  const normalized = categories.map((item, index) => {
+    const id = cleanId(item?.id ?? item?.category_id);
+    const name = String(item?.name ?? item?.title ?? '').trim();
+    if (!/^\d+$/.test(id) || !name || name.length > 200) throw new Error('بيانات قسم غير صالحة في Alzaeem content/0؛ أوقفنا الاستيراد دون حفظ.');
+    return { id, name, parentExternal: cleanId(item?.parent_id), index, image: safeImage(item?.image_url ?? item?.image ?? item?.img ?? item?.icon) };
+  });
+  if (new Set(normalized.map(x => x.id)).size !== normalized.length) throw new Error('معرّفات الأقسام مكررة في استجابة Alzaeem.');
+  const ids = new Set(normalized.map(x => x.id));
+  for (const item of normalized) if (item.parentExternal && item.parentExternal !== '0' && !ids.has(item.parentExternal)) {
+    throw new Error('القسم ' + item.name + ' يشير إلى قسم أب غير موجود؛ لم يتم حفظ بنية الأقسام.');
+  }
+  return { categories: normalized, products };
+}
+function paramsFor(item) {
+  if (Array.isArray(item?.params) && item.params.every(x => typeof x === 'string')) return item.params;
+  if (Array.isArray(item?.params_schema)) return item.params_schema.map(x => typeof x === 'string' ? x : x?.name ?? x?.key ?? x?.param ?? x?.field).filter(x => typeof x === 'string' && x.length <= 64);
+  return [];
+}
+function quantityBounds(item) {
+  const q = item?.qty_values;
+  if (q == null) return { min: 1, max: 1, valid: true };
+  const parse = x => x == null || x === '' ? null : Number(x);
+  if (Array.isArray(q) && q.length) {
+    const values = q.map(parse);
+    if (values.some(x => !Number.isSafeInteger(x) || x < 1)) return { min: 1, max: 1, valid: false };
+    return { min: Math.min(...values), max: Math.max(...values), valid: true };
+  }
+  if (typeof q === 'object') {
+    const min = parse(q.min ?? q.min_qty ?? q.minimum);
+    const max = parse(q.max ?? q.max_qty ?? q.maximum);
+    if ((min !== null && (!Number.isSafeInteger(min) || min < 1)) || (max !== null && (!Number.isSafeInteger(max) || max < 1)) || (min === null && max === null) || (min !== null && max !== null && max < min)) return { min: 1, max: 1, valid: false };
+    return { min: min ?? 1, max: max ?? min ?? 1, valid: true };
+  }
+  return { min: 1, max: 1, valid: false };
+}
+function storeFields(item, providerProduct, categoryId, isNew) {
+  const params = paramsFor(item);
+  const required = params.map(name => ({ key: name, label_ar: name, label_en: name, type: 'text', required: true }));
+  const cost = Number(item.price);
+  const bounds = quantityBounds(item);
+  const image = safeImage(item.image_url ?? item.image ?? item.img ?? item.product_img);
+  const payload = {
+    category_id: categoryId,
+    name: String(item.name).slice(0, 200),
+    name_en: String(item.name).slice(0, 200),
+    cost_price: cost,
+    min_qty: bounds.min,
+    max_qty: Math.max(bounds.min, bounds.max),
+    purchase_model: params.length ? 'manual_quantity_with_id' : 'instant_purchase',
+    target_label: params[0] || 'بيانات الحساب',
+    target_regex: '.*',
+    required_fields: required,
+    optional_fields: [],
+    fulfillment: 'api',
+    delivery_type: 'api',
+    provider_id: providerProduct.provider_id,
+    provider_sku: String(item.id),
+    provider_product_id: providerProduct.id,
+    provider_field_map: {},
+    ...(image ? { image_url: image } : {}),
+    updated_at: new Date().toISOString(),
+  };
+  if (isNew) Object.assign(payload, {
+    unit: 'خدمة',
+    unit_price: Math.max(0, cost * 1.2),
+    profit_margin_pct: cost > 0 ? 20 : 0,
+    active: true,
+    is_featured: false,
+    is_archived: false,
+    is_available: false,
+    sort: 0,
+  });
+  return payload;
+}
+
+/** Imports the authoritative Alzaeem category tree and keeps linked TAIM catalog entries in sync. */
+export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
+  const [productsResponse, contentResponse] = await Promise.all([
+    requestAlzaeemApi(provider, '/client/api/products'),
+    requestAlzaeemApi(provider, '/client/api/content/0'),
+  ]);
+  if (!productsResponse.response.ok || !Array.isArray(productsResponse.data) || !productsResponse.data.length || productsResponse.data.length > 10000) {
+    throw new Error('تعذر جلب منتجات Alzaeem: ' + String(productsResponse.data?.msg || productsResponse.data?.message || productsResponse.response.status).slice(0, 300));
+  }
+  if (!contentResponse.response.ok) throw new Error('تعذر جلب بنية أقسام Alzaeem (content/0): HTTP ' + contentResponse.response.status);
+  const { categories, products: contentProducts } = categoryRows(contentResponse.data);
+  const productCategory = new Map(contentProducts.map(item => [cleanId(item?.id ?? item?.product_id), cleanId(item?.parent_id ?? item?.category_id)]).filter(([id, parent]) => id && parent));
+  const categoryByExternal = new Map(categories.map(item => [item.id, item]));
+  const categoryDb = new Map();
+  const ordered = [...categories.filter(x => !x.parentExternal || x.parentExternal === '0'), ...categories.filter(x => x.parentExternal && x.parentExternal !== '0')];
+  for (const item of ordered) {
+    const parentId = item.parentExternal && item.parentExternal !== '0' ? categoryDb.get(item.parentExternal) : null;
+    if (item.parentExternal && item.parentExternal !== '0' && !parentId) throw new Error('تعذر ربط القسم الفرعي ' + item.name + ' بقسمه الرئيسي.');
+    const slug = 'alzaeem-cat-' + item.id;
+    const row = {
+      title: item.name, name: item.name, title_en: item.name, description_ar: '', description_en: '',
+      emoji: '🎮', color_primary: '#172554', c1: '#172554', color_secondary: '#312e81', c2: '#312e81',
+      image_url: item.image, parent_id: parentId, sort: item.index, active: true, slug,
+      updated_at: new Date().toISOString(),
+    };
+    const { data, error } = await db.from('categories').upsert(row, { onConflict: 'slug' }).select('id').single();
+    if (error || !data) throw new Error('تعذر حفظ قسم ' + item.name + ': ' + (error?.message || 'unknown'));
+    categoryDb.set(item.id, data.id);
+  }
+
+  const rows = productsResponse.data.map(item => {
+    const externalId = cleanId(item?.id);
+    const price = Number(item?.price);
+    if (!/^\d+$/.test(externalId) || typeof item?.name !== 'string' || !item.name.trim() || !Number.isFinite(price) || price < 0) throw new Error('منتج غير صالح في كتالوج Alzaeem؛ أوقفنا المزامنة.');
+    const qty = quantityBounds(item);
+    const categoryExternal = productCategory.get(externalId) || cleanId(item.parent_id);
+    if (!categoryDb.has(categoryExternal)) throw new Error('لم نجد القسم الأصلي للمنتج ' + item.name + ' (ID ' + externalId + ')؛ لم نربط المنتج بقسم عشوائي.');
+    return {
+      provider_id: provider.id, external_product_id: externalId, external_sku: externalId,
+      name: item.name.slice(0, 200), external_name: item.name.slice(0, 200), name_en: '',
+      currency_code: 'USD', currency: 'USD', provider_price: price, cost_price: price,
+      min_qty: qty.min, max_qty: qty.max, active: item.available !== false && qty.valid,
+      raw_catalog: item,
+      raw_meta: { source: 'alzaeem_api_catalog_sync', provider_name: provider.name, source_currency: 'USD', currency_verified: true,
+        metadata: { product_type: item.product_type ?? null, params: item.params ?? null, params_schema: item.params_schema ?? null,
+          qty_values: item.qty_values ?? null, quantity_config_valid: qty.valid, parent_id: categoryExternal,
+          category_name: categoryByExternal.get(categoryExternal)?.name ?? null, category_img: item.category_img ?? null } },
+      synced_at: new Date().toISOString(),
+    };
+  });
+  if (new Set(rows.map(x => x.external_product_id)).size !== rows.length) throw new Error('كتالوج Alzaeem يحتوي معرفات منتجات مكررة.');
+  for (let offset = 0; offset < rows.length; offset += 500) {
+    const { error } = await db.from('provider_products').upsert(rows.slice(offset, offset + 500), { onConflict: 'provider_id,external_product_id' });
+    if (error) throw new Error('تعذر حفظ خدمات Alzaeem: ' + error.message);
+  }
+
+  const { data: providerRows, error: readError } = await db.from('provider_products')
+    .select('id,external_product_id,product_id,provider_id').eq('provider_id', provider.id);
+  if (readError) throw readError;
+  const providerRowByExternal = new Map((providerRows || []).map(x => [String(x.external_product_id), x]));
+  const sourceById = new Map(rows.map(x => [x.external_product_id, x.raw_catalog]));
+  const productUpdates = [];
+  const newProducts = [];
+  for (const [externalId, link] of providerRowByExternal) {
+    const source = sourceById.get(externalId);
+    if (!source) continue;
+    const externalCategory = productCategory.get(externalId) || cleanId(source.parent_id);
+    const categoryId = categoryDb.get(externalCategory);
+    if (!categoryId) continue;
+    if (link.product_id) productUpdates.push({ id: link.product_id, payload: storeFields(source, link, categoryId, false) });
+    else if (Number(source.price) > 0) newProducts.push({ link, payload: storeFields(source, link, categoryId, true) });
+  }
+  for (const item of productUpdates) {
+    const { error } = await db.from('products').update(item.payload).eq('id', item.id).eq('provider_id', provider.id);
+    if (error) throw new Error('تعذر تحديث منتج مرتبط: ' + error.message);
+  }
+  let added = 0;
+  for (const item of newProducts) {
+    const { data: created, error } = await db.from('products').insert(item.payload).select('id').single();
+    if (error || !created) throw new Error('تعذر إضافة منتج جديد من Alzaeem: ' + (error?.message || 'unknown'));
+    const { error: linkError } = await db.from('provider_products').update({ product_id: created.id, updated_at: new Date().toISOString() }).eq('id', item.link.id).is('product_id', null);
+    if (linkError) { await db.from('products').delete().eq('id', created.id); throw new Error('تعذر ربط المنتج الجديد بمصدره: ' + linkError.message); }
+    added++;
+  }
+  // Old flat-import categories are no longer used; leave records intact but hide them.
+  await db.from('categories').update({ active: false, updated_at: new Date().toISOString() }).like('slug', 'alzaeem-cat-%').not('slug', 'in', '(' + categories.map(x => '"alzaeem-cat-' + x.id + '"').join(',') + ')');
+  if (audit) {
+    const { error } = await db.rpc('admin_log_provider_action', {
+      p_action: 'provider_catalog_synced',
+      p_details: { provider_id: provider.id, products_count: rows.length, categories_count: categories.length, auto_added: added, adapter: 'alzaeem_api' },
+    });
+    if (error) throw new Error('تمت المزامنة لكن تعذر تسجيلها في سجل الإدارة: ' + error.message);
+  }
+  return { products: rows.length, categories: categories.length, added };
+}
