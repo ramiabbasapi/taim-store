@@ -203,19 +203,17 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
       added++;
     }
   }
-  // Old flat-import categories are no longer used; leave records intact but hide them.
-  const { error: legacyCategoryError } = await db.from('categories').update({ active: false, updated_at: new Date().toISOString() }).like('slug', 'alzaeem-cat-%').not('slug', 'match', '^alzaeem-cat-[0-9]+
-  if (audit) {
-    const { error } = await db.rpc('admin_log_provider_action', {
-      p_action: 'provider_catalog_synced',
-      p_details: { provider_id: provider.id, products_count: rows.length, categories_count: categories.length, auto_added: added, adapter: 'alzaeem_api' },
-    });
-    if (error) throw new Error('تمت المزامنة لكن تعذر تسجيلها في سجل الإدارة: ' + error.message);
+  // Retire only legacy flat-import categories; keep the new source IDs active.
+  const activeSlugs = new Set(categories.map(item => 'alzaeem-cat-' + item.id));
+  const { data: existingCategories, error: existingCategoriesError } = await db.from('categories')
+    .select('id,slug').like('slug', 'alzaeem-cat-%');
+  if (existingCategoriesError) throw new Error('تعذر قراءة الأقسام القديمة: ' + existingCategoriesError.message);
+  const legacyIds = (existingCategories || []).filter(item => !activeSlugs.has(item.slug)).map(item => item.id);
+  for (let offset = 0; offset < legacyIds.length; offset += 200) {
+    const { error } = await db.from('categories').update({ active: false, updated_at: new Date().toISOString() })
+      .in('id', legacyIds.slice(offset, offset + 200));
+    if (error) throw new Error('تعذر إخفاء الأقسام القديمة: ' + error.message);
   }
-  return { products: rows.length, categories: categories.length, added };
-}
-);
-  if (legacyCategoryError) throw new Error('تعذر إخفاء الأقسام القديمة المستوردة: ' + legacyCategoryError.message);
   if (audit) {
     const { error } = await db.rpc('admin_log_provider_action', {
       p_action: 'provider_catalog_synced',
