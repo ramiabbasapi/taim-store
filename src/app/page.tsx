@@ -42,7 +42,7 @@ export default async function Home() {
     getT(), getFavoriteIds(),
     getViewer(),
     selectTolerant<CatCard & { title_en?: string | null }>((cols) => {
-      const query = sb.from("categories").select(cols).eq("active", true).is("parent_id", null).order("sort");
+      const query = sb.from("categories").select(cols).eq("active", true).is("parent_id", null).order("sort").limit(24);
       return catalogSource === "alzaeem" ? query.like("slug", "alzaeem-cat-%") : query.or("slug.is.null,slug.not.like.alzaeem-cat-%");
     }, "id,title,title_en,emoji,c1,c2", "image_url"),
     sb.from("banners").select("id,title_ar,title_en,subtitle_ar,subtitle_en,image_url,link,starts_at,ends_at,duration_seconds").eq("active", true).order("sort").limit(12),
