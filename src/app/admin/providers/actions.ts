@@ -269,76 +269,11 @@ export async function syncProviderCatalog(formData: FormData) {
   if (error || !provider || (!provider.active && provider.adapter_code !== "alzaeem_api")) throw new Error("المزود غير موجود أو غير مفعّل");
   const config = (provider.request_config || {}) as Record<string, unknown>;
   if (provider.adapter_code === "alzaeem_api") {
-    const { requestAlzaeemApi } = await import("../../../../workers/alzaeem-api-adapter.mjs");
-    const result = await requestAlzaeemApi(provider, "/client/api/products");
-    if (!result.response.ok || !Array.isArray(result.data) || result.data.length === 0 || result.data.length > 5000) {
-      const errorText = result.data?.msg || result.data?.message || ("HTTP " + result.response.status);
-      throw new Error("تعذر جلب كتالوج Alzaeem: " + String(errorText).slice(0, 400));
-    }
-    const rows = result.data.map((item: any) => {
-      const externalId = item?.id;
-      const price = Number(item?.price);
-      if ((typeof externalId !== "string" && typeof externalId !== "number") || !/^[0-9]+$/.test(String(externalId)) ||
-          typeof item?.name !== "string" || !item.name.trim() || !Number.isFinite(price) || price < 0) {
-        throw new Error("يحتوي كتالوج Alzaeem على منتج بمعرّف أو اسم أو سعر غير صالح؛ لم يتم حفظ أي جزء من الكتالوج.");
-      }
-      const qtyValues = item.qty_values;
-      let minQty: number | null = null;
-      let maxQty: number | null = null;
-      let quantityConfigValid = true;
-      const parseQuantityBound = (value: unknown): number | null => {
-        if (value === null || value === undefined || value === "") return null;
-        const parsed = typeof value === "number" || typeof value === "string" ? Number(value) : NaN;
-        return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : Number.NaN;
-      };
-      if (qtyValues == null) { minQty = 1; maxQty = 1; }
-      else if (Array.isArray(qtyValues) && qtyValues.length > 0) {
-        const values = qtyValues.map(parseQuantityBound);
-        if (values.some((value: number | null) => value === null || !Number.isSafeInteger(value) || value < 1)) {
-          quantityConfigValid = false;
-        } else {
-          minQty = Math.min(...values as number[]);
-          maxQty = Math.max(...values as number[]);
-        }
-      } else if (qtyValues && typeof qtyValues === "object") {
-        const range = qtyValues as Record<string, unknown>;
-        minQty = parseQuantityBound(range.min ?? range.min_qty ?? range.minimum);
-        maxQty = parseQuantityBound(range.max ?? range.max_qty ?? range.maximum);
-        if (Number.isNaN(minQty) || Number.isNaN(maxQty) ||
-            (minQty === null && maxQty === null) ||
-            (minQty !== null && maxQty !== null && maxQty < minQty)) {
-          quantityConfigValid = false;
-          minQty = null;
-          maxQty = null;
-        }
-      } else {
-        quantityConfigValid = false;
-      }
-      return {
-        provider_id: id, external_product_id: String(externalId), external_sku: String(externalId),
-        name: item.name.slice(0, 200), external_name: item.name.slice(0, 200), name_en: "",
-        currency_code: "USD", currency: "USD", provider_price: price, cost_price: price,
-        min_qty: minQty, max_qty: maxQty, active: item.available !== false && quantityConfigValid,
-        raw_catalog: item,
-        raw_meta: { source: "alzaeem_api_catalog_sync", provider_name: provider.name,
-          source_currency: "USD", currency_verified: true,
-          metadata: { product_type: item.product_type ?? null, params: item.params ?? null,
-            params_schema: item.params_schema ?? null, qty_values: item.qty_values ?? null,
-            quantity_config_valid: quantityConfigValid,
-            parent_id: item.parent_id ?? null, category_name: item.category_name ?? null,
-            category_img: item.category_img ?? null } },
-        synced_at: new Date().toISOString(),
-      };
-    });
-    if (new Set(rows.map((row: any) => row.external_product_id)).size !== rows.length) throw new Error("كتالوج Alzaeem يحتوي معرفات مكررة");
-    const { error: upsertError } = await sb.from("provider_products").upsert(rows, { onConflict: "provider_id,external_product_id" });
-    if (upsertError) throw new Error("تعذر حفظ كتالوج Alzaeem: " + upsertError.message);
-    const { error: auditError } = await sb.rpc("admin_log_provider_action", {
-      p_action: "provider_catalog_synced", p_details: { provider_id: id, products_count: rows.length },
-    });
-    if (auditError) throw new Error("تم استيراد كتالوج Alzaeem لكن تعذر تسجيل العملية: " + auditError.message);
+    const { syncAlzaeemCatalog } = await import("../../../../workers/alzaeem-catalog-sync.mjs");
+    const result = await syncAlzaeemCatalog(sb, provider);
     revalidatePath("/admin/providers"); revalidatePath("/admin/provider-catalog"); revalidatePath("/admin/mapping");
-    return;
+    revalidatePath("/admin/categories"); revalidatePath("/products"); revalidatePath("/");
+    return result;
   }
   if (provider.adapter_code === "dhru_fusion") {
     const accountResult = await dhruRequest(provider, "accountinfo");
