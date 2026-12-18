@@ -46,9 +46,9 @@ export default async function Products({ searchParams }: { searchParams: Promise
 
   // قسم رئيسي بلا بحث: نعرض فروعه كبطاقات، ومنتجاته المباشرة تحتها إن وُجدت
   const showCards = !q && !showAll && children.length > 0;
-  // Alzaeem catalog is hierarchical: when a category has children, show only those child categories.
-  // Products appear after entering a leaf category, never directly beneath its parent.
-  const showProducts = !!q || (!!catId && !(catalogSource === "alzaeem" && showCards)) || showAll;
+  // Alzaeem may publish products directly inside a category that also has subcategories.
+  // Keep those direct products visible below the child-category cards instead of hiding them.
+  const showProducts = !!q || !!catId || showAll;
 
   let list = [] as Awaited<ReturnType<typeof toShopProducts>>;
   let failed = false;
