@@ -133,7 +133,11 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
       // when the product is returned by /content/{childCategoryId}; preferring
       // that field incorrectly leaves products on the parent category.
       const explicitParent = cleanId(item?.parent_id ?? item?.category_id);
-      const parent = contentId !== '0' ? contentId : explicitParent;
+      // Alzaeem's product.parent_id is the immediate category ID. The
+      // content/{id} endpoint can include products belonging to nested
+      // categories, so the endpoint ID is only a fallback when the product
+      // itself does not declare its category.
+      const parent = explicitParent || (contentId !== '0' ? contentId : '');
       if (id && parent) {
         const previous = contentProductsById.get(id);
         if (previous && previous !== parent) {
