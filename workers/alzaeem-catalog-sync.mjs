@@ -148,33 +148,42 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     if (error) throw new Error('تعذر حفظ خدمات Alzaeem: ' + error.message);
   }
 
-  const { data: providerRows, error: readError } = await db.from('provider_products')
-    .select('id,external_product_id,product_id,provider_id').eq('provider_id', provider.id);
-  if (readError) throw readError;
-  const providerRowByExternal = new Map((providerRows || []).map(x => [String(x.external_product_id), x]));
+  const providerRows = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data: page, error: readError } = await db.from('provider_products')
+      .select('id,external_product_id,product_id,provider_id').eq('provider_id', provider.id)
+      .order('id').range(offset, offset + 999);
+    if (readError) throw readError;
+    providerRows.push(...(page || []));
+    if (!page || page.length < 1000) break;
+  }
+  const providerRowByExternal = new Map(providerRows.map(x => [String(x.external_product_id), x]));
   const sourceById = new Map(rows.map(x => [x.external_product_id, x.raw_catalog]));
-  const productUpdates = [];
-  const newProducts = [];
+  const productsToUpsert = [];
+  const newProviderLinks = [];
   for (const [externalId, link] of providerRowByExternal) {
     const source = sourceById.get(externalId);
     if (!source) continue;
     const externalCategory = productCategory.get(externalId) || cleanId(source.parent_id);
     const categoryId = categoryDb.get(externalCategory);
     if (!categoryId) continue;
-    if (link.product_id) productUpdates.push({ id: link.product_id, payload: storeFields(source, link, categoryId, false) });
-    else if (Number(source.price) > 0) newProducts.push({ link, payload: storeFields(source, link, categoryId, true) });
-  }
-  for (const item of productUpdates) {
-    const { error } = await db.from('products').update(item.payload).eq('id', item.id).eq('provider_id', provider.id);
-    if (error) throw new Error('تعذر تحديث منتج مرتبط: ' + error.message);
+    if (link.product_id) productsToUpsert.push({ ...storeFields(source, link, categoryId, false), id: link.product_id });
+    else if (Number(source.price) > 0) {
+      productsToUpsert.push(storeFields(source, link, categoryId, true));
+      newProviderLinks.push(link.id);
+    }
   }
   let added = 0;
-  for (const item of newProducts) {
-    const { data: created, error } = await db.from('products').insert(item.payload).select('id').single();
-    if (error || !created) throw new Error('تعذر إضافة منتج جديد من Alzaeem: ' + (error?.message || 'unknown'));
-    const { error: linkError } = await db.from('provider_products').update({ product_id: created.id, updated_at: new Date().toISOString() }).eq('id', item.link.id).is('product_id', null);
-    if (linkError) { await db.from('products').delete().eq('id', created.id); throw new Error('تعذر ربط المنتج الجديد بمصدره: ' + linkError.message); }
-    added++;
+  for (let offset = 0; offset < productsToUpsert.length; offset += 200) {
+    const { data: saved, error } = await db.from('products').upsert(productsToUpsert.slice(offset, offset + 200), { onConflict: 'id' }).select('id,provider_product_id');
+    if (error) throw new Error('تعذر تحديث/إضافة منتجات Alzaeem: ' + error.message);
+    for (const row of saved || []) {
+      if (!newProviderLinks.includes(row.provider_product_id)) continue;
+      const { error: linkError } = await db.from('provider_products').update({ product_id: row.id, updated_at: new Date().toISOString() })
+        .eq('id', row.provider_product_id).is('product_id', null);
+      if (linkError) throw new Error('تم إنشاء منتج لكن تعذر ربطه بمصدره: ' + linkError.message);
+      added++;
+    }
   }
   // Old flat-import categories are no longer used; leave records intact but hide them.
   const { error: legacyCategoryError } = await db.from('categories').update({ active: false, updated_at: new Date().toISOString() }).like('slug', 'alzaeem-cat-%').not('slug', 'match', '^alzaeem-cat-[0-9]+
