@@ -184,7 +184,7 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     if (!source) continue;
     const externalCategory = productCategory.get(externalId) || cleanId(source.parent_id);
     const categoryId = categoryDb.get(externalCategory);
-    if (!categoryId) continue;
+    if (!categoryId) throw new Error('تعذر العثور على القسم الأصلي للمنتج ' + externalId + '؛ أوقفنا ربط المنتجات حتى لا تظهر في قسم خاطئ.');
     if (link.product_id) productsToUpsert.push({ ...storeFields(source, link, categoryId, false), id: link.product_id });
     else if (Number(source.price) > 0) {
       productsToUpsert.push(storeFields(source, link, categoryId, true));
