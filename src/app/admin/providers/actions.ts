@@ -37,7 +37,7 @@ export async function getServerOutboundIp() {
 
 const schema = z.object({
   id: z.coerce.number().int().positive().optional(),
-  adapter_code: z.enum(["generic_http", "mega_api", "dhru_fusion"]).default("generic_http"),
+  adapter_code: z.enum(["generic_http", "mega_api", "dhru_fusion", "alzaeem_api"]).default("generic_http"),
   name: z.string().trim().min(2).max(100),
   code: z.string().trim().regex(/^[a-z0-9_]{2,30}$/),
   base_url: z.string().url().max(500),
@@ -86,6 +86,7 @@ export async function saveProvider(formData: FormData) {
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "بيانات المزود غير صالحة");
   const v = parsed.data;
   const providerUrl = validateProviderBaseUrl(v.base_url);
+  if (v.adapter_code === "alzaeem_api" && (providerUrl.hostname.toLowerCase() !== "api.alzaeemstore.com" || providerUrl.pathname !== "/" || v.auth_type !== "api_key_header")) throw new Error("Alzaeem API يتطلب https://api.alzaeemstore.com ومصادقة API Key Header باسم api-token");
   if (v.adapter_code === "mega_api" && providerUrl.hostname.toLowerCase() !== "mega-game.net") throw new Error("MEGA API يجب أن يستخدم النطاق الرسمي https://mega-game.net");
   if (v.adapter_code === "mega_api" && v.auth_type !== "api_key_header") throw new Error("MEGA API يتطلب نوع مصادقة API Key Header باسم apiToken");
   const requestConfig = parseObject(v.request_config, "إعدادات الطلب");
@@ -105,8 +106,8 @@ export async function saveProvider(formData: FormData) {
   if (v.auth_type !== "none" && !v.secret_ref) throw new Error("أدخل اسم متغير البيئة الذي يحتوي على بيانات اعتماد المزود، وليس المفتاح نفسه");
   const payload = {
     name: v.name, code: v.code, base_url: v.base_url, notes: v.notes, adapter_code: v.adapter_code,
-    active: v.active === "on", service_type: v.service_type, auth_type: v.auth_type,
-    secret_ref: v.secret_ref || null, webhook_secret_ref: v.webhook_secret_ref || null, supports_idempotency: v.supports_idempotency === "on" || v.adapter_code === "mega_api", mode: v.mode,
+    active: v.adapter_code === "alzaeem_api" && !v.id ? false : v.active === "on", service_type: v.service_type, auth_type: v.auth_type,
+    secret_ref: v.secret_ref || null, webhook_secret_ref: v.webhook_secret_ref || null, supports_idempotency: v.supports_idempotency === "on" || v.adapter_code === "mega_api" || v.adapter_code === "alzaeem_api", mode: v.mode,
     request_config: requestConfig, response_config: responseConfig, headers_config: headersConfig,
     connection_status: "untested", last_error: null, updated_at: new Date().toISOString(),
   };
@@ -147,6 +148,35 @@ export async function testProvider(formData: FormData) {
     .eq("id", id).single();
   if (readError || !provider) throw new Error("تعذر العثور على المزود");
   const config = (provider.request_config || {}) as Record<string, unknown>;
+  if (provider.adapter_code === "alzaeem_api") {
+    const started = Date.now();
+    const { requestAlzaeemApi } = await import("../../../../workers/alzaeem-api-adapter.mjs");
+    let result: { response: Response; data: any; durationMs: number };
+    try { result = await requestAlzaeemApi(provider, "/client/api/profile"); }
+    catch (error) { throw new Error(error instanceof Error ? error.message : "تعذر الاتصال بـ Alzaeem API"); }
+    const profile = result.data && typeof result.data === "object" ? result.data : {};
+    const ok = result.response.ok && !profile.code && profile.balance !== undefined && profile.email !== undefined;
+    const errorText = ok ? null : String(profile.msg || profile.message || ("HTTP " + result.response.status));
+    const { error: updateError } = await sb.from("providers").update({
+      connection_status: ok ? "ok" : "failed", last_checked_at: new Date().toISOString(),
+      last_error: errorText, ...(ok ? { consecutive_failures: 0 } : {}),
+    }).eq("id", id);
+    if (updateError) throw new Error(updateError.message);
+    const { error: logError } = await sb.from("provider_logs").insert({
+      provider_id: id, action: "test_connection", ok, http_status: result.response.status,
+      duration_ms: result.durationMs, request_summary: { method: "GET", endpoint: "/client/api/profile" },
+      response_summary: ok ? { balance: String(profile.balance), currency: "USD", has_email: Boolean(profile.email) } : { api_code: profile.code ?? null },
+      error: errorText,
+    });
+    if (logError) throw new Error("تعذر تسجيل نتيجة الاختبار: " + logError.message);
+    const { error: auditError } = await sb.rpc("admin_log_provider_action", {
+      p_action: "provider_connection_tested", p_details: { provider_id: id, ok, http_status: result.response.status, adapter: "alzaeem_api" },
+    });
+    if (auditError) throw new Error("تم اختبار الاتصال لكن تعذر تسجيل النتيجة في سجل الإدارة: " + auditError.message);
+    if (!ok) throw new Error(errorText || "فشل اختبار Alzaeem profile");
+    revalidatePath("/admin/providers");
+    return;
+  }
   if (provider.adapter_code === "dhru_fusion") {
     const started = Date.now();
     const result = await dhruRequest(provider, "accountinfo");
@@ -236,8 +266,64 @@ export async function syncProviderCatalog(formData: FormData) {
   const { data: provider, error } = await sb.from("providers")
     .select("id,name,base_url,adapter_code,active,auth_type,secret_ref,headers_config,request_config")
     .eq("id", id).single();
-  if (error || !provider || !provider.active) throw new Error("المزود غير موجود أو غير مفعّل");
+  if (error || !provider || (!provider.active && provider.adapter_code !== "alzaeem_api")) throw new Error("المزود غير موجود أو غير مفعّل");
   const config = (provider.request_config || {}) as Record<string, unknown>;
+  if (provider.adapter_code === "alzaeem_api") {
+    const { requestAlzaeemApi } = await import("../../../../workers/alzaeem-api-adapter.mjs");
+    const result = await requestAlzaeemApi(provider, "/client/api/products");
+    if (!result.response.ok || !Array.isArray(result.data) || result.data.length === 0 || result.data.length > 5000) {
+      const errorText = result.data?.msg || result.data?.message || ("HTTP " + result.response.status);
+      throw new Error("تعذر جلب كتالوج Alzaeem: " + String(errorText).slice(0, 400));
+    }
+    const rows = result.data.map((item: any) => {
+      const externalId = item?.id;
+      const price = Number(item?.price);
+      if ((typeof externalId !== "string" && typeof externalId !== "number") || !/^[0-9]+$/.test(String(externalId)) ||
+          typeof item?.name !== "string" || !item.name.trim() || !Number.isFinite(price) || price < 0) {
+        throw new Error("يحتوي كتالوج Alzaeem على منتج بمعرّف أو اسم أو سعر غير صالح؛ لم يتم حفظ أي جزء من الكتالوج.");
+      }
+      const qtyValues = item.qty_values;
+      let minQty: number | null = null;
+      let maxQty: number | null = null;
+      if (qtyValues == null) { minQty = 1; maxQty = 1; }
+      else if (Array.isArray(qtyValues) && qtyValues.length) {
+        const values = qtyValues.map(Number);
+        if (values.some((n: number) => !Number.isSafeInteger(n) || n < 1)) throw new Error("قائمة كميات غير صالحة في منتج Alzaeem " + String(externalId));
+        minQty = Math.min(...values); maxQty = Math.max(...values);
+      } else if (typeof qtyValues === "object") {
+        minQty = qtyValues.min == null ? null : Number(qtyValues.min);
+        maxQty = qtyValues.max == null ? null : Number(qtyValues.max);
+        if ((minQty !== null && (!Number.isSafeInteger(minQty) || minQty < 1)) ||
+            (maxQty !== null && (!Number.isSafeInteger(maxQty) || maxQty < 1)) ||
+            (minQty !== null && maxQty !== null && maxQty < minQty)) {
+          throw new Error("نطاق كمية غير صالح في منتج Alzaeem " + String(externalId));
+        }
+      } else throw new Error("تنسيق qty_values غير معروف في منتج Alzaeem " + String(externalId));
+      return {
+        provider_id: id, external_product_id: String(externalId), external_sku: String(externalId),
+        name: item.name.slice(0, 200), external_name: item.name.slice(0, 200), name_en: "",
+        currency_code: "USD", currency: "USD", provider_price: price, cost_price: price,
+        min_qty: minQty, max_qty: maxQty, active: item.available !== false,
+        raw_catalog: item,
+        raw_meta: { source: "alzaeem_api_catalog_sync", provider_name: provider.name,
+          source_currency: "USD", currency_verified: true,
+          metadata: { product_type: item.product_type ?? null, params: item.params ?? null,
+            params_schema: item.params_schema ?? null, qty_values: item.qty_values ?? null,
+            parent_id: item.parent_id ?? null, category_name: item.category_name ?? null,
+            category_img: item.category_img ?? null } },
+        synced_at: new Date().toISOString(),
+      };
+    });
+    if (new Set(rows.map((row: any) => row.external_product_id)).size !== rows.length) throw new Error("كتالوج Alzaeem يحتوي معرفات مكررة");
+    const { error: upsertError } = await sb.from("provider_products").upsert(rows, { onConflict: "provider_id,external_product_id" });
+    if (upsertError) throw new Error("تعذر حفظ كتالوج Alzaeem: " + upsertError.message);
+    const { error: auditError } = await sb.rpc("admin_log_provider_action", {
+      p_action: "provider_catalog_synced", p_details: { provider_id: id, products_count: rows.length, adapter: "alzaeem_api", currency: "USD" },
+    });
+    if (auditError) throw new Error("تم استيراد كتالوج Alzaeem لكن تعذر تسجيل العملية: " + auditError.message);
+    revalidatePath("/admin/providers"); revalidatePath("/admin/provider-catalog"); revalidatePath("/admin/mapping");
+    return;
+  }
   if (provider.adapter_code === "dhru_fusion") {
     const accountResult = await dhruRequest(provider, "accountinfo");
     if (!accountResult.ok) throw new Error(accountResult.error || "تعذر قراءة حساب Dhru");

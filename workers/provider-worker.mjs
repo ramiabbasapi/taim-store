@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { checkProviderOrder, executeProviderOrder } from './provider-adapter.mjs';
 import { checkMegaOrder, executeMegaOrder } from './mega-api-adapter.mjs';
 import { checkDhruOrder, executeDhruOrder } from './dhru-fusion-adapter.mjs';
+import { checkAlzaeemOrder, executeAlzaeemOrder } from './alzaeem-api-adapter.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -49,7 +50,7 @@ async function processOne() {
     let providerProduct = null;
     const providerProductId = order.products?.provider_product_id;
     if (providerProductId) {
-      const { data } = await db.from('provider_products').select('id,external_product_id,external_sku,external_name').eq('id', providerProductId).maybeSingle();
+      const { data } = await db.from('provider_products').select('id,external_product_id,external_sku,external_name,raw_catalog,raw_meta,min_qty,max_qty').eq('id', providerProductId).maybeSingle();
       providerProduct = data;
     }
 
@@ -58,6 +59,17 @@ async function processOne() {
       result = queueState.external_ref
         ? await checkDhruOrder({ provider, externalRef: queueState.external_ref })
         : await executeDhruOrder({ provider, order, product: order.products, providerProduct });
+    } else if (provider.adapter_code === 'alzaeem_api') {
+      result = queueState.external_ref
+        ? await checkAlzaeemOrder({ provider, externalRef: queueState.external_ref, requestUuid: queueState.request_idempotency_key })
+        : queueState.attempts > 1
+          ? await (async () => {
+              const lookup = await checkAlzaeemOrder({ provider, externalRef: null, requestUuid: queueState.request_idempotency_key });
+              return lookup.outcome === 'not_found'
+                ? executeAlzaeemOrder({ provider, order, product: order.products, providerProduct, requestUuid: queueState.request_idempotency_key })
+                : lookup;
+            })()
+          : await executeAlzaeemOrder({ provider, order, product: order.products, providerProduct, requestUuid: queueState.request_idempotency_key });
     } else if (provider.adapter_code === 'mega_api') {
       result = queueState.external_ref
         ? await checkMegaOrder({ provider, externalRef: queueState.external_ref, requestUuid: queueState.request_idempotency_key })
