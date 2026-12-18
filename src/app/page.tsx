@@ -27,13 +27,27 @@ export default async function Home() {
     );
   }
   const sb = await supabaseServer();
-  const [s, { t, lang }, favorites, viewer, catsRaw, bannersR, featR, newR, currencies, rate] = await Promise.all([
-    getSettings(), getT(), getFavoriteIds(),
+  const s = await getSettings();
+  const catalogSource = s.catalog_source === "alzaeem" ? "alzaeem" : "taim";
+  let featuredQuery = sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).eq("is_featured", true).order("sort").limit(16);
+  let latestQuery = sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).order("id", { ascending: false }).limit(12);
+  if (catalogSource === "alzaeem") {
+    featuredQuery = featuredQuery.eq("provider_id", 3);
+    latestQuery = latestQuery.eq("provider_id", 3);
+  } else {
+    featuredQuery = featuredQuery.or("provider_id.is.null,provider_id.neq.3");
+    latestQuery = latestQuery.or("provider_id.is.null,provider_id.neq.3");
+  }
+  const [ { t, lang }, favorites, viewer, catsRaw, bannersR, featR, newR, currencies, rate] = await Promise.all([
+    getT(), getFavoriteIds(),
     getViewer(),
-    selectTolerant<CatCard & { title_en?: string | null }>((cols) => sb.from("categories").select(cols).eq("active", true).is("parent_id", null).order("sort"), "id,title,title_en,emoji,c1,c2", "image_url"),
+    selectTolerant<CatCard & { title_en?: string | null }>((cols) => {
+      const query = sb.from("categories").select(cols).eq("active", true).is("parent_id", null).order("sort");
+      return catalogSource === "alzaeem" ? query.like("slug", "alzaeem-cat-%") : query.or("slug.is.null,slug.not.like.alzaeem-cat-%");
+    }, "id,title,title_en,emoji,c1,c2", "image_url"),
     sb.from("banners").select("id,title_ar,title_en,subtitle_ar,subtitle_en,image_url,link,starts_at,ends_at,duration_seconds").eq("active", true).order("sort").limit(12),
-    sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).eq("is_featured", true).order("sort").limit(16),
-    sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).order("id", { ascending: false }).limit(12),
+    featuredQuery,
+    latestQuery,
     getCurrencies(),
     getSypRate(),
   ]);
