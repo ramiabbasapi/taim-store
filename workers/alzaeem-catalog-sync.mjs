@@ -177,7 +177,18 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     added++;
   }
   // Old flat-import categories are no longer used; leave records intact but hide them.
-  await db.from('categories').update({ active: false, updated_at: new Date().toISOString() }).like('slug', 'alzaeem-cat-%').not('slug', 'in', '(' + categories.map(x => '"alzaeem-cat-' + x.id + '"').join(',') + ')');
+  const { error: legacyCategoryError } = await db.from('categories').update({ active: false, updated_at: new Date().toISOString() }).like('slug', 'alzaeem-cat-%').not('slug', 'match', '^alzaeem-cat-[0-9]+
+  if (audit) {
+    const { error } = await db.rpc('admin_log_provider_action', {
+      p_action: 'provider_catalog_synced',
+      p_details: { provider_id: provider.id, products_count: rows.length, categories_count: categories.length, auto_added: added, adapter: 'alzaeem_api' },
+    });
+    if (error) throw new Error('تمت المزامنة لكن تعذر تسجيلها في سجل الإدارة: ' + error.message);
+  }
+  return { products: rows.length, categories: categories.length, added };
+}
+);
+  if (legacyCategoryError) throw new Error('تعذر إخفاء الأقسام القديمة المستوردة: ' + legacyCategoryError.message);
   if (audit) {
     const { error } = await db.rpc('admin_log_provider_action', {
       p_action: 'provider_catalog_synced',
