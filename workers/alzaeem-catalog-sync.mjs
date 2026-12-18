@@ -21,7 +21,7 @@ function categoryRows(content) {
     const id = cleanId(item?.id ?? item?.category_id);
     const name = String(item?.name ?? item?.title ?? '').trim();
     if (!/^\d+$/.test(id) || !name || name.length > 200) throw new Error('بيانات قسم غير صالحة في Alzaeem content/0؛ أوقفنا الاستيراد دون حفظ.');
-    return { id, name, parentExternal: cleanId(item?.parent_id), index, image: safeImage(item?.image_url ?? item?.image ?? item?.img ?? item?.icon) };
+    return { id, name, parentExternal: cleanId(item?.parent_id), index, image: safeImage(item?.image_url ?? item?.image ?? item?.img ?? item?.icon ?? item?.category_img) };
   });
   if (new Set(normalized.map(x => x.id)).size !== normalized.length) throw new Error('معرّفات الأقسام مكررة في استجابة Alzaeem.');
   const ids = new Set(normalized.map(x => x.id));
@@ -106,20 +106,38 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
   const productCategory = new Map(contentProducts.map(item => [cleanId(item?.id ?? item?.product_id), cleanId(item?.parent_id ?? item?.category_id)]).filter(([id, parent]) => id && parent));
   const categoryByExternal = new Map(categories.map(item => [item.id, item]));
   const categoryDb = new Map();
-  const ordered = [...categories.filter(x => !x.parentExternal || x.parentExternal === '0'), ...categories.filter(x => x.parentExternal && x.parentExternal !== '0')];
-  for (const item of ordered) {
-    const parentId = item.parentExternal && item.parentExternal !== '0' ? categoryDb.get(item.parentExternal) : null;
-    if (item.parentExternal && item.parentExternal !== '0' && !parentId) throw new Error('تعذر ربط القسم الفرعي ' + item.name + ' بقسمه الرئيسي.');
-    const slug = 'alzaeem-cat-' + item.id;
-    const row = {
-      title: item.name, name: item.name, title_en: item.name, description_ar: '', description_en: '',
-      emoji: '🎮', color_primary: '#172554', c1: '#172554', color_secondary: '#312e81', c2: '#312e81',
-      image_url: item.image, parent_id: parentId, sort: item.index, active: true, slug,
-      updated_at: new Date().toISOString(),
-    };
-    const { data, error } = await db.from('categories').upsert(row, { onConflict: 'slug' }).select('id').single();
-    if (error || !data) throw new Error('تعذر حفظ قسم ' + item.name + ': ' + (error?.message || 'unknown'));
-    categoryDb.set(item.id, data.id);
+  const byId = new Map(categories.map(item => [item.id, item]));
+  const depthCache = new Map();
+  const depthOf = (id, visiting = new Set()) => {
+    if (depthCache.has(id)) return depthCache.get(id);
+    if (visiting.has(id)) throw new Error('يوجد تسلسل دائري في شجرة أقسام Alzaeem؛ أوقفنا الاستيراد.');
+    const item = byId.get(id);
+    if (!item) throw new Error('قسم أب غير موجود في شجرة Alzaeem.');
+    if (!item.parentExternal || item.parentExternal === '0') { depthCache.set(id, 0); return 0; }
+    visiting.add(id);
+    const depth = depthOf(item.parentExternal, visiting) + 1;
+    visiting.delete(id);
+    depthCache.set(id, depth);
+    return depth;
+  };
+  const maxDepth = Math.max(...categories.map(item => depthOf(item.id)));
+  for (let depth = 0; depth <= maxDepth; depth++) {
+    const level = categories.filter(item => depthCache.get(item.id) === depth);
+    const levelRows = level.map(item => {
+      const parentId = item.parentExternal && item.parentExternal !== '0' ? categoryDb.get(item.parentExternal) : null;
+      if (item.parentExternal && item.parentExternal !== '0' && !parentId) throw new Error('تعذر ربط القسم الفرعي ' + item.name + ' بقسمه الرئيسي.');
+      return {
+        title: item.name, name: item.name, title_en: item.name, description_ar: '', description_en: '',
+        emoji: '🎮', color_primary: '#172554', c1: '#172554', color_secondary: '#312e81', c2: '#312e81',
+        image_url: item.image, parent_id: parentId, sort: item.index, active: true,
+        slug: 'alzaeem-cat-' + item.id, updated_at: new Date().toISOString(),
+      };
+    });
+    for (let offset = 0; offset < levelRows.length; offset += 200) {
+      const { data, error } = await db.from('categories').upsert(levelRows.slice(offset, offset + 200), { onConflict: 'slug' }).select('id,slug');
+      if (error || !data) throw new Error('تعذر حفظ بنية أقسام Alzaeem: ' + (error?.message || 'unknown'));
+      for (const saved of data) categoryDb.set(saved.slug.slice('alzaeem-cat-'.length), saved.id);
+    }
   }
 
   const rows = productsResponse.data.map(item => {
