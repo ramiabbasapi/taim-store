@@ -9,6 +9,7 @@ import { ProductShelf } from "@/components/shop/ProductShelf";
 import { CategoryCard, type CatCard } from "@/components/shop/CategoryCard";
 import { PageHead, SearchPill } from "@/components/shop/PageHead";
 import { hasPublicSupabaseEnv } from "@/lib/env";
+import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -29,9 +30,14 @@ export default async function Products({ searchParams }: { searchParams: Promise
   const showAll = sp.all === "1";
   const q = (sp.q ?? "").trim().slice(0, 40).replace(/[%,()]/g, "");
   const sb = await supabaseServer();
+  const settings = await getSettings();
+  const catalogSource = settings.catalog_source === "alzaeem" ? "alzaeem" : "taim";
 
   const [allCatsRaw, viewer, currencies, rate, { t, lang }, favorites] = await Promise.all([
-    selectTolerant<Cat>((cols) => sb.from("categories").select(cols).eq("active", true).order("sort"), "id,title,title_en,emoji,c1,c2,parent_id", "image_url"),
+    selectTolerant<Cat>((cols) => {
+      const query = sb.from("categories").select(cols).eq("active", true).order("sort");
+      return catalogSource === "alzaeem" ? query.like("slug", "alzaeem-cat-%") : query.or("slug.is.null,slug.not.like.alzaeem-cat-%");
+    }, "id,title,title_en,emoji,c1,c2,parent_id", "image_url"),
     getViewer(), getCurrencies(), getSypRate(), getT(), getFavoriteIds(),
   ]);
   const allCats = allCatsRaw.map((c) => ({ ...c, title: pick(lang, c.title, c.title_en) }));
@@ -46,6 +52,9 @@ export default async function Products({ searchParams }: { searchParams: Promise
   let failed = false;
   if (showProducts) {
     let query = sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).order("sort").order("id");
+    query = catalogSource === "alzaeem"
+      ? query.eq("provider_id", 3)
+      : query.or("provider_id.is.null,provider_id.neq.3");
     if (catId) query = showCards ? query.eq("category_id", catId) : query.in("category_id", [catId, ...children.map((c) => c.id)]);
     if (q) query = query.ilike("name", `%${q}%`);
     const { data, error } = await query;
