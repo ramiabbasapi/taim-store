@@ -49,6 +49,7 @@ const expected = [
   '20261217151828_enforce_product_availability_on_checkout.sql',
   '20261218161630_alzaeem_allowed_quantity_checkout_guard.sql',
   '20261218170942_expand_quantity_columns_to_bigint.sql',
+  '20261218171147_support_micro_unit_pricing_precision.sql',
 ];
 
 const errors = [];
@@ -88,6 +89,7 @@ const requiredTests = [
   '005_notifications_security_and_delivery.sql',
   '006_optional_profile_avatars.sql',
   '007_large_quantity_support.sql',
+  '008_micro_unit_pricing_precision.sql',
 ];
 for (const name of requiredTests) {
   try {
