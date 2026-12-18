@@ -26,7 +26,7 @@ function apiUrl(provider, path) {
 export async function requestAlzaeemApi(provider, path, query = {}) {
   const url = apiUrl(provider, path);
   for (const [key, value] of Object.entries(query)) {
-    if (typeof key !== 'string' || !key.length || key.length > 120 || /[\\u0000-\\u001F\\u007F]/.test(key)) throw new Error('Invalid Alzaeem query parameter name');
+    if (typeof key !== 'string' || !key.length || key.length > 120 || /[\u0000-\u001F\u007F]/.test(key)) throw new Error('Invalid Alzaeem query parameter name');
     if (value === undefined || value === null || value === '') continue;
     url.searchParams.set(key, String(value));
   }
