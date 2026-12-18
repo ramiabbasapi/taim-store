@@ -93,7 +93,7 @@ export default function CategoryManager({ categories }: Props) {
   const filteredSub = subCategories.filter(matches);
 
   const categoryForm = (category: CategoryRow | null = null) => (
-    <BrandedImageForm action={saveCategory} titleField="title" className="grid gap-3 sm:grid-cols-2">
+    <BrandedImageForm action={saveCategory} titleField="title" transformImage={false} className="grid gap-3 sm:grid-cols-2">
       {category && (
         <>
           <input type="hidden" name="id" value={category.id} />
@@ -145,11 +145,20 @@ export default function CategoryManager({ categories }: Props) {
         English description
         <input name="description_en" defaultValue={category?.description_en || ""} className="field mt-1" />
       </label>
-      <label className="text-sm sm:col-span-2">
-        صورة القسم من المعرض
-        <input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="field mt-1" />
-        <span className="mt-1 block text-xs text-muted">JPG / PNG / WEBP · حتى 5 MB</span>
-      </label>
+      <div className="sm:col-span-2 space-y-2">
+        <label className="block text-sm font-medium">صورة القسم</label>
+        {category?.image_url && (
+          <div className="flex items-center gap-3 rounded-xl border border-line p-2">
+            <img src={category.image_url} alt={category.title} className="h-20 w-20 rounded-lg object-cover" />
+            <span className="text-xs text-muted">الصورة الحالية — اختر صورة جديدة لاستبدالها</span>
+          </div>
+        )}
+        <label className="block text-sm">
+          {category?.image_url ? "استبدال صورة القسم" : "رفع صورة للقسم"}
+          <input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="field mt-1" />
+          <span className="mt-1 block text-xs text-muted">سيتم حفظ الصورة كما هي دون إضافة قالب المنتج · JPG / PNG / WEBP · حتى 5 MB</span>
+        </label>
+      </div>
       <label className="text-sm">
         الترتيب
         <input name="sort" type="number" defaultValue={category?.sort || 0} className="field mt-1" />
