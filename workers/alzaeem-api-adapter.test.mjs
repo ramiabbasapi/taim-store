@@ -37,6 +37,21 @@ test('Alzaeem sends api-token and creates order with qty, ordered params and UUI
   });
 });
 
+test('Alzaeem accepts and transmits quantities above PostgreSQL int4 range', async () => {
+  const largeQty = 5000000000;
+  const largeProviderProduct = { external_product_id: '512', raw_catalog: { params: ['معرف اللاعب'], qty_values: [largeQty] } };
+  await withEnvAndFetch(async (url) => {
+    assert.equal(new URL(url).searchParams.get('qty'), String(largeQty));
+    return new Response(JSON.stringify({ status: 'OK', data: { order_id: 'ID-LARGE', status: 'wait', price: 100 } }), { status: 200 });
+  }, async () => {
+    const result = await executeAlzaeemOrder({
+      provider, order: { ...order, qty: largeQty }, product, providerProduct: largeProviderProduct, requestUuid: uuid,
+    });
+    assert.equal(result.outcome, 'pending');
+    assert.equal(result.externalRef, 'ID-LARGE');
+  });
+});
+
 test('Alzaeem rejects a non-v4 UUID before sending a request', async () => {
   await withEnvAndFetch(async () => { throw new Error('must not fetch'); }, async () => {
     await assert.rejects(() => executeAlzaeemOrder({ provider, order, product, providerProduct, requestUuid: 'not-a-uuid' }), /UUID v4/);
