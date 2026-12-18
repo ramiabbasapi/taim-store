@@ -289,7 +289,7 @@ export async function syncProviderCatalog(formData: FormData) {
       const parseQuantityBound = (value: unknown): number | null => {
         if (value === null || value === undefined || value === "") return null;
         const parsed = typeof value === "number" || typeof value === "string" ? Number(value) : NaN;
-        return Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= 2147483647 ? parsed : Number.NaN;
+        return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : Number.NaN;
       };
       if (qtyValues == null) { minQty = 1; maxQty = 1; }
       else if (Array.isArray(qtyValues) && qtyValues.length > 0) {
