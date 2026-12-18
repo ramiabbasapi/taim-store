@@ -285,30 +285,46 @@ export async function syncProviderCatalog(formData: FormData) {
       const qtyValues = item.qty_values;
       let minQty: number | null = null;
       let maxQty: number | null = null;
+      let quantityConfigValid = true;
+      const parseQuantityBound = (value: unknown): number | null => {
+        if (value === null || value === undefined || value === "") return null;
+        const parsed = typeof value === "number" || typeof value === "string" ? Number(value) : NaN;
+        return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : Number.NaN;
+      };
       if (qtyValues == null) { minQty = 1; maxQty = 1; }
-      else if (Array.isArray(qtyValues) && qtyValues.length) {
-        const values = qtyValues.map(Number);
-        if (values.some((n: number) => !Number.isSafeInteger(n) || n < 1)) throw new Error("قائمة كميات غير صالحة في منتج Alzaeem " + String(externalId));
-        minQty = Math.min(...values); maxQty = Math.max(...values);
-      } else if (typeof qtyValues === "object") {
-        minQty = qtyValues.min == null ? null : Number(qtyValues.min);
-        maxQty = qtyValues.max == null ? null : Number(qtyValues.max);
-        if ((minQty !== null && (!Number.isSafeInteger(minQty) || minQty < 1)) ||
-            (maxQty !== null && (!Number.isSafeInteger(maxQty) || maxQty < 1)) ||
-            (minQty !== null && maxQty !== null && maxQty < minQty)) {
-          throw new Error("نطاق كمية غير صالح في منتج Alzaeem " + String(externalId));
+      else if (Array.isArray(qtyValues) && qtyValues.length > 0) {
+        const values = qtyValues.map(parseQuantityBound);
+        if (values.some((value: number | null) => value === null || !Number.isSafeInteger(value) || value < 1)) {
+          quantityConfigValid = false;
+        } else {
+          minQty = Math.min(...values as number[]);
+          maxQty = Math.max(...values as number[]);
         }
-      } else throw new Error("تنسيق qty_values غير معروف في منتج Alzaeem " + String(externalId));
+      } else if (qtyValues && typeof qtyValues === "object") {
+        const range = qtyValues as Record<string, unknown>;
+        minQty = parseQuantityBound(range.min ?? range.min_qty ?? range.minimum);
+        maxQty = parseQuantityBound(range.max ?? range.max_qty ?? range.maximum);
+        if (Number.isNaN(minQty) || Number.isNaN(maxQty) ||
+            (minQty === null && maxQty === null) ||
+            (minQty !== null && maxQty !== null && maxQty < minQty)) {
+          quantityConfigValid = false;
+          minQty = null;
+          maxQty = null;
+        }
+      } else {
+        quantityConfigValid = false;
+      }
       return {
         provider_id: id, external_product_id: String(externalId), external_sku: String(externalId),
         name: item.name.slice(0, 200), external_name: item.name.slice(0, 200), name_en: "",
         currency_code: "USD", currency: "USD", provider_price: price, cost_price: price,
-        min_qty: minQty, max_qty: maxQty, active: item.available !== false,
+        min_qty: minQty, max_qty: maxQty, active: item.available !== false && quantityConfigValid,
         raw_catalog: item,
         raw_meta: { source: "alzaeem_api_catalog_sync", provider_name: provider.name,
           source_currency: "USD", currency_verified: true,
           metadata: { product_type: item.product_type ?? null, params: item.params ?? null,
             params_schema: item.params_schema ?? null, qty_values: item.qty_values ?? null,
+            quantity_config_valid: quantityConfigValid,
             parent_id: item.parent_id ?? null, category_name: item.category_name ?? null,
             category_img: item.category_img ?? null } },
         synced_at: new Date().toISOString(),
