@@ -11,7 +11,7 @@ const schema = z.object({
   variant: z.preprocess((v) => (v === "" || v == null ? null : v), z.coerce.number().int().positive().nullable()),
   target: z.string().trim().max(64).optional(),
   fields: z.string().max(30000).optional(),
-  qty: z.coerce.number().int().positive().max(1_000_000),
+  qty: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   idem: z.string().min(8).max(100),
 });
 
