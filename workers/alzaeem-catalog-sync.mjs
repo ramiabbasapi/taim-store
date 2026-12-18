@@ -24,10 +24,6 @@ function categoryRows(content) {
     return { id, name, parentExternal: cleanId(item?.parent_id), index, image: safeImage(item?.image_url ?? item?.image ?? item?.img ?? item?.icon ?? item?.category_img) };
   });
   if (new Set(normalized.map(x => x.id)).size !== normalized.length) throw new Error('معرّفات الأقسام مكررة في استجابة Alzaeem.');
-  const ids = new Set(normalized.map(x => x.id));
-  for (const item of normalized) if (item.parentExternal && item.parentExternal !== '0' && !ids.has(item.parentExternal)) {
-    throw new Error('القسم ' + item.name + ' يشير إلى قسم أب غير موجود؛ لم يتم حفظ بنية الأقسام.');
-  }
   return { categories: normalized, products };
 }
 function paramsFor(item) {
@@ -138,6 +134,13 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
   }
   const categories = [...categoryByExternal.values()];
   if (!categories.length) throw new Error('لم تُرجع Alzaeem أي أقسام؛ أوقفنا الاستيراد دون تعديل البيانات.');
+  // Validate parent references only after all content/{id} responses have been collected.
+  const allCategoryIds = new Set(categories.map(item => item.id));
+  const orphaned = categories.filter(item => item.parentExternal && item.parentExternal !== '0' && !allCategoryIds.has(item.parentExternal));
+  if (orphaned.length) {
+    const sample = orphaned.slice(0, 5).map(item => item.name + ' (parent ' + item.parentExternal + ')').join('، ');
+    throw new Error('بعض أقسام Alzaeem تشير إلى آباء لم تظهر في أي استجابة للمحتوى: ' + sample + '. لم نكمل الاستيراد حفاظاً على ترتيب الأقسام.');
+  }
   const productCategory = new Map(contentProductsById);
   const categoryDb = new Map();
   const byId = new Map(categories.map(item => [item.id, item]));
