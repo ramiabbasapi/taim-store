@@ -10,6 +10,7 @@ import { PageHead } from "@/components/shop/PageHead";
 import { ProductBuy } from "@/components/shop/ProductBuy";
 import { fmtCurrency } from "@/components/shop/format";
 import { hasPublicSupabaseEnv } from "@/lib/env";
+import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -21,9 +22,12 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   }
   const sb = await supabaseServer();
   const { data: p } = await sb.from("products")
-    .select("id,name,name_en,image_url,description_ar,description_en,requirements_en,unit,unit_price,min_qty,max_qty,is_available,target_label,delivery_type,fulfillment,purchase_model,required_fields,optional_fields,requirements_ar,category_id,categories(title,emoji,c1,c2)")
+    .select("id,name,name_en,image_url,description_ar,description_en,requirements_en,unit,unit_price,min_qty,max_qty,is_available,target_label,delivery_type,fulfillment,purchase_model,required_fields,optional_fields,requirements_ar,category_id,provider_id,categories(title,emoji,c1,c2)")
     .eq("id", id.data).eq("active", true).eq("is_archived", false).maybeSingle();
   if (!p) notFound();
+  const settings = await getSettings();
+  const catalogSource = settings.catalog_source === "alzaeem" ? "alzaeem" : "taim";
+  if ((Number(p.provider_id) === 3) !== (catalogSource === "alzaeem")) notFound();
   const { t, lang } = await getT();
   const [[shop], viewer, currencies, rate, favorites] = await Promise.all([toShopProducts([p as never], lang), getViewer(), getCurrencies(), getSypRate(), getFavoriteIds()]);
   const desc = pick(lang, p.description_ar, p.description_en);
