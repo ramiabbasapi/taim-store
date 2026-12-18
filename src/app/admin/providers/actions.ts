@@ -170,7 +170,7 @@ export async function testProvider(formData: FormData) {
     });
     if (logError) throw new Error("تعذر تسجيل نتيجة الاختبار: " + logError.message);
     const { error: auditError } = await sb.rpc("admin_log_provider_action", {
-      p_action: "provider_connection_tested", p_details: { provider_id: id, ok, http_status: result.response.status, adapter: "alzaeem_api" },
+      p_action: "provider_connection_tested", p_details: { provider_id: id, ok, http_status: result.response.status },
     });
     if (auditError) throw new Error("تم اختبار الاتصال لكن تعذر تسجيل النتيجة في سجل الإدارة: " + auditError.message);
     if (!ok) throw new Error(errorText || "فشل اختبار Alzaeem profile");
