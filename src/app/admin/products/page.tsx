@@ -79,7 +79,12 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
         </label>
         <label className="text-sm">السعر USD<input name="unit_price" type="number" min="0.000000000001" step="0.000000000001" required defaultValue={product?.unit_price || ""} className="field mt-1" /></label>
         <label className="text-sm">الوحدة<input name="unit" defaultValue={product?.unit || ""} className="field mt-1" /></label>
-        <label className="text-sm">صورة المنتج من المعرض<input type="hidden" name="image_url" value={product?.image_url || ""} /><input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="field mt-1" /><span className="mt-1 block text-xs text-muted">اختيار صورة من الهاتف أو الكمبيوتر · JPG / PNG / WEBP · حتى 5 MB</span></label>
+        <div className="space-y-2 text-sm">
+          <label className="block font-medium">صورة المنتج</label>
+          {product?.image_url && <div className="flex items-center gap-3 rounded-xl border border-line p-2"><img src={product.image_url} alt={product.name} className="h-20 w-20 rounded-lg object-cover" /><span className="text-xs text-muted">الصورة الحالية — اختر صورة جديدة لاستبدالها</span></div>}
+          <input type="hidden" name="image_url" value={product?.image_url || ""} />
+          <label className="block">{product?.image_url ? "استبدال صورة المنتج" : "رفع صورة للمنتج"}<input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="field mt-1" /><span className="mt-1 block text-xs text-muted">اختيار صورة من الهاتف أو الكمبيوتر · JPG / PNG / WEBP · حتى 5 MB</span></label>
+        </div>
         <label className="text-sm">الحد الأدنى<input name="min_qty" type="number" min="1" defaultValue={product?.min_qty || 1} className="field mt-1" /></label>
         <label className="text-sm">الحد الأعلى<input name="max_qty" type="number" min="1" max={deliveryType === "stock_codes" ? 100 : undefined} defaultValue={product?.max_qty || (deliveryType === "stock_codes" ? 100 : 100000)} className="field mt-1" />
           <span className="mt-1 block text-xs text-muted">لمنتجات الأكواد الرقمية، اجعل الحد الأعلى 100 كود أو أقل.</span>
