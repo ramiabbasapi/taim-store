@@ -3,6 +3,7 @@ import { checkProviderOrder, executeProviderOrder } from './provider-adapter.mjs
 import { checkMegaOrder, executeMegaOrder } from './mega-api-adapter.mjs';
 import { checkDhruOrder, executeDhruOrder } from './dhru-fusion-adapter.mjs';
 import { checkAlzaeemOrder, executeAlzaeemOrder } from './alzaeem-api-adapter.mjs';
+import { syncAlzaeemCatalog } from './alzaeem-catalog-sync.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -11,6 +12,8 @@ const db = createClient(url, key, { auth: { persistSession: false, autoRefreshTo
 const idleMs = Math.max(1000, Number(process.env.WORKER_IDLE_MS) || 5000);
 const leaseSeconds = Math.max(60, Number(process.env.WORKER_LEASE_SECONDS) || 180);
 let stopping = false;
+const catalogSyncIntervalMs = Math.max(5 * 60 * 1000, Number(process.env.ALZAEEM_CATALOG_SYNC_INTERVAL_MS) || 15 * 60 * 1000);
+let lastAlzaeemCatalogSync = 0;
 
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { stopping = true; });
 
@@ -181,10 +184,29 @@ async function processTelegramNotification() {
   return true;
 }
 
+async function syncAlzaeemCatalogIfDue() {
+  if (Date.now() - lastAlzaeemCatalogSync < catalogSyncIntervalMs) return false;
+  lastAlzaeemCatalogSync = Date.now();
+  const { data: providers, error } = await db.from('providers')
+    .select('id,name,base_url,adapter_code,active,auth_type,secret_ref,headers_config,request_config')
+    .eq('adapter_code', 'alzaeem_api').eq('active', true).limit(1);
+  if (error) throw error;
+  const provider = providers?.[0];
+  if (!provider) return false;
+  try {
+    const result = await syncAlzaeemCatalog(db, provider);
+    console.log('Alzaeem catalog sync completed:', JSON.stringify(result));
+  } catch (error) {
+    console.error('Alzaeem catalog auto-sync failed; previous catalog remains available:', error);
+  }
+  return true;
+}
+
 async function main() {
   console.log('TAIM STORE provider worker started');
   while (!stopping) {
     try {
+      await syncAlzaeemCatalogIfDue();
       const { error: recoveryError } = await db.rpc('review_stale_provider_jobs', { p_age_seconds: leaseSeconds });
       if (recoveryError) throw recoveryError;
       const didWork = await processOne();
