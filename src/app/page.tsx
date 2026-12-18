@@ -127,16 +127,16 @@ export default async function Home() {
       {!cats.length ? <Empty emoji="🗂️" title={t("لا توجد أقسام بعد")} hint={t("تُضاف الأقسام من لوحة الإدارة")} /> :
         <div className="cat-grid">{cats.map((c) => <CategoryCard key={c.id} c={c} />)}</div>}
 
-      {featured.length > 0 && <>
-        <div className="section-head"><h2>{own("home_featured_title", "الأكثر طلباً")}</h2></div>
-        <ProductShelf products={featured} currencies={currencies} rate={rate} loggedIn={!!viewer} currency={viewer?.currency ?? "USD"} favorites={favorites} layout="rail" />
-      </>}
+      {catalogSource !== "alzaeem" && <>
+        {featured.length > 0 && <>
+          <div className="section-head"><h2>{own("home_featured_title", "الأكثر طلباً")}</h2></div>
+          <ProductShelf products={featured} currencies={currencies} rate={rate} loggedIn={!!viewer} currency={viewer?.currency ?? "USD"} favorites={favorites} layout="rail" />
+        </>}
 
-
-
-      {latest.length > 0 && <>
-        <div className="section-head"><h2>{own("home_latest_title", "أحدث المنتجات")}</h2><Link href="/products">{t("المزيد")}</Link></div>
-        <ProductShelf products={latest} currencies={currencies} rate={rate} loggedIn={!!viewer} currency={viewer?.currency ?? "USD"} favorites={favorites} />
+        {latest.length > 0 && <>
+          <div className="section-head"><h2>{own("home_latest_title", "أحدث المنتجات")}</h2><Link href="/products">{t("المزيد")}</Link></div>
+          <ProductShelf products={latest} currencies={currencies} rate={rate} loggedIn={!!viewer} currency={viewer?.currency ?? "USD"} favorites={favorites} />
+        </>}
       </>}
 
       <div className="section-head"><h2>{own("home_features_title", "لماذا TAIM STORE؟")}</h2></div>
