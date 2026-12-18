@@ -14,8 +14,8 @@ function categoryRows(content) {
   const root = unwrap(content);
   const categories = pickArray(root, ['categories', 'category', 'sections']);
   const products = pickArray(root, ['products', 'services', 'items']);
-  if (!categories?.length || categories.length > 5000 || !products || products.length > 10000) {
-    throw new Error('استجابة Alzaeem content/0 لا تطابق بنية الأقسام والمنتجات المتوقعة؛ لم يتم تعديل أي بيانات.');
+  if (!categories || categories.length > 5000 || !products || products.length > 10000) {
+    throw new Error('استجابة Alzaeem content لا تطابق بنية الأقسام والمنتجات المتوقعة؛ لم يتم تعديل أي بيانات.');
   }
   const normalized = categories.map((item, index) => {
     const id = cleanId(item?.id ?? item?.category_id);
@@ -94,17 +94,51 @@ function storeFields(item, providerProduct, categoryId, isNew) {
 
 /** Imports the authoritative Alzaeem category tree and keeps linked TAIM catalog entries in sync. */
 export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
-  const [productsResponse, contentResponse] = await Promise.all([
+  const [productsResponse, rootContentResponse] = await Promise.all([
     requestAlzaeemApi(provider, '/client/api/products'),
     requestAlzaeemApi(provider, '/client/api/content/0'),
   ]);
   if (!productsResponse.response.ok || !Array.isArray(productsResponse.data) || !productsResponse.data.length || productsResponse.data.length > 10000) {
     throw new Error('تعذر جلب منتجات Alzaeem: ' + String(productsResponse.data?.msg || productsResponse.data?.message || productsResponse.response.status).slice(0, 300));
   }
-  if (!contentResponse.response.ok) throw new Error('تعذر جلب بنية أقسام Alzaeem (content/0): HTTP ' + contentResponse.response.status);
-  const { categories, products: contentProducts } = categoryRows(contentResponse.data);
-  const productCategory = new Map(contentProducts.map(item => [cleanId(item?.id ?? item?.product_id), cleanId(item?.parent_id ?? item?.category_id)]).filter(([id, parent]) => id && parent));
-  const categoryByExternal = new Map(categories.map(item => [item.id, item]));
+  if (!rootContentResponse.response.ok) throw new Error('تعذر جلب بنية أقسام Alzaeem (content/0): HTTP ' + rootContentResponse.response.status);
+
+  // Alzaeem exposes the hierarchy incrementally: content/0 returns the root
+  // level, while content/{categoryId} returns that category's children/items.
+  // Walk every discovered category so leaf categories such as 973 are not lost.
+  const categoryByExternal = new Map();
+  const contentProductsById = new Map();
+  const visitedContent = new Set();
+  const pendingContent = ['0'];
+  while (pendingContent.length) {
+    const contentId = pendingContent.shift();
+    if (visitedContent.has(contentId)) continue;
+    visitedContent.add(contentId);
+    if (visitedContent.size > 5001) throw new Error('تجاوزت شجرة أقسام Alzaeem الحد الآمن؛ أوقفنا الاستيراد دون تعديل المنتجات.');
+    const response = contentId === '0' ? rootContentResponse : await requestAlzaeemApi(provider, '/client/api/content/' + encodeURIComponent(contentId));
+    if (!response.response.ok) throw new Error('تعذر جلب محتوى قسم Alzaeem ' + contentId + ': HTTP ' + response.response.status);
+    const parsed = categoryRows(response.data);
+    for (const item of parsed.categories) {
+      const normalized = {
+        ...item,
+        parentExternal: item.parentExternal && item.parentExternal !== '0' ? item.parentExternal : (contentId === '0' ? '' : contentId),
+      };
+      const previous = categoryByExternal.get(normalized.id);
+      if (previous && previous.parentExternal !== normalized.parentExternal) {
+        throw new Error('وجدنا تعارضاً في الأب للقسم ' + normalized.name + '؛ أوقفنا الاستيراد دون حفظ شجرة غير صحيحة.');
+      }
+      if (!previous) categoryByExternal.set(normalized.id, normalized);
+      if (!visitedContent.has(normalized.id)) pendingContent.push(normalized.id);
+    }
+    for (const item of parsed.products) {
+      const id = cleanId(item?.id ?? item?.product_id);
+      const parent = cleanId(item?.parent_id ?? item?.category_id) || (contentId === '0' ? '' : contentId);
+      if (id && parent) contentProductsById.set(id, parent);
+    }
+  }
+  const categories = [...categoryByExternal.values()];
+  if (!categories.length) throw new Error('لم تُرجع Alzaeem أي أقسام؛ أوقفنا الاستيراد دون تعديل البيانات.');
+  const productCategory = new Map(contentProductsById);
   const categoryDb = new Map();
   const byId = new Map(categories.map(item => [item.id, item]));
   const depthCache = new Map();
