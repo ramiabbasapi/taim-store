@@ -59,6 +59,7 @@ export async function publishProviderProduct(fd: FormData) {
         if (!field || typeof field !== "object") return "";
         return String(field.name ?? field.key ?? field.param ?? field.field ?? "");
       }).filter(Boolean) : [];
+  if (provider.adapter_code === "alzaeem_api" && (alzaeemParams.some(name => name.length > 64) || new Set(alzaeemParams).size !== alzaeemParams.length)) throw new Error("حقول Alzaeem تحتوي اسماً أطول من 64 حرفاً أو أسماء مكررة؛ لم يتم نشر المنتج.");
   const dynamicFields = Array.isArray(metadata.daynamicFields) ? metadata.daynamicFields as DynamicField[] : [];
   const requiredFields = provider.adapter_code === "alzaeem_api" ? alzaeemParams.map((name: string) => ({
     key: name, label_ar: name, label_en: name, type: "text", required: true,
@@ -96,7 +97,7 @@ export async function publishProviderProduct(fd: FormData) {
     profit_margin_pct: baseCostUsd > 0 ? ((salePrice - baseCostUsd) / baseCostUsd) * 100 : markupPct,
     min_qty: minQty,
     max_qty: maxQty,
-    purchase_model: provider.adapter_code === "alzaeem_api" ? (String(metadata.product_type || "").toLowerCase() === "package" ? (requiredFields.length ? "fixed_packages_with_id" : "instant_purchase") : (requiredFields.length ? "manual_quantity_with_id" : "instant_purchase")) : purchaseModel,
+    purchase_model: provider.adapter_code === "alzaeem_api" ? (requiredFields.length ? "manual_quantity_with_id" : "instant_purchase") : purchaseModel,
     target_label: requiredFields[0]?.label_ar || "بيانات الحساب",
     target_regex: ".*",
     required_fields: requiredFields,

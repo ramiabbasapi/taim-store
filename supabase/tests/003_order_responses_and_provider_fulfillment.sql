@@ -15,6 +15,9 @@ BEGIN
   IF position('v_product.provider_id' in pg_get_functiondef('public.create_checkout_intent(bigint,bigint,bigint,text,integer,text,text,jsonb)'::regprocedure))=0 THEN
     RAISE EXCEPTION 'Provider id is not persisted on API orders';
   END IF;
+  IF position('PROVIDER_QUANTITY_NOT_ALLOWED' in pg_get_functiondef('public.create_checkout_intent(bigint,bigint,bigint,text,integer,text,text,jsonb)'::regprocedure))=0 THEN
+    RAISE EXCEPTION 'Alzaeem discrete quantity validation is missing';
+  END IF;
   IF position('p_final_failure' in pg_get_functiondef('public.fail_provider_job(bigint,uuid,text,boolean,integer,boolean)'::regprocedure))=0 THEN
     RAISE EXCEPTION 'Definitive provider failure classification is missing';
   END IF;
