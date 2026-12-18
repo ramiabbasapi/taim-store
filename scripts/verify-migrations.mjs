@@ -48,7 +48,7 @@ const expected = [
   '20261217151454_add_product_availability_status.sql',
   '20261217151828_enforce_product_availability_on_checkout.sql',
   '20261218161630_alzaeem_allowed_quantity_checkout_guard.sql',
-  '20261218180000_expand_quantity_columns_to_bigint.sql',
+  '20261218170942_expand_quantity_columns_to_bigint.sql',
 ];
 
 const errors = [];
