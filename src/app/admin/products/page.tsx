@@ -77,7 +77,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
             {categories?.map((category) => <option key={category.id} value={category.id}>{category.parent_id ? "— " : ""}{category.title}</option>)}
           </select>
         </label>
-        <label className="text-sm">السعر USD<input name="unit_price" type="number" min="0.000001" step="0.000001" required defaultValue={product?.unit_price || ""} className="field mt-1" /></label>
+        <label className="text-sm">السعر USD<input name="unit_price" type="number" min="0.000000000001" step="0.000000000001" required defaultValue={product?.unit_price || ""} className="field mt-1" /></label>
         <label className="text-sm">الوحدة<input name="unit" defaultValue={product?.unit || ""} className="field mt-1" /></label>
         <label className="text-sm">صورة المنتج من المعرض<input type="hidden" name="image_url" value={product?.image_url || ""} /><input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="field mt-1" /><span className="mt-1 block text-xs text-muted">اختيار صورة من الهاتف أو الكمبيوتر · JPG / PNG / WEBP · حتى 5 MB</span></label>
         <label className="text-sm">الحد الأدنى<input name="min_qty" type="number" min="1" defaultValue={product?.min_qty || 1} className="field mt-1" /></label>
