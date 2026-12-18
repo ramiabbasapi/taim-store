@@ -20,7 +20,7 @@ function categoryRows(content) {
   const normalized = categories.map((item, index) => {
     const id = cleanId(item?.id ?? item?.category_id);
     const name = String(item?.name ?? item?.title ?? '').trim();
-    if (!/^\d+$/.test(id) || !name || name.length > 200) throw new Error('بيانات قسم غير صالحة في Alzaeem content/0؛ أوقفنا الاستيراد دون حفظ.');
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(id) || !name || name.length > 200) throw new Error('بيانات قسم غير صالحة في Alzaeem content/0؛ أوقفنا الاستيراد دون حفظ.');
     return { id, name, parentExternal: cleanId(item?.parent_id), index, image: safeImage(item?.image_url ?? item?.image ?? item?.img ?? item?.icon ?? item?.category_img) };
   });
   if (new Set(normalized.map(x => x.id)).size !== normalized.length) throw new Error('معرّفات الأقسام مكررة في استجابة Alzaeem.');
