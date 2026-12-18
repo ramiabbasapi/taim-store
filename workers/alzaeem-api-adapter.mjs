@@ -1,7 +1,6 @@
 import { assertSafeProviderBaseUrl } from './provider-url.mjs';
 
 const API_ROOT = '/client/api';
-const SAFE_FIELD = /^[a-zA-Z0-9_.-]{1,120}$/;
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function resolveToken(provider) {
@@ -27,7 +26,7 @@ function apiUrl(provider, path) {
 export async function requestAlzaeemApi(provider, path, query = {}) {
   const url = apiUrl(provider, path);
   for (const [key, value] of Object.entries(query)) {
-    if (!SAFE_FIELD.test(key) && key !== 'orders') throw new Error('Invalid Alzaeem query parameter name');
+    if (typeof key !== 'string' || !key.length || key.length > 120 || /[\\u0000-\\u001F\\u007F]/.test(key)) throw new Error('Invalid Alzaeem query parameter name');
     if (value === undefined || value === null || value === '') continue;
     url.searchParams.set(key, String(value));
   }
