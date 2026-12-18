@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
 import { dbMessage } from "@/lib/errors";
+import { getSettings } from "@/lib/settings";
 
 export type OrderState = { error?: string } | undefined;
 
@@ -49,12 +50,15 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
 
   const { data: product, error: productError } = await sb
     .from("products")
-    .select("id,is_available,target_label,target_regex,delivery_type,purchase_model,required_fields,optional_fields")
+    .select("id,is_available,target_label,target_regex,delivery_type,purchase_model,required_fields,optional_fields,provider_id")
     .eq("id", r.data.product)
     .eq("active", true)
     .eq("is_archived", false)
     .maybeSingle();
   if (productError || !product) return { error: "المنتج غير متاح أو تعذر التحقق منه" };
+  const settings = await getSettings();
+  const catalogSource = settings.catalog_source === "alzaeem" ? "alzaeem" : "taim";
+  if ((Number(product.provider_id) === 3) !== (catalogSource === "alzaeem")) return { error: "هذا المنتج غير متاح ضمن الكتالوج الحالي." };
   if (product.is_available === false) return { error: "هذا المنتج غير متوفر حالياً ولا يمكن طلبه." };
   // API orders are validated by create_checkout_intent: the provider and provider-product mapping must both be active before wallet debit.
 
