@@ -7,6 +7,7 @@ type Props = {
   titleField: "name" | "title";
   className?: string;
   children: ReactNode;
+  transformImage?: boolean;
 };
 
 /**
@@ -296,7 +297,7 @@ async function createBrandedImage(sourceFile: File, title: string) {
   }
 }
 
-export default function BrandedImageForm({ action, titleField, className, children }: Props) {
+export default function BrandedImageForm({ action, titleField, className, children, transformImage = true }: Props) {
   const bypassRef = useRef(false);
   const [processing, setProcessing] = useState(false);
   const [message, setMessage] = useState("");
@@ -309,7 +310,7 @@ export default function BrandedImageForm({ action, titleField, className, childr
     const form = event.currentTarget;
     const fileInput = form.querySelector<HTMLInputElement>('input[type="file"][name="image"]');
     const selectedFile = fileInput?.files?.[0];
-    if (!selectedFile) return;
+    if (!selectedFile || !transformImage) return;
     event.preventDefault();
     if (processing) return;
 
