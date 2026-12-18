@@ -9,23 +9,28 @@ type Provider = { id: number; name: string; code: string; active: boolean };
 type Category = { id: number; title: string; parent_id: number | null; active: boolean };
 type Item = { id: number; provider_id: number; external_product_id: string; external_sku: string; external_name: string; name: string; name_en: string; cost_price: number | string | null; provider_price: number | string | null; currency: string; active: boolean; product_id: number | null; min_qty: number | null; max_qty: number | null; raw_meta: Record<string, unknown> | null; raw_catalog: Record<string, unknown> | null };
 
-export default async function ProviderCatalogPage({ searchParams }: { searchParams: Promise<{ provider?: string; q?: string; linked?: string }> }) {
+export default async function ProviderCatalogPage({ searchParams }: { searchParams: Promise<{ provider?: string; q?: string; linked?: string; page?: string }> }) {
   const { sb } = await requirePermission("products.manage");
   const params = await searchParams;
   const providerFilter = Number(params.provider || 0);
   const q = String(params.q || "").trim().slice(0, 100);
   const linked = params.linked === "all";
+  const PAGE_SIZE = 20;
+  const requestedPage = Number(params.page || 1);
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const [{ data: providers, error: providerError }, { data: categories, error: categoryError }] = await Promise.all([
     sb.from("providers").select("id,name,code,active").order("name"),
     sb.from("categories").select("id,title,parent_id,active").eq("active", true).order("sort"),
   ]);
   if (providerError || categoryError) throw new Error("تعذر تحميل المزودين أو الأقسام");
-  let query = sb.from("provider_products").select("id,provider_id,external_product_id,external_sku,external_name,name,name_en,cost_price,provider_price,currency,active,product_id,min_qty,max_qty,raw_meta,raw_catalog").order("name").limit(100);
+  let query = sb.from("provider_products").select("id,provider_id,external_product_id,external_sku,external_name,name,name_en,cost_price,provider_price,currency,active,product_id,min_qty,max_qty,raw_meta,raw_catalog", { count: "exact" }).order("name").range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (providerFilter) query = query.eq("provider_id", providerFilter);
   if (!linked) query = query.is("product_id", null);
   if (q) query = query.or(`name.ilike.%${q.replace(/[,%()]/g, " ")}%,external_sku.ilike.%${q.replace(/[,%()]/g, " ")}%,external_product_id.ilike.%${q.replace(/[,%()]/g, " ")}%`);
-  const { data: items, error } = await query;
+  const { data: items, error, count } = await query;
   if (error) throw new Error("تعذر تحميل كتالوج الخدمات: " + error.message);
+  const totalRows = count ?? 0;
+  const pageCount = Math.max(1, Math.ceil(totalRows / PAGE_SIZE));
   const rows = (items || []) as Item[];
   const galleryFolders = ["products", "categories", "banners", "payment-methods", "brand"] as const;
   const galleryGroups = await Promise.all(galleryFolders.map(async folder => {
@@ -49,7 +54,7 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
         <button className="rounded-xl bg-acc px-4 py-2 font-bold text-white md:col-span-4">بحث وتصفية</button>
       </form>
     </section>
-    <div className="flex items-center justify-between"><h2 className="text-lg font-bold">الخدمات ({rows.length})</h2><span className="text-xs text-muted">يعرض حتى 100 نتيجة في الصفحة</span></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">الخدمات ({totalRows.toLocaleString("en-US")})</h2><span className="text-xs text-muted">عرض {rows.length} خدمة في هذه الصفحة · {PAGE_SIZE} خدمة كحد أقصى</span></div>
     {!rows.length && <div className="rounded-2xl border border-dashed border-line p-8 text-center text-muted">ما لقينا خدمات مطابقة. تأكد من استيراد كتالوج المزود أو غيّر عوامل البحث.</div>}
     {rows.map(item => {
       const provider = providerRows.find(p=>p.id===item.provider_id);
@@ -95,5 +100,23 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
           </details>}
       </article>;
     })}
+    {pageCount > 1 && <nav aria-label="صفحات كتالوج الخدمات" className="flex flex-wrap items-center justify-center gap-3 pt-2" dir="rtl">
+      {(() => {
+        const queryParams = new URLSearchParams();
+        if (providerFilter) queryParams.set("provider", String(providerFilter));
+        if (q) queryParams.set("q", q);
+        if (linked) queryParams.set("linked", "all");
+        const pageUrl = (target: number) => {
+          const next = new URLSearchParams(queryParams);
+          next.set("page", String(target));
+          return `/admin/provider-catalog?${next.toString()}`;
+        };
+        return <>
+          <Link aria-disabled={page <= 1} href={pageUrl(Math.max(1, page - 1))} className={`rounded-lg border border-line px-3 py-2 text-sm ${page <= 1 ? "pointer-events-none opacity-40" : ""}`}>السابق</Link>
+          <span className="text-sm text-muted">صفحة {page} من {pageCount}</span>
+          <Link aria-disabled={page >= pageCount} href={pageUrl(Math.min(pageCount, page + 1))} className={`rounded-lg border border-line px-3 py-2 text-sm ${page >= pageCount ? "pointer-events-none opacity-40" : ""}`}>التالي</Link>
+        </>;
+      })()}
+    </nav>}
   </main>;
 }
