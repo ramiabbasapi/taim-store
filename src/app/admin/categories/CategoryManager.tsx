@@ -108,21 +108,31 @@ export default function CategoryManager({ categories }: Props) {
         English name
         <input name="title_en" defaultValue={category?.title_en || ""} className="field mt-1" />
       </label>
-      <label className="text-sm">
-        القسم الرئيسي
-        <select
-          name="parent_id"
-          defaultValue={category?.parent_id || ""}
-          className="field mt-1"
-        >
-          <option value="">قسم رئيسي</option>
-          {mainCategories
-            .filter((item) => item.id !== category?.id)
-            .map((item) => (
-              <option key={item.id} value={item.id}>{item.title}</option>
-            ))}
-        </select>
-      </label>
+      {category && category.parent_id === null ? (
+        <>
+          <input type="hidden" name="parent_id" value="" />
+          <div className="text-sm">
+            <span className="text-muted">نوع القسم</span>
+            <p className="field mt-1">قسم رئيسي</p>
+          </div>
+        </>
+      ) : (
+        <label className="text-sm">
+          القسم الرئيسي
+          <select
+            name="parent_id"
+            defaultValue={category?.parent_id || ""}
+            className="field mt-1"
+          >
+            <option value="">قسم رئيسي</option>
+            {mainCategories
+              .filter((item) => item.id !== category?.id)
+              .map((item) => (
+                <option key={item.id} value={item.id}>{item.title}</option>
+              ))}
+          </select>
+        </label>
+      )}
       <label className="text-sm">
         الرمز التعبيري
         <input name="emoji" defaultValue={category?.emoji || "🎮"} className="field mt-1" />
