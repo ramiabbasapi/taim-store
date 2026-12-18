@@ -273,6 +273,7 @@ export async function syncProviderCatalog(formData: FormData) {
     await syncAlzaeemCatalog(sb, provider);
     revalidatePath("/admin/providers"); revalidatePath("/admin/provider-catalog"); revalidatePath("/admin/mapping");
     revalidatePath("/admin/categories"); revalidatePath("/products"); revalidatePath("/");
+    return;
   }
   if (provider.adapter_code === "dhru_fusion") {
     const accountResult = await dhruRequest(provider, "accountinfo");
