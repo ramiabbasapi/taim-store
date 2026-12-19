@@ -22,7 +22,7 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
     sb.from("categories").select("id,title,parent_id,active").eq("active", true).order("sort"),
   ]);
   if (providerError || categoryError) throw new Error("تعذر تحميل المزودين أو الأقسام");
-  let query = sb.from("provider_products").select("id,provider_id,external_product_id,external_sku,external_name,name,name_en,cost_price,provider_price,currency,active,product_id,min_qty,max_qty,raw_meta,raw_catalog", { count: "exact" }).order("name").range((page - 1) * 100, page * 100 - 1);
+  let query = sb.from("provider_products").select("id,provider_id,external_product_id,external_sku,external_name,name,name_en,cost_price,provider_price,currency,active,product_id,min_qty,max_qty,raw_meta,raw_catalog", { count: "exact" }).order("name").range((page - 1) * 25, page * 25 - 1);
   if (providerFilter) query = query.eq("provider_id", providerFilter);
   if (!linked) query = query.is("product_id", null);
   if (availability) query = query.eq("raw_meta->metadata->>availability_status", availability);
@@ -31,7 +31,7 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
   if (error) throw new Error("تعذر تحميل كتالوج الخدمات: " + error.message);
   const rows = (items || []) as Item[];
   const totalRows = count || 0;
-  const totalPages = Math.max(1, Math.ceil(totalRows / 100));
+  const totalPages = Math.max(1, Math.ceil(totalRows / 25));
   const pageHref = (nextPage: number) => {
     const search = new URLSearchParams();
     if (providerFilter) search.set("provider", String(providerFilter));
@@ -64,7 +64,7 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
         <button className="rounded-xl bg-acc px-4 py-2 font-bold text-white md:col-span-4">بحث وتصفية</button>
       </form>
     </section>
-    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">الخدمات ({totalRows.toLocaleString("en-US")})</h2><span className="text-xs text-muted">الصفحة {page} من {totalPages} · يعرض {rows.length} نتيجة</span></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">الخدمات ({totalRows.toLocaleString("en-US")})</h2><span className="text-xs text-muted">الصفحة {page} من {totalPages} · يعرض {rows.length} من 25 نتيجة كحد أقصى</span></div>
     {totalPages > 1 && <nav className="flex items-center justify-between gap-3 rounded-xl border border-line p-3 text-sm"><span className="text-muted">صفحة {page} / {totalPages}</span><div className="flex gap-2">{page > 1 ? <Link href={pageHref(page - 1)} className="rounded-lg border border-line px-3 py-2">السابق</Link> : <span className="rounded-lg border border-line px-3 py-2 opacity-40">السابق</span>}{page < totalPages ? <Link href={pageHref(page + 1)} className="rounded-lg border border-line px-3 py-2">التالي</Link> : <span className="rounded-lg border border-line px-3 py-2 opacity-40">التالي</span>}</div></nav>}
     {!rows.length && <div className="rounded-2xl border border-dashed border-line p-8 text-center text-muted">ما لقينا خدمات مطابقة. تأكد من استيراد كتالوج المزود أو غيّر عوامل البحث.</div>}
     {rows.map(item => {
