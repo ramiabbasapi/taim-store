@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveAlzaeemProductCategories, mergeAlzaeemProductSources } from './alzaeem-catalog-sync.mjs';
+import { resolveAlzaeemProductCategories, mergeAlzaeemProductSources, storeFields } from './alzaeem-catalog-sync.mjs';
 
 const categories = [
   { id: '972', parentExternal: '' },
@@ -50,4 +50,14 @@ test('products found only in nested category content are added to the catalog so
   const merged = mergeAlzaeemProductSources(primary, candidates, resolved);
   assert.deepEqual(merged.map(item => item.id), ['100', '200']);
   assert.equal(merged[1].name, 'Nested-only product');
+});
+
+
+test('new store products inherit Alzaeem availability instead of defaulting unavailable', () => {
+  const available = storeFields({ id: 1, name: 'Available service', price: 2, available: true }, { id: 9, provider_id: 3 }, 77, true);
+  const unavailable = storeFields({ id: 2, name: 'Unavailable service', price: 2, available: false }, { id: 10, provider_id: 3 }, 77, true);
+  const omitted = storeFields({ id: 3, name: 'Service without availability flag', price: 2 }, { id: 11, provider_id: 3 }, 77, true);
+  assert.equal(available.is_available, true);
+  assert.equal(unavailable.is_available, false);
+  assert.equal(omitted.is_available, true);
 });
