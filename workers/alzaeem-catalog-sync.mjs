@@ -104,7 +104,7 @@ function storeFields(item, providerProduct, categoryId, isNew) {
   const required = params.map(name => ({ key: name, label_ar: name, label_en: name, type: 'text', required: true }));
   const cost = Number(item.price);
   const bounds = quantityBounds(item);
-  const image = safeImage(item.image_url ?? item.image ?? item.img ?? item.product_img);
+  const image = safeImage(item.image_url ?? item.image ?? item.img ?? item.product_img ?? item.icon ?? item.logo ?? item.category_img);
   const payload = {
     category_id: categoryId,
     name: String(item.name).slice(0, 200),
@@ -123,7 +123,8 @@ function storeFields(item, providerProduct, categoryId, isNew) {
     provider_sku: String(item.id),
     provider_product_id: providerProduct.id,
     provider_field_map: {},
-    ...(image ? { image_url: image } : {}),
+    ...(image && !providerProduct.current_image_url ? { image_url: image } : {}),
+    is_available: item.available !== false,
     updated_at: new Date().toISOString(),
   };
   if (isNew) Object.assign(payload, {
@@ -224,6 +225,10 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     const depth = depthOf(item.id);
     categoryDepthCounts[depth] = (categoryDepthCounts[depth] || 0) + 1;
   }
+  const { data: existingCategoryImages, error: categoryImageReadError } = await db.from('categories')
+    .select('slug,image_url').like('slug', 'alzaeem-cat-%');
+  if (categoryImageReadError) throw new Error('تعذر قراءة صور الأقسام الحالية: ' + categoryImageReadError.message);
+  const existingCategoryImageBySlug = new Map((existingCategoryImages || []).map(item => [item.slug, item.image_url]));
   for (let depth = 0; depth <= maxDepth; depth++) {
     const level = categories.filter(item => depthCache.get(item.id) === depth);
     const levelRows = level.map(item => {
@@ -232,7 +237,8 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
       return {
         title: item.name, name: item.name, title_en: item.name, description_ar: '', description_en: '',
         emoji: '🎮', color_primary: '#172554', c1: '#172554', color_secondary: '#312e81', c2: '#312e81',
-        image_url: item.image, parent_id: parentId, sort: item.index, active: true,
+        image_url: existingCategoryImageBySlug.get('alzaeem-cat-' + item.id) || item.image,
+        parent_id: parentId, sort: item.index, active: true,
         slug: 'alzaeem-cat-' + item.id, updated_at: new Date().toISOString(),
       };
     });
@@ -258,7 +264,9 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
       raw_catalog: item,
       raw_meta: { source: 'alzaeem_api_catalog_sync', provider_name: provider.name, source_currency: 'USD', currency_verified: true,
         metadata: { product_type: item.product_type ?? null, params: item.params ?? null, params_schema: item.params_schema ?? null,
-          qty_values: item.qty_values ?? null, quantity_config_valid: qty.valid, parent_id: categoryExternal,
+          qty_values: item.qty_values ?? null, quantity_config_valid: qty.valid,
+          provider_available: item.available !== false, availability_reported: Object.prototype.hasOwnProperty.call(item, 'available'),
+          parent_id: categoryExternal,
           category_name: categoryByExternal.get(categoryExternal)?.name ?? null, category_img: item.category_img ?? null } },
       synced_at: new Date().toISOString(),
     };
@@ -282,13 +290,24 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
   const sourceById = new Map(rows.map(x => [x.external_product_id, x.raw_catalog]));
   const productsToUpsert = [];
   const newProviderLinks = [];
+  const existingStoreProducts = new Map();
+  const linkedStoreIds = providerRows.map(row => row.product_id).filter(Boolean);
+  for (let offset = 0; offset < linkedStoreIds.length; offset += 500) {
+    const { data: currentProducts, error: currentProductsError } = await db.from('products')
+      .select('id,image_url').in('id', linkedStoreIds.slice(offset, offset + 500));
+    if (currentProductsError) throw new Error('تعذر قراءة صور المنتجات الحالية: ' + currentProductsError.message);
+    for (const product of currentProducts || []) existingStoreProducts.set(product.id, product.image_url);
+  }
   for (const [externalId, link] of providerRowByExternal) {
     const source = sourceById.get(externalId);
     if (!source) continue;
     const externalCategory = productCategory.get(externalId) || cleanId(source.parent_id);
     const categoryId = categoryDb.get(externalCategory);
     if (!categoryId) throw new Error('تعذر العثور على القسم الأصلي للمنتج ' + externalId + '؛ أوقفنا ربط المنتجات حتى لا تظهر في قسم خاطئ.');
-    if (link.product_id) productsToUpsert.push({ ...storeFields(source, link, categoryId, false), id: link.product_id });
+    if (link.product_id) productsToUpsert.push({
+      ...storeFields(source, { ...link, current_image_url: existingStoreProducts.get(link.product_id) || null }, categoryId, false),
+      id: link.product_id,
+    });
     else if (Number(source.price) > 0) {
       productsToUpsert.push(storeFields(source, link, categoryId, true));
       newProviderLinks.push(link.id);
