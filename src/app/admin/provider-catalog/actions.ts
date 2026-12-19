@@ -52,17 +52,8 @@ export async function publishProviderProduct(fd: FormData) {
   const raw = (source.raw_meta || source.raw_catalog || {}) as Record<string, unknown>;
   if (raw.currency_verified !== true || !["USD", "SYP"].includes(String(raw.source_currency || "").toUpperCase())) throw new Error("عملة تكلفة هذا السجل غير موثقة. أعد مزامنة كتالوج المزود بعد التأكد من العملة الأصلية قبل نشره.");
   const metadata = (raw.metadata && typeof raw.metadata === "object" ? raw.metadata : {}) as Record<string, unknown>;
-  const alzaeemParams = Array.isArray(metadata.params) && metadata.params.every((item: unknown) => typeof item === "string")
-    ? metadata.params as string[]
-    : Array.isArray(metadata.params_schema) ? (metadata.params_schema as any[]).map(field => {
-        if (typeof field === "string") return field;
-        if (!field || typeof field !== "object") return "";
-        return String(field.name ?? field.key ?? field.param ?? field.field ?? "");
-      }).filter(Boolean) : [];
   const dynamicFields = Array.isArray(metadata.daynamicFields) ? metadata.daynamicFields as DynamicField[] : [];
-  const requiredFields = provider.adapter_code === "alzaeem_api" ? alzaeemParams.map((name: string) => ({
-    key: name, label_ar: name, label_en: name, type: "text", required: true,
-  })) : dynamicFields.filter(f => f && typeof f.name === "string" && f.name.length > 0).map(f => ({
+  const requiredFields = dynamicFields.filter(f => f && typeof f.name === "string" && f.name.length > 0).map(f => ({
     key: f.name!,
     label_ar: f.label || f.name!,
     label_en: f.label || f.name!,
@@ -96,7 +87,7 @@ export async function publishProviderProduct(fd: FormData) {
     profit_margin_pct: baseCostUsd > 0 ? ((salePrice - baseCostUsd) / baseCostUsd) * 100 : markupPct,
     min_qty: minQty,
     max_qty: maxQty,
-    purchase_model: provider.adapter_code === "alzaeem_api" ? (String(metadata.product_type || "").toLowerCase() === "package" ? (requiredFields.length ? "fixed_packages_with_id" : "instant_purchase") : (requiredFields.length ? "manual_quantity_with_id" : "instant_purchase")) : purchaseModel,
+    purchase_model: purchaseModel,
     target_label: requiredFields[0]?.label_ar || "بيانات الحساب",
     target_regex: ".*",
     required_fields: requiredFields,
