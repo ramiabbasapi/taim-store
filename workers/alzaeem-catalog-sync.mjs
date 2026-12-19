@@ -63,6 +63,20 @@ export function resolveAlzaeemProductCategories(categories, candidatesByProduct)
   return resolved;
 }
 
+/** Merge the global product list with products exposed only by category content endpoints. */
+export function mergeAlzaeemProductSources(primaryProducts, candidatesByProduct, resolvedCategories) {
+  const merged = new Map(primaryProducts.map(item => [cleanId(item?.id ?? item?.product_id), item]).filter(([id]) => id));
+  for (const [productId, candidates] of candidatesByProduct) {
+    if (merged.has(productId)) continue;
+    const categoryId = resolvedCategories.get(productId);
+    const candidate = candidates.find(item => item.contentId === categoryId && item.product)
+      || candidates.find(item => item.contentId !== '0' && item.product)
+      || candidates.find(item => item.product);
+    if (candidate?.product) merged.set(productId, candidate.product);
+  }
+  return [...merged.values()];
+}
+
 function paramsFor(item) {
   if (Array.isArray(item?.params) && item.params.every(x => typeof x === 'string')) return item.params;
   if (Array.isArray(item?.params_schema)) return item.params_schema.map(x => typeof x === 'string' ? x : x?.name ?? x?.key ?? x?.param ?? x?.field).filter(x => typeof x === 'string' && x.length <= 64);
@@ -170,6 +184,7 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
       candidates.push({
         contentId,
         explicitParent: cleanId(item?.parent_id ?? item?.category_id),
+        product: item,
       });
       contentProductCandidates.set(id, candidates);
     }
@@ -184,6 +199,10 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     throw new Error('بعض أقسام Alzaeem تشير إلى آباء لم تظهر في أي استجابة للمحتوى: ' + sample + '. لم نكمل الاستيراد حفاظاً على ترتيب الأقسام.');
   }
   const productCategory = resolveAlzaeemProductCategories(categories, contentProductCandidates);
+  // Some Alzaeem products are present in /content/{categoryId} but absent
+  // from /products. Merge both sources so those category-only services are
+  // not silently omitted from the imported catalog.
+  const catalogProducts = mergeAlzaeemProductSources(productsResponse.data, contentProductCandidates, productCategory);
   const categoryDb = new Map();
   const byId = new Map(categories.map(item => [item.id, item]));
   const depthCache = new Map();
@@ -224,7 +243,7 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     }
   }
 
-  const rows = productsResponse.data.map(item => {
+  const rows = catalogProducts.map(item => {
     const externalId = cleanId(item?.id);
     const price = Number(item?.price);
     if (!/^\d+$/.test(externalId) || typeof item?.name !== 'string' || !item.name.trim() || !Number.isFinite(price) || price < 0) throw new Error('منتج غير صالح في كتالوج Alzaeem؛ أوقفنا المزامنة.');
@@ -300,6 +319,7 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
   }
   if (audit) {
     const productsSeenInCategoryEndpoints = [...contentProductCandidates.values()].filter(items => items.some(item => item.contentId !== '0')).length;
+    const productsOnlyInCategoryEndpoints = catalogProducts.length - productsResponse.data.length;
     const productsUsingOnlyProductParent = rows.filter(item => !contentProductCandidates.get(item.external_product_id)?.some(candidate => candidate.contentId !== '0')).length;
     const productsByAssignedDepth = {};
     for (const categoryId of productCategory.values()) {
@@ -312,6 +332,7 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
         provider_id: provider.id, products_count: rows.length, categories_count: categories.length,
         auto_added: added, adapter: 'alzaeem_api', category_depth_counts: categoryDepthCounts,
         products_seen_in_nested_content: productsSeenInCategoryEndpoints,
+        products_only_in_category_endpoints: productsOnlyInCategoryEndpoints,
         products_using_only_product_parent: productsUsingOnlyProductParent,
         products_by_assigned_depth: productsByAssignedDepth,
       },
