@@ -9,24 +9,38 @@ type Provider = { id: number; name: string; code: string; active: boolean };
 type Category = { id: number; title: string; parent_id: number | null; active: boolean };
 type Item = { id: number; provider_id: number; external_product_id: string; external_sku: string; external_name: string; name: string; name_en: string; cost_price: number | string | null; provider_price: number | string | null; currency: string; active: boolean; product_id: number | null; min_qty: number | null; max_qty: number | null; raw_meta: Record<string, unknown> | null; raw_catalog: Record<string, unknown> | null };
 
-export default async function ProviderCatalogPage({ searchParams }: { searchParams: Promise<{ provider?: string; q?: string; linked?: string }> }) {
+export default async function ProviderCatalogPage({ searchParams }: { searchParams: Promise<{ provider?: string; q?: string; linked?: string; page?: string; availability?: string }> }) {
   const { sb } = await requirePermission("products.manage");
   const params = await searchParams;
   const providerFilter = Number(params.provider || 0);
   const q = String(params.q || "").trim().slice(0, 100);
   const linked = params.linked === "all";
+  const page = Math.max(1, Math.min(10000, Number(params.page || 1) || 1));
+  const availability = params.availability === "available" || params.availability === "unavailable" ? params.availability : "";
   const [{ data: providers, error: providerError }, { data: categories, error: categoryError }] = await Promise.all([
     sb.from("providers").select("id,name,code,active").order("name"),
     sb.from("categories").select("id,title,parent_id,active").eq("active", true).order("sort"),
   ]);
   if (providerError || categoryError) throw new Error("تعذر تحميل المزودين أو الأقسام");
-  let query = sb.from("provider_products").select("id,provider_id,external_product_id,external_sku,external_name,name,name_en,cost_price,provider_price,currency,active,product_id,min_qty,max_qty,raw_meta,raw_catalog").order("name").limit(100);
+  let query = sb.from("provider_products").select("id,provider_id,external_product_id,external_sku,external_name,name,name_en,cost_price,provider_price,currency,active,product_id,min_qty,max_qty,raw_meta,raw_catalog", { count: "exact" }).order("name").range((page - 1) * 100, page * 100 - 1);
   if (providerFilter) query = query.eq("provider_id", providerFilter);
   if (!linked) query = query.is("product_id", null);
+  if (availability) query = query.eq("active", availability === "available");
   if (q) query = query.or(`name.ilike.%${q.replace(/[,%()]/g, " ")}%,external_sku.ilike.%${q.replace(/[,%()]/g, " ")}%,external_product_id.ilike.%${q.replace(/[,%()]/g, " ")}%`);
-  const { data: items, error } = await query;
+  const { data: items, error, count } = await query;
   if (error) throw new Error("تعذر تحميل كتالوج الخدمات: " + error.message);
   const rows = (items || []) as Item[];
+  const totalRows = count || 0;
+  const totalPages = Math.max(1, Math.ceil(totalRows / 100));
+  const pageHref = (nextPage: number) => {
+    const search = new URLSearchParams();
+    if (providerFilter) search.set("provider", String(providerFilter));
+    if (q) search.set("q", q);
+    if (linked) search.set("linked", "all");
+    if (availability) search.set("availability", availability);
+    search.set("page", String(nextPage));
+    return `/admin/provider-catalog?${search.toString()}`;
+  };
   const galleryFolders = ["products", "categories", "banners", "payment-methods", "brand"] as const;
   const galleryGroups = await Promise.all(galleryFolders.map(async folder => {
     const { data } = await sb.storage.from("product-images").list(`media/${folder}`, { limit: 100, sortBy: { column: "created_at", order: "desc" } });
@@ -46,10 +60,12 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
         <label className="text-sm">المزود<select name="provider" defaultValue={providerFilter || ""} className="mt-1 field"><option value="">كل المزودين</option>{providerRows.map(p=><option key={p.id} value={p.id}>{p.name}{p.active?"":" · معطل"}</option>)}</select></label>
         <label className="text-sm md:col-span-2">بحث بالاسم أو SKU أو المعرّف<input name="q" defaultValue={q} className="mt-1 field" placeholder="اكتب اسم الخدمة..." /></label>
         <label className="text-sm">العرض<select name="linked" defaultValue={linked?"all":"unlinked"} className="mt-1 field"><option value="unlinked">غير المرتبط فقط</option><option value="all">كل الخدمات</option></select></label>
+        <label className="text-sm">التوفر لدى المزود<select name="availability" defaultValue={availability} className="mt-1 field"><option value="">كل الحالات</option><option value="available">متوفر فقط</option><option value="unavailable">غير متوفر فقط</option></select></label>
         <button className="rounded-xl bg-acc px-4 py-2 font-bold text-white md:col-span-4">بحث وتصفية</button>
       </form>
     </section>
-    <div className="flex items-center justify-between"><h2 className="text-lg font-bold">الخدمات ({rows.length})</h2><span className="text-xs text-muted">يعرض حتى 100 نتيجة في الصفحة</span></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">الخدمات ({totalRows.toLocaleString("en-US")})</h2><span className="text-xs text-muted">الصفحة {page} من {totalPages} · يعرض {rows.length} نتيجة</span></div>
+    {totalPages > 1 && <nav className="flex items-center justify-between gap-3 rounded-xl border border-line p-3 text-sm"><span className="text-muted">صفحة {page} / {totalPages}</span><div className="flex gap-2">{page > 1 ? <Link href={pageHref(page - 1)} className="rounded-lg border border-line px-3 py-2">السابق</Link> : <span className="rounded-lg border border-line px-3 py-2 opacity-40">السابق</span>}{page < totalPages ? <Link href={pageHref(page + 1)} className="rounded-lg border border-line px-3 py-2">التالي</Link> : <span className="rounded-lg border border-line px-3 py-2 opacity-40">التالي</span>}</div></nav>}
     {!rows.length && <div className="rounded-2xl border border-dashed border-line p-8 text-center text-muted">ما لقينا خدمات مطابقة. تأكد من استيراد كتالوج المزود أو غيّر عوامل البحث.</div>}
     {rows.map(item => {
       const provider = providerRows.find(p=>p.id===item.provider_id);
