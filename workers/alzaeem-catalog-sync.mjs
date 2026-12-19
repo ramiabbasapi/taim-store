@@ -99,7 +99,7 @@ function quantityBounds(item) {
   }
   return { min: 1, max: 1, valid: false };
 }
-function storeFields(item, providerProduct, categoryId, isNew) {
+export function storeFields(item, providerProduct, categoryId, isNew) {
   const params = paramsFor(item);
   const required = params.map(name => ({ key: name, label_ar: name, label_en: name, type: 'text', required: true }));
   const cost = Number(item.price);
@@ -134,7 +134,6 @@ function storeFields(item, providerProduct, categoryId, isNew) {
     active: true,
     is_featured: false,
     is_archived: false,
-    is_available: false,
     sort: 0,
   });
   return payload;
