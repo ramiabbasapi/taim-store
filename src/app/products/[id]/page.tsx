@@ -27,7 +27,10 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   if (!p) notFound();
   const settings = await getSettings();
   const catalogSource = settings.catalog_source === "alzaeem" ? "alzaeem" : "taim";
-  if ((Number(p.provider_id) === 3) !== (catalogSource === "alzaeem")) notFound();
+  const belongsToSelectedCatalog = catalogSource === "alzaeem"
+    ? Number(p.provider_id) === 3
+    : p.provider_id === null;
+  if (!belongsToSelectedCatalog) notFound();
   const { t, lang } = await getT();
   const [[shop], viewer, currencies, rate, favorites] = await Promise.all([toShopProducts([p as never], lang), getViewer(), getCurrencies(), getSypRate(), getFavoriteIds()]);
   const desc = pick(lang, p.description_ar, p.description_en);

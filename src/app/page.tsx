@@ -35,8 +35,11 @@ export default async function Home() {
     featuredQuery = featuredQuery.eq("provider_id", 3);
     latestQuery = latestQuery.eq("provider_id", 3);
   } else {
-    featuredQuery = featuredQuery.or("provider_id.is.null,provider_id.neq.3");
-    latestQuery = latestQuery.or("provider_id.is.null,provider_id.neq.3");
+    // TAIM's own catalog consists only of products without an external
+    // provider. Excluding only Alzaeem also leaked products from other
+    // providers (for example the legacy MEGA integration) into this view.
+    featuredQuery = featuredQuery.is("provider_id", null);
+    latestQuery = latestQuery.is("provider_id", null);
   }
   const [ { t, lang }, favorites, viewer, catsRaw, bannersR, featR, newR, currencies, rate] = await Promise.all([
     getT(), getFavoriteIds(),

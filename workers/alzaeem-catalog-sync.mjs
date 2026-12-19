@@ -46,11 +46,18 @@ export function resolveAlzaeemProductCategories(categories, candidatesByProduct)
   for (const [productId, candidates] of candidatesByProduct) {
     const valid = [];
     for (const candidate of candidates) {
-      const categoryId = candidate.contentId !== '0' && byId.has(candidate.contentId)
-        ? candidate.contentId
-        : candidate.explicitParent;
-      if (!categoryId || !byId.has(categoryId)) continue;
-      valid.push({ categoryId, depth: depthOf(categoryId) });
+      // A category endpoint tells us where the product was returned, while
+      // the product's own parent_id may identify a deeper subcategory.
+      // Consider both signals and select the deepest valid category. This
+      // preserves nested-endpoint precedence over stale ancestor IDs while
+      // no longer discarding a valid child parent_id from the product row.
+      const possibleIds = new Set([
+        ...(candidate.contentId !== '0' && byId.has(candidate.contentId) ? [candidate.contentId] : []),
+        ...(candidate.explicitParent && byId.has(candidate.explicitParent) ? [candidate.explicitParent] : []),
+      ]);
+      for (const categoryId of possibleIds) {
+        valid.push({ categoryId, depth: depthOf(categoryId) });
+      }
     }
     if (!valid.length) continue;
     const maxDepth = Math.max(...valid.map(item => item.depth));
@@ -366,7 +373,10 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     const productsOnlyInCategoryEndpoints = catalogProducts.length - productsResponse.data.length;
     const productsUsingOnlyProductParent = rows.filter(item => !contentProductCandidates.get(item.external_product_id)?.some(candidate => candidate.contentId !== '0')).length;
     const productsByAssignedDepth = {};
-    for (const categoryId of productCategory.values()) {
+    for (const row of rows) {
+      const categoryId = productCategory.get(row.external_product_id)
+        || cleanId(sourceById.get(row.external_product_id)?.parent_id);
+      if (!categoryId || !byId.has(categoryId)) continue;
       const depth = depthOf(categoryId);
       productsByAssignedDepth[depth] = (productsByAssignedDepth[depth] || 0) + 1;
     }

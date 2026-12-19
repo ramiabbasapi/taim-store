@@ -58,7 +58,10 @@ export async function placeOrder(_: OrderState, fd: FormData): Promise<OrderStat
   if (productError || !product) return { error: "المنتج غير متاح أو تعذر التحقق منه" };
   const settings = await getSettings();
   const catalogSource = settings.catalog_source === "alzaeem" ? "alzaeem" : "taim";
-  if ((Number(product.provider_id) === 3) !== (catalogSource === "alzaeem")) return { error: "هذا المنتج غير متاح ضمن الكتالوج الحالي." };
+  const belongsToSelectedCatalog = catalogSource === "alzaeem"
+    ? Number(product.provider_id) === 3
+    : product.provider_id === null;
+  if (!belongsToSelectedCatalog) return { error: "هذا المنتج غير متاح ضمن الكتالوج الحالي." };
   if (product.is_available === false) return { error: "هذا المنتج غير متوفر حالياً ولا يمكن طلبه." };
   // API orders are validated by create_checkout_intent: the provider and provider-product mapping must both be active before wallet debit.
 

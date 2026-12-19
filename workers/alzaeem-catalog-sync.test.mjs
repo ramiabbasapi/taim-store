@@ -18,6 +18,13 @@ test('a nested content endpoint overrides the stale parent_id from root content'
   assert.equal(resolveAlzaeemProductCategories(categories, candidates).get('2894'), '973');
 });
 
+test('a valid product parent_id can move a product below the category endpoint that returned it', () => {
+  const candidates = new Map([['p-child', [
+    { contentId: '972', explicitParent: '973' },
+  ]]]);
+  assert.equal(resolveAlzaeemProductCategories(categories, candidates).get('p-child'), '973');
+});
+
 test('the deepest leaf endpoint wins when a product is returned at multiple levels', () => {
   const candidates = new Map([['2894', [
     { contentId: '0', explicitParent: '972' },
