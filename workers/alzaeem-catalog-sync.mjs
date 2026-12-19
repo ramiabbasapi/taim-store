@@ -310,7 +310,7 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     const { data: currentProducts, error: currentProductsError } = await db.from('products')
       .select('*').in('id', linkedStoreIds.slice(offset, offset + 500));
     if (currentProductsError) throw new Error('تعذر قراءة صور المنتجات الحالية: ' + currentProductsError.message);
-    for (const product of currentProducts || []) existingStoreProducts.set(product.id, product.image_url);
+    for (const product of currentProducts || []) existingStoreProducts.set(product.id, product);
   }
   for (const [externalId, link] of providerRowByExternal) {
     const source = sourceById.get(externalId);
