@@ -106,7 +106,7 @@ export async function saveProvider(formData: FormData) {
   const payload = {
     name: v.name, code: v.code, base_url: v.base_url, notes: v.notes, adapter_code: v.adapter_code,
     active: v.active === "on", service_type: v.service_type, auth_type: v.auth_type,
-    secret_ref: v.secret_ref || null, webhook_secret_ref: v.webhook_secret_ref || null, supports_idempotency: v.supports_idempotency === "on" || v.adapter_code === "mega_api" || v.adapter_code === "alzaeem_api", mode: v.mode,
+    secret_ref: v.secret_ref || null, webhook_secret_ref: v.webhook_secret_ref || null, supports_idempotency: v.supports_idempotency === "on" || v.adapter_code === "mega_api", mode: v.mode,
     request_config: requestConfig, response_config: responseConfig, headers_config: headersConfig,
     connection_status: "untested", last_error: null, updated_at: new Date().toISOString(),
   };
