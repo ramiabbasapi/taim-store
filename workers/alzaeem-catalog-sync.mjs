@@ -303,12 +303,12 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
   const providerRowByExternal = new Map(providerRows.map(x => [String(x.external_product_id), x]));
   const sourceById = new Map(rows.map(x => [x.external_product_id, x.raw_catalog]));
   const productsToUpsert = [];
-  const newProviderLinks = [];
+  const productsToInsert = [];
   const existingStoreProducts = new Map();
   const linkedStoreIds = providerRows.map(row => row.product_id).filter(Boolean);
   for (let offset = 0; offset < linkedStoreIds.length; offset += 500) {
     const { data: currentProducts, error: currentProductsError } = await db.from('products')
-      .select('id,image_url').in('id', linkedStoreIds.slice(offset, offset + 500));
+      .select('*').in('id', linkedStoreIds.slice(offset, offset + 500));
     if (currentProductsError) throw new Error('تعذر قراءة صور المنتجات الحالية: ' + currentProductsError.message);
     for (const product of currentProducts || []) existingStoreProducts.set(product.id, product.image_url);
   }
@@ -318,21 +318,32 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     const externalCategory = productCategory.get(externalId) || cleanId(source.parent_id);
     const categoryId = categoryDb.get(externalCategory);
     if (!categoryId) throw new Error('تعذر العثور على القسم الأصلي للمنتج ' + externalId + '؛ أوقفنا ربط المنتجات حتى لا تظهر في قسم خاطئ.');
-    if (link.product_id) productsToUpsert.push({
-      ...storeFields(source, { ...link, current_image_url: existingStoreProducts.get(link.product_id) || null }, categoryId, false),
-      id: link.product_id,
-    });
-    else if (Number(source.price) > 0) {
-      productsToUpsert.push(storeFields(source, link, categoryId, true));
-      newProviderLinks.push(link.id);
+    if (link.product_id) {
+      const existingProduct = existingStoreProducts.get(link.product_id);
+      if (!existingProduct) throw new Error('المنتج المرتبط بمصدر Alzaeem غير موجود في جدول المنتجات: ' + link.product_id);
+      productsToUpsert.push({
+        ...existingProduct,
+        ...storeFields(source, { ...link, current_image_url: existingProduct.image_url || null }, categoryId, false),
+        id: link.product_id,
+      });
+    } else if (Number(source.price) > 0) {
+      productsToInsert.push(storeFields(source, link, categoryId, true));
     }
   }
   let added = 0;
+  // Existing linked products are upserted with their full current row so omitted
+  // columns (notably required fields such as unit) are preserved rather than
+  // being sent as NULL by PostgREST's default upsert behavior.
   for (let offset = 0; offset < productsToUpsert.length; offset += 200) {
-    const { data: saved, error } = await db.from('products').upsert(productsToUpsert.slice(offset, offset + 200), { onConflict: 'id' }).select('id,provider_product_id');
-    if (error) throw new Error('تعذر تحديث/إضافة منتجات Alzaeem: ' + error.message);
+    const { error } = await db.from('products').upsert(productsToUpsert.slice(offset, offset + 200), { onConflict: 'id' });
+    if (error) throw new Error('تعذر تحديث منتجات Alzaeem: ' + error.message);
+  }
+  // New products use INSERT so database defaults remain effective for columns
+  // that are intentionally not part of the provider catalog payload.
+  for (let offset = 0; offset < productsToInsert.length; offset += 200) {
+    const { data: saved, error } = await db.from('products').insert(productsToInsert.slice(offset, offset + 200)).select('id,provider_product_id');
+    if (error) throw new Error('تعذر إضافة منتجات Alzaeem: ' + error.message);
     for (const row of saved || []) {
-      if (!newProviderLinks.includes(row.provider_product_id)) continue;
       const { error: linkError } = await db.from('provider_products').update({ product_id: row.id, updated_at: new Date().toISOString() })
         .eq('id', row.provider_product_id).is('product_id', null);
       if (linkError) throw new Error('تم إنشاء منتج لكن تعذر ربطه بمصدره: ' + linkError.message);
