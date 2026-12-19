@@ -370,15 +370,20 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
       const depth = depthOf(categoryId);
       productsByAssignedDepth[depth] = (productsByAssignedDepth[depth] || 0) + 1;
     }
-    const { error } = await db.rpc('admin_log_provider_action', {
-      p_action: 'provider_catalog_synced',
-      p_details: {
+    // Worker runs with the server-side service role, not an authenticated
+    // admin session. Record this as a system event (admin_id = NULL) instead
+    // of calling the admin-only RPC, which correctly requires auth.uid().
+    const { error } = await db.from('admin_log').insert({
+      admin_id: null,
+      action: 'provider_catalog_synced',
+      details: {
         provider_id: provider.id, products_count: rows.length, categories_count: categories.length,
         auto_added: added, adapter: 'alzaeem_api', category_depth_counts: categoryDepthCounts,
         products_seen_in_nested_content: productsSeenInCategoryEndpoints,
         products_only_in_category_endpoints: productsOnlyInCategoryEndpoints,
         products_using_only_product_parent: productsUsingOnlyProductParent,
         products_by_assigned_depth: productsByAssignedDepth,
+        actor: 'system_worker',
       },
     });
     if (error) throw new Error('تمت المزامنة لكن تعذر تسجيلها في سجل الإدارة: ' + error.message);
