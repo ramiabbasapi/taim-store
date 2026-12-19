@@ -47,7 +47,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
   // عند اختيار كتالوج Alzaeem، القسم الذي يملك فروعاً يعرض الفروع فقط.
   // لا نعرض أي منتجات مباشرة من القسم الأب؛ المنتجات تظهر داخل القسم النهائي فقط.
   const showCards = !q && !showAll && children.length > 0;
-  const showProducts = !!q || showAll || (!!catId && !(catalogSource === "alzaeem" && showCards));
+  const showProducts = !!q || showAll || !!catId;
 
   let list = [] as Awaited<ReturnType<typeof toShopProducts>>;
   let failed = false;
