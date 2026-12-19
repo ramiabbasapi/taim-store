@@ -60,7 +60,25 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
       const sourceCurrency = currencyVerified ? String((item.raw_meta as Record<string, unknown>).source_currency || item.currency || "") : "";
       const linkedProduct = item.product_id;
       return <article key={item.id} className="rounded-2xl border border-line bg-panel p-4 space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold">{item.external_name || item.name || item.external_sku}</h3><p className="text-xs text-muted">{provider?.name || "مزود غير معروف"} · SKU: <span dir="ltr">{item.external_sku}</span> · ID: {item.external_product_id}</p></div><div className="text-left"><b>{cost.toLocaleString("en-US",{maximumFractionDigits:4})} {item.currency}</b><p className="text-xs text-muted">تكلفة المزود</p></div></div>
+        <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold">{item.external_name || item.name || item.external_sku}</h3><p className="text-xs text-muted">{provider?.name || "مزود غير معروف"} · SKU: <span dir="ltr">{item.external_sku}</span> · ID: {item.external_product_id}</p>
+          {(() => {
+            const meta = ((item.raw_meta as Record<string, unknown> | null)?.metadata || {}) as Record<string, unknown>;
+            const rawType = String(meta.product_type || "unknown").toLowerCase();
+            const typeLabel = rawType === "amount" ? "كمية / شحن" : rawType === "package" ? "باقة / بطاقة" : rawType;
+            const availability = String(meta.availability_status || (item.active ? "available" : "unavailable"));
+            const availabilityLabel = availability === "available" ? "متوفر لدى الزعيم" : availability === "unavailable" ? "غير متوفر لدى الزعيم" : "حالة التوفر غير محددة";
+            const params = Array.isArray(meta.params) ? meta.params : [];
+            const schema = Array.isArray(meta.params_schema) ? meta.params_schema : [];
+            const qty = meta.qty_values;
+            return <div className="mt-2 flex flex-wrap gap-2 text-xs">
+              <span className="rounded-full border border-line px-2 py-1">النوع: {typeLabel}</span>
+              <span className={`rounded-full px-2 py-1 ${availability === "available" ? "bg-emerald-500/15 text-emerald-400" : "bg-red-500/10 text-red-400"}`}>{availabilityLabel}</span>
+              <span className="rounded-full border border-line px-2 py-1">الكمية: {providerMin || "—"} إلى {providerMax || "—"}</span>
+              {(params.length > 0 || schema.length > 0) && <span className="rounded-full border border-line px-2 py-1">حقول الطلب: {[...params, ...schema.map((f: any) => typeof f === "string" ? f : f?.label || f?.name || f?.key || f?.param)].filter(Boolean).join("، ")}</span>}
+              {Array.isArray(qty) && <span className="rounded-full border border-line px-2 py-1">القيم المحددة: {qty.join("، ")}</span>}
+            </div>;
+          })()}
+</div><div className="text-left"><b>{cost.toLocaleString("en-US",{maximumFractionDigits:4})} {item.currency}</b><p className="text-xs text-muted">تكلفة المزود</p></div></div>
         {linkedProduct ? <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3"><span className="text-sm text-muted">مرتبط بمنتج المتجر #{linkedProduct}</span><div className="flex flex-wrap gap-2"><Link href={`/admin/products?edit=${linkedProduct}#product-${linkedProduct}`} className="rounded-lg border border-acc px-3 py-2 text-sm font-semibold text-acc">تعديل المنتج</Link><form action={setProviderCatalogLinkState}><input type="hidden" name="provider_product_id" value={item.id}/><input type="hidden" name="active" value="true"/><button className="rounded-lg border border-line px-3 py-2 text-sm">إظهار / تفعيل</button></form><form action={setProviderCatalogLinkState}><input type="hidden" name="provider_product_id" value={item.id}/><input type="hidden" name="active" value="false"/><button className="rounded-lg border border-line px-3 py-2 text-sm">إخفاء من المتجر</button></form><form action={removeProviderProductFromStore}><input type="hidden" name="provider_product_id" value={item.id}/><button className="rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-400">إزالة من المتجر</button></form></div></div> :
           <details className="border-t border-line pt-3"><summary className="cursor-pointer font-semibold text-acc">اختيار القسم وإضافة للمتجر</summary>
             <form action={publishProviderProduct} className="mt-3 grid gap-3 md:grid-cols-2">
