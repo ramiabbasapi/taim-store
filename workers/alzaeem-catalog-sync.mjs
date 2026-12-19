@@ -200,6 +200,21 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     throw new Error('بعض أقسام Alzaeem تشير إلى آباء لم تظهر في أي استجابة للمحتوى: ' + sample + '. لم نكمل الاستيراد حفاظاً على ترتيب الأقسام.');
   }
   const productCategory = resolveAlzaeemProductCategories(categories, contentProductCandidates);
+  // The documented catalog commonly exposes category_img on product records
+  // rather than image_url on category records. Use that source artwork for
+  // the category when the category endpoint itself has no image.
+  const categoryImageByExternal = new Map();
+  for (const [productId, candidates] of contentProductCandidates) {
+    const categoryId = productCategory.get(productId);
+    if (!categoryId) continue;
+    for (const candidate of candidates) {
+      const image = safeImage(candidate.product?.category_img);
+      if (image && !categoryImageByExternal.has(categoryId)) categoryImageByExternal.set(categoryId, image);
+    }
+  }
+  for (const category of categories) {
+    if (!category.image) category.image = categoryImageByExternal.get(category.id) || null;
+  }
   // Some Alzaeem products are present in /content/{categoryId} but absent
   // from /products. Merge both sources so those category-only services are
   // not silently omitted from the imported catalog.
