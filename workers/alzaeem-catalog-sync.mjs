@@ -443,6 +443,8 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
         products_seen_in_nested_content: productsSeenInCategoryEndpoints,
         products_only_in_category_endpoints: productsOnlyInCategoryEndpoints,
         products_using_only_product_parent: productsUsingOnlyProductParent,
+        products_routed_to_other_services: productsRoutedToOtherServices,
+        fallback_categories_count: fallbackCategories.length,
         products_by_assigned_depth: productsByAssignedDepth,
         actor: 'system_worker',
       },
