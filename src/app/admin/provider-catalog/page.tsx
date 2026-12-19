@@ -16,7 +16,7 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
   const q = String(params.q || "").trim().slice(0, 100);
   const linked = params.linked === "all";
   const page = Math.max(1, Math.min(10000, Number(params.page || 1) || 1));
-  const availability = params.availability === "available" || params.availability === "unavailable" ? params.availability : "";
+  const availability = ["available", "unavailable", "unknown"].includes(String(params.availability || "")) ? String(params.availability) : "";
   const [{ data: providers, error: providerError }, { data: categories, error: categoryError }] = await Promise.all([
     sb.from("providers").select("id,name,code,active").order("name"),
     sb.from("categories").select("id,title,parent_id,active").eq("active", true).order("sort"),
@@ -25,7 +25,7 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
   let query = sb.from("provider_products").select("id,provider_id,external_product_id,external_sku,external_name,name,name_en,cost_price,provider_price,currency,active,product_id,min_qty,max_qty,raw_meta,raw_catalog", { count: "exact" }).order("name").range((page - 1) * 100, page * 100 - 1);
   if (providerFilter) query = query.eq("provider_id", providerFilter);
   if (!linked) query = query.is("product_id", null);
-  if (availability) query = query.eq("active", availability === "available");
+  if (availability) query = query.eq("raw_meta->metadata->>availability_status", availability);
   if (q) query = query.or(`name.ilike.%${q.replace(/[,%()]/g, " ")}%,external_sku.ilike.%${q.replace(/[,%()]/g, " ")}%,external_product_id.ilike.%${q.replace(/[,%()]/g, " ")}%`);
   const { data: items, error, count } = await query;
   if (error) throw new Error("تعذر تحميل كتالوج الخدمات: " + error.message);
@@ -60,7 +60,7 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
         <label className="text-sm">المزود<select name="provider" defaultValue={providerFilter || ""} className="mt-1 field"><option value="">كل المزودين</option>{providerRows.map(p=><option key={p.id} value={p.id}>{p.name}{p.active?"":" · معطل"}</option>)}</select></label>
         <label className="text-sm md:col-span-2">بحث بالاسم أو SKU أو المعرّف<input name="q" defaultValue={q} className="mt-1 field" placeholder="اكتب اسم الخدمة..." /></label>
         <label className="text-sm">العرض<select name="linked" defaultValue={linked?"all":"unlinked"} className="mt-1 field"><option value="unlinked">غير المرتبط فقط</option><option value="all">كل الخدمات</option></select></label>
-        <label className="text-sm">التوفر لدى المزود<select name="availability" defaultValue={availability} className="mt-1 field"><option value="">كل الحالات</option><option value="available">متوفر فقط</option><option value="unavailable">غير متوفر فقط</option></select></label>
+        <label className="text-sm">التوفر لدى المزود<select name="availability" defaultValue={availability} className="mt-1 field"><option value="">كل الحالات</option><option value="available">متوفر فقط</option><option value="unavailable">غير متوفر فقط</option><option value="unknown">حالة غير محددة</option></select></label>
         <button className="rounded-xl bg-acc px-4 py-2 font-bold text-white md:col-span-4">بحث وتصفية</button>
       </form>
     </section>
