@@ -283,6 +283,14 @@ export async function syncProviderCatalog(formData: FormData) {
         throw new Error("يحتوي كتالوج Alzaeem على منتج بمعرّف أو اسم أو سعر غير صالح؛ لم يتم حفظ أي جزء من الكتالوج.");
       }
       const qtyValues = item.qty_values;
+      const availableRaw = item.available;
+      const availableText = String(availableRaw ?? "").trim().toLowerCase();
+      const availableValue = availableRaw === true || availableRaw === 1 || ["1", "true", "yes", "available", "active", "on"].includes(availableText)
+        ? true
+        : availableRaw === false || availableRaw === 0 || ["0", "false", "no", "unavailable", "inactive", "off"].includes(availableText)
+          ? false
+          : null;
+      const availabilityStatus = availableValue === true ? "available" : availableValue === false ? "unavailable" : "unknown";
       let minQty: number | null = null;
       let maxQty: number | null = null;
       if (qtyValues == null) { minQty = 1; maxQty = 1; }
@@ -303,12 +311,13 @@ export async function syncProviderCatalog(formData: FormData) {
         provider_id: id, external_product_id: String(externalId), external_sku: String(externalId),
         name: item.name.slice(0, 200), external_name: item.name.slice(0, 200), name_en: "",
         currency_code: "USD", currency: "USD", provider_price: price, cost_price: price,
-        min_qty: minQty, max_qty: maxQty, active: item.available !== false,
+        min_qty: minQty, max_qty: maxQty, active: availableValue !== false,
         raw_catalog: item,
         raw_meta: { source: "alzaeem_api_catalog_sync", provider_name: provider.name,
           source_currency: "USD", currency_verified: true,
           metadata: { product_type: item.product_type ?? null, params: item.params ?? null,
             params_schema: item.params_schema ?? null, qty_values: item.qty_values ?? null,
+            source_available: availableRaw ?? null, availability_status: availabilityStatus,
             parent_id: item.parent_id ?? null, category_name: item.category_name ?? null,
             category_img: item.category_img ?? null } },
         synced_at: new Date().toISOString(),
