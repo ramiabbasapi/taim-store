@@ -26,6 +26,43 @@ function categoryRows(content) {
   if (new Set(normalized.map(x => x.id)).size !== normalized.length) throw new Error('معرّفات الأقسام مكررة في استجابة Alzaeem.');
   return { categories: normalized, products };
 }
+/** Resolve a product to the deepest category endpoint that actually returned it. */
+export function resolveAlzaeemProductCategories(categories, candidatesByProduct) {
+  const byId = new Map(categories.map(item => [String(item.id), item]));
+  const depthCache = new Map();
+  const depthOf = (id, visiting = new Set()) => {
+    if (depthCache.has(id)) return depthCache.get(id);
+    if (visiting.has(id)) throw new Error('يوجد تسلسل دائري في شجرة أقسام Alzaeem؛ أوقفنا الاستيراد.');
+    const item = byId.get(id);
+    if (!item) return -1;
+    if (!item.parentExternal || item.parentExternal === '0') { depthCache.set(id, 0); return 0; }
+    visiting.add(id);
+    const depth = depthOf(item.parentExternal, visiting) + 1;
+    visiting.delete(id);
+    depthCache.set(id, depth);
+    return depth;
+  };
+  const resolved = new Map();
+  for (const [productId, candidates] of candidatesByProduct) {
+    const valid = [];
+    for (const candidate of candidates) {
+      const categoryId = candidate.contentId !== '0' && byId.has(candidate.contentId)
+        ? candidate.contentId
+        : candidate.explicitParent;
+      if (!categoryId || !byId.has(categoryId)) continue;
+      valid.push({ categoryId, depth: depthOf(categoryId) });
+    }
+    if (!valid.length) continue;
+    const maxDepth = Math.max(...valid.map(item => item.depth));
+    const deepest = [...new Set(valid.filter(item => item.depth === maxDepth).map(item => item.categoryId))];
+    if (deepest.length > 1) {
+      throw new Error('ظهر المنتج ' + productId + ' ضمن أكثر من قسم فرعي في المستوى نفسه (' + deepest.join('، ') + ')؛ أوقفنا الربط لتجنب تصنيف خاطئ.');
+    }
+    resolved.set(productId, deepest[0]);
+  }
+  return resolved;
+}
+
 function paramsFor(item) {
   if (Array.isArray(item?.params) && item.params.every(x => typeof x === 'string')) return item.params;
   if (Array.isArray(item?.params_schema)) return item.params_schema.map(x => typeof x === 'string' ? x : x?.name ?? x?.key ?? x?.param ?? x?.field).filter(x => typeof x === 'string' && x.length <= 64);
@@ -103,7 +140,7 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
   // level, while content/{categoryId} returns that category's children/items.
   // Walk every discovered category so leaf categories such as 973 are not lost.
   const categoryByExternal = new Map();
-  const contentProductsById = new Map();
+  const contentProductCandidates = new Map();
   const visitedContent = new Set();
   const pendingContent = ['0'];
   while (pendingContent.length) {
@@ -128,23 +165,13 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     }
     for (const item of parsed.products) {
       const id = cleanId(item?.id ?? item?.product_id);
-      // The response endpoint is authoritative for the product's immediate
-      // category. Some Alzaeem payloads repeat the top-level parent_id even
-      // when the product is returned by /content/{childCategoryId}; preferring
-      // that field incorrectly leaves products on the parent category.
-      const explicitParent = cleanId(item?.parent_id ?? item?.category_id);
-      // Alzaeem's product.parent_id is the immediate category ID. The
-      // content/{id} endpoint can include products belonging to nested
-      // categories, so the endpoint ID is only a fallback when the product
-      // itself does not declare its category.
-      const parent = explicitParent || (contentId !== '0' ? contentId : '');
-      if (id && parent) {
-        const previous = contentProductsById.get(id);
-        if (previous && previous !== parent) {
-          throw new Error('أعاد Alzaeem المنتج ' + id + ' ضمن أكثر من قسم (' + previous + ' و' + parent + ')؛ أوقفنا الربط لتجنب وضعه في قسم خاطئ.');
-        }
-        contentProductsById.set(id, parent);
-      }
+      if (!id) continue;
+      const candidates = contentProductCandidates.get(id) || [];
+      candidates.push({
+        contentId,
+        explicitParent: cleanId(item?.parent_id ?? item?.category_id),
+      });
+      contentProductCandidates.set(id, candidates);
     }
   }
   const categories = [...categoryByExternal.values()];
@@ -156,7 +183,7 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     const sample = orphaned.slice(0, 5).map(item => item.name + ' (parent ' + item.parentExternal + ')').join('، ');
     throw new Error('بعض أقسام Alzaeem تشير إلى آباء لم تظهر في أي استجابة للمحتوى: ' + sample + '. لم نكمل الاستيراد حفاظاً على ترتيب الأقسام.');
   }
-  const productCategory = new Map(contentProductsById);
+  const productCategory = resolveAlzaeemProductCategories(categories, contentProductCandidates);
   const categoryDb = new Map();
   const byId = new Map(categories.map(item => [item.id, item]));
   const depthCache = new Map();
