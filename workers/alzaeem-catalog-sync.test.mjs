@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveAlzaeemProductCategories, mergeAlzaeemProductSources, storeFields } from './alzaeem-catalog-sync.mjs';
+import { resolveAlzaeemProductCategories, mergeAlzaeemProductSources, buildFallbackCategoryAssignments, storeFields } from './alzaeem-catalog-sync.mjs';
 
 const categories = [
   { id: '972', parentExternal: '' },
@@ -67,4 +67,24 @@ test('new store products inherit Alzaeem availability instead of defaulting unav
   assert.equal(available.is_available, true);
   assert.equal(unavailable.is_available, false);
   assert.equal(omitted.is_available, true);
+});
+
+
+test('parent-level products are preserved in a generated child category instead of being guessed into a sibling', () => {
+  const tree = [
+    { id: '1266', parentExternal: '', name: 'تطبيقات الدردشة', index: 0 },
+    { id: '1370', parentExternal: '1266', name: 'Livu chat', index: 0 },
+    { id: '1373', parentExternal: '1266', name: 'Tik tok', index: 1 },
+  ];
+  const products = [
+    { id: '4485', name: '1STAR CHAT', parent_id: '1266' },
+    { id: '5000', name: 'Livu diamonds', parent_id: '1370' },
+  ];
+  const resolved = new Map([['4485', '1266'], ['5000', '1370']]);
+  const result = buildFallbackCategoryAssignments(tree, products, resolved);
+  assert.equal(result.fallbackCategories.length, 1);
+  assert.equal(result.fallbackCategories[0].parentExternal, '1266');
+  assert.equal(result.fallbackCategories[0].name, 'خدمات أخرى');
+  assert.equal(result.assignments.get('4485'), '__other__1266');
+  assert.equal(result.assignments.has('5000'), false);
 });
