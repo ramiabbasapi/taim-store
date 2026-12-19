@@ -293,20 +293,38 @@ export async function syncProviderCatalog(formData: FormData) {
       const availabilityStatus = availableValue === true ? "available" : availableValue === false ? "unavailable" : "unknown";
       let minQty: number | null = null;
       let maxQty: number | null = null;
-      if (qtyValues == null) { minQty = 1; maxQty = 1; }
-      else if (Array.isArray(qtyValues) && qtyValues.length) {
-        const values = qtyValues.map(Number);
-        if (values.some((n: number) => !Number.isSafeInteger(n) || n < 1)) throw new Error("قائمة كميات غير صالحة في منتج Alzaeem " + String(externalId));
-        minQty = Math.min(...values); maxQty = Math.max(...values);
-      } else if (typeof qtyValues === "object") {
-        minQty = qtyValues.min == null ? null : Number(qtyValues.min);
-        maxQty = qtyValues.max == null ? null : Number(qtyValues.max);
-        if ((minQty !== null && (!Number.isSafeInteger(minQty) || minQty < 1)) ||
-            (maxQty !== null && (!Number.isSafeInteger(maxQty) || maxQty < 1)) ||
-            (minQty !== null && maxQty !== null && maxQty < minQty)) {
-          throw new Error("نطاق كمية غير صالح في منتج Alzaeem " + String(externalId));
+      let quantityLimitsStatus: "default_single" | "valid" | "missing" | "invalid" = "missing";
+      const parsePositiveInteger = (value: unknown): number | null => {
+        if (value === null || value === undefined || (typeof value === "string" && !value.trim())) return null;
+        const parsed = typeof value === "number" ? value : Number(String(value).trim());
+        return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : null;
+      };
+      if (qtyValues == null) {
+        minQty = 1; maxQty = 1; quantityLimitsStatus = "default_single";
+      } else if (Array.isArray(qtyValues)) {
+        const values = qtyValues.map(parsePositiveInteger).filter((value): value is number => value !== null);
+        if (values.length) {
+          minQty = Math.min(...values); maxQty = Math.max(...values);
+          quantityLimitsStatus = "valid";
+        } else {
+          quantityLimitsStatus = "invalid";
         }
-      } else throw new Error("تنسيق qty_values غير معروف في منتج Alzaeem " + String(externalId));
+      } else if (typeof qtyValues === "object") {
+        const rawMin = (qtyValues as Record<string, unknown>).min;
+        const rawMax = (qtyValues as Record<string, unknown>).max;
+        minQty = parsePositiveInteger(rawMin);
+        maxQty = parsePositiveInteger(rawMax);
+        if (minQty !== null && maxQty !== null && maxQty < minQty) {
+          minQty = null; maxQty = null;
+          quantityLimitsStatus = "invalid";
+        } else if (minQty !== null || maxQty !== null) {
+          quantityLimitsStatus = "valid";
+        } else {
+          quantityLimitsStatus = rawMin == null && rawMax == null ? "missing" : "invalid";
+        }
+      } else {
+        quantityLimitsStatus = "invalid";
+      }
       return {
         provider_id: id, external_product_id: String(externalId), external_sku: String(externalId),
         name: item.name.slice(0, 200), external_name: item.name.slice(0, 200), name_en: "",
@@ -315,7 +333,7 @@ export async function syncProviderCatalog(formData: FormData) {
         raw_catalog: item,
         raw_meta: { source: "alzaeem_api_catalog_sync", provider_name: provider.name,
           source_currency: "USD", currency_verified: true,
-          metadata: { product_type: item.product_type ?? null, params: item.params ?? null,
+          metadata: { quantity_limits_status: quantityLimitsStatus, product_type: item.product_type ?? null, params: item.params ?? null,
             params_schema: item.params_schema ?? null, qty_values: item.qty_values ?? null,
             source_available: availableRaw ?? null, availability_status: availabilityStatus,
             parent_id: item.parent_id ?? null, category_name: item.category_name ?? null,
