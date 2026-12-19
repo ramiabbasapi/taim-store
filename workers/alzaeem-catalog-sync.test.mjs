@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveAlzaeemProductCategories } from './alzaeem-catalog-sync.mjs';
+import { resolveAlzaeemProductCategories, mergeAlzaeemProductSources } from './alzaeem-catalog-sync.mjs';
 
 const categories = [
   { id: '972', parentExternal: '' },
@@ -39,4 +39,15 @@ test('conflicting sibling leaf assignments fail safely', () => {
     { contentId: '974', explicitParent: '972' },
   ]]]);
   assert.throws(() => resolveAlzaeemProductCategories(categories, candidates), /أكثر من قسم فرعي/);
+});
+
+test('products found only in nested category content are added to the catalog source', () => {
+  const primary = [{ id: '100', name: 'Global product', price: 1 }];
+  const candidates = new Map([['200', [
+    { contentId: '973', explicitParent: '972', product: { id: '200', name: 'Nested-only product', price: 2 } },
+  ]]]);
+  const resolved = new Map([['200', '973']]);
+  const merged = mergeAlzaeemProductSources(primary, candidates, resolved);
+  assert.deepEqual(merged.map(item => item.id), ['100', '200']);
+  assert.equal(merged[1].name, 'Nested-only product');
 });
