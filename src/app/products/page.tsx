@@ -40,7 +40,9 @@ export default async function Products({ searchParams }: { searchParams: Promise
 
   // قسم رئيسي بلا بحث: نعرض فروعه كبطاقات، ومنتجاته المباشرة تحتها إن وُجدت
   const showCards = !q && !showAll && children.length > 0;
-  const showProducts = !!q || !!catId || showAll;
+  // When a category has subcategories, show its subcategory cards only.
+  // Direct products remain reachable through search and are not mixed into the category grid.
+  const showProducts = !!q || (!!catId && !showCards) || showAll;
 
   let list = [] as Awaited<ReturnType<typeof toShopProducts>>;
   let failed = false;
