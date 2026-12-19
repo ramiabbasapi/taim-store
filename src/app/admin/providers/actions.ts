@@ -342,8 +342,22 @@ export async function syncProviderCatalog(formData: FormData) {
       };
     });
     if (new Set(rows.map((row: any) => row.external_product_id)).size !== rows.length) throw new Error("كتالوج Alzaeem يحتوي معرفات مكررة");
-    const { error: upsertError } = await sb.from("provider_products").upsert(rows, { onConflict: "provider_id,external_product_id" });
-    if (upsertError) throw new Error("تعذر حفظ كتالوج Alzaeem: " + upsertError.message);
+    // Keep each PostgREST upsert small: a full Alzaeem catalog can contain
+    // hundreds or thousands of rows and exceed the database statement timeout.
+    // Upsert is idempotent on provider_id + external_product_id, so a retry
+    // safely updates already-saved batches and continues with the remaining rows.
+    const batchSize = 50;
+    for (let offset = 0; offset < rows.length; offset += batchSize) {
+      const batch = rows.slice(offset, offset + batchSize);
+      const { error: upsertError } = await sb.from("provider_products")
+        .upsert(batch, { onConflict: "provider_id,external_product_id" });
+      if (upsertError) {
+        throw new Error(
+          `تعذر حفظ كتالوج Alzaeem عند الدفعة ${Math.floor(offset / batchSize) + 1} ` +
+          `(${Math.min(offset + batch.length, rows.length)} من ${rows.length}): ${upsertError.message}`
+        );
+      }
+    }
     const { error: auditError } = await sb.rpc("admin_log_provider_action", {
       p_action: "provider_catalog_synced", p_details: { provider_id: id, products_count: rows.length },
     });
