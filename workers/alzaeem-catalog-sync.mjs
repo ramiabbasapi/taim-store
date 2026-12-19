@@ -106,6 +106,46 @@ function quantityBounds(item) {
   }
   return { min: 1, max: 1, valid: false };
 }
+/** Keep products that the supplier assigns directly to a parent category visible
+ * without pretending that the supplier identified a specific child category.
+ * They are placed in a generated "Other services" child under that parent.
+ */
+export function buildFallbackCategoryAssignments(categories, products, resolvedCategories) {
+  const childrenByParent = new Map();
+  for (const category of categories) {
+    if (!category.parentExternal) continue;
+    const list = childrenByParent.get(category.parentExternal) || [];
+    list.push(category);
+    childrenByParent.set(category.parentExternal, list);
+  }
+  const fallbackCategories = [];
+  const assignments = new Map();
+  const sourceParents = new Map();
+  const usedParents = new Set();
+  for (const product of products) {
+    const id = cleanId(product?.id ?? product?.product_id);
+    if (!id) continue;
+    const sourceParent = resolvedCategories.get(id) || cleanId(product?.parent_id ?? product?.category_id);
+    if (!sourceParent || !childrenByParent.has(sourceParent)) continue;
+    usedParents.add(sourceParent);
+    sourceParents.set(id, sourceParent);
+  }
+  for (const parentId of usedParents) {
+    const parent = categories.find(item => item.id === parentId);
+    if (!parent) continue;
+    fallbackCategories.push({
+      id: '__other__' + parentId,
+      name: 'خدمات أخرى',
+      parentExternal: parentId,
+      index: Math.max(-1, ...childrenByParent.get(parentId).map(item => item.index ?? -1)) + 1,
+      image: parent.image || null,
+      synthetic: true,
+    });
+  }
+  for (const [productId, parentId] of sourceParents) assignments.set(productId, '__other__' + parentId);
+  return { fallbackCategories, assignments, sourceParents };
+}
+
 export function storeFields(item, providerProduct, categoryId, isNew) {
   const params = paramsFor(item);
   const required = params.map(name => ({ key: name, label_ar: name, label_en: name, type: 'text', required: true }));
@@ -206,6 +246,15 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     throw new Error('بعض أقسام Alzaeem تشير إلى آباء لم تظهر في أي استجابة للمحتوى: ' + sample + '. لم نكمل الاستيراد حفاظاً على ترتيب الأقسام.');
   }
   const productCategory = resolveAlzaeemProductCategories(categories, contentProductCandidates);
+  // Alzaeem sometimes assigns many services to a parent category even though
+  // that parent has subcategories. Never guess which child they belong to:
+  // create a visible catch-all child and route only those parent-level items there.
+  const fallbackProducts = mergeAlzaeemProductSources(productsResponse.data, contentProductCandidates, productCategory);
+  const { fallbackCategories, assignments: fallbackAssignments, sourceParents: fallbackSourceParents } =
+    buildFallbackCategoryAssignments(categories, fallbackProducts, productCategory);
+  categories.push(...fallbackCategories);
+  const storeCategoryByProduct = new Map(productCategory);
+  for (const [productId, fallbackId] of fallbackAssignments) storeCategoryByProduct.set(productId, fallbackId);
   // The documented catalog commonly exposes category_img on product records
   // rather than image_url on category records. Use that source artwork for
   // the category when the category endpoint itself has no image.
@@ -275,7 +324,7 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     const price = Number(item?.price);
     if (!/^\d+$/.test(externalId) || typeof item?.name !== 'string' || !item.name.trim() || !Number.isFinite(price) || price < 0) throw new Error('منتج غير صالح في كتالوج Alzaeem؛ أوقفنا المزامنة.');
     const qty = quantityBounds(item);
-    const categoryExternal = productCategory.get(externalId) || cleanId(item.parent_id);
+    const categoryExternal = storeCategoryByProduct.get(externalId) || productCategory.get(externalId) || cleanId(item.parent_id);
     if (!categoryDb.has(categoryExternal)) throw new Error('لم نجد القسم الأصلي للمنتج ' + item.name + ' (ID ' + externalId + ')؛ لم نربط المنتج بقسم عشوائي.');
     return {
       provider_id: provider.id, external_product_id: externalId, external_sku: externalId,
@@ -287,8 +336,8 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
         metadata: { product_type: item.product_type ?? null, params: item.params ?? null, params_schema: item.params_schema ?? null,
           qty_values: item.qty_values ?? null, quantity_config_valid: qty.valid,
           provider_available: item.available !== false, availability_reported: Object.prototype.hasOwnProperty.call(item, 'available'),
-          parent_id: categoryExternal,
-          category_name: categoryByExternal.get(categoryExternal)?.name ?? null, category_img: item.category_img ?? null } },
+          parent_id: fallbackSourceParents.get(externalId) || categoryExternal,
+          category_name: fallbackAssignments.has(externalId) ? 'خدمات أخرى' : (categoryByExternal.get(categoryExternal)?.name ?? null), category_img: item.category_img ?? null } },
       synced_at: new Date().toISOString(),
     };
   });
@@ -322,7 +371,7 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
   for (const [externalId, link] of providerRowByExternal) {
     const source = sourceById.get(externalId);
     if (!source) continue;
-    const externalCategory = productCategory.get(externalId) || cleanId(source.parent_id);
+    const externalCategory = storeCategoryByProduct.get(externalId) || productCategory.get(externalId) || cleanId(source.parent_id);
     const categoryId = categoryDb.get(externalCategory);
     if (!categoryId) throw new Error('تعذر العثور على القسم الأصلي للمنتج ' + externalId + '؛ أوقفنا ربط المنتجات حتى لا تظهر في قسم خاطئ.');
     if (link.product_id) {
@@ -372,9 +421,11 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     const productsSeenInCategoryEndpoints = [...contentProductCandidates.values()].filter(items => items.some(item => item.contentId !== '0')).length;
     const productsOnlyInCategoryEndpoints = catalogProducts.length - productsResponse.data.length;
     const productsUsingOnlyProductParent = rows.filter(item => !contentProductCandidates.get(item.external_product_id)?.some(candidate => candidate.contentId !== '0')).length;
+    const productsRoutedToOtherServices = fallbackAssignments.size;
     const productsByAssignedDepth = {};
     for (const row of rows) {
-      const categoryId = productCategory.get(row.external_product_id)
+      const categoryId = storeCategoryByProduct.get(row.external_product_id)
+        || productCategory.get(row.external_product_id)
         || cleanId(sourceById.get(row.external_product_id)?.parent_id);
       if (!categoryId || !byId.has(categoryId)) continue;
       const depth = depthOf(categoryId);
