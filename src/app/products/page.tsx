@@ -44,11 +44,10 @@ export default async function Products({ searchParams }: { searchParams: Promise
   const current = catId ? allCats.find((c) => c.id === catId) ?? null : null;
   const children = catId ? allCats.filter((c) => c.parent_id === catId) : allCats.filter((c) => c.parent_id === null);
 
-  // قسم رئيسي بلا بحث: نعرض فروعه كبطاقات، ومنتجاته المباشرة تحتها إن وُجدت
+  // عند اختيار كتالوج Alzaeem، القسم الذي يملك فروعاً يعرض الفروع فقط.
+  // لا نعرض أي منتجات مباشرة من القسم الأب؛ المنتجات تظهر داخل القسم النهائي فقط.
   const showCards = !q && !showAll && children.length > 0;
-  // Alzaeem may publish products directly inside a category that also has subcategories.
-  // Keep those direct products visible below the child-category cards instead of hiding them.
-  const showProducts = !!q || !!catId || showAll;
+  const showProducts = !!q || showAll || (!!catId && !(catalogSource === "alzaeem" && showCards));
 
   let list = [] as Awaited<ReturnType<typeof toShopProducts>>;
   let failed = false;
