@@ -200,6 +200,11 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     return depth;
   };
   const maxDepth = Math.max(...categories.map(item => depthOf(item.id)));
+  const categoryDepthCounts = {};
+  for (const item of categories) {
+    const depth = depthOf(item.id);
+    categoryDepthCounts[depth] = (categoryDepthCounts[depth] || 0) + 1;
+  }
   for (let depth = 0; depth <= maxDepth; depth++) {
     const level = categories.filter(item => depthCache.get(item.id) === depth);
     const levelRows = level.map(item => {
@@ -294,9 +299,22 @@ export async function syncAlzaeemCatalog(db, provider, { audit = true } = {}) {
     if (error) throw new Error('تعذر إخفاء الأقسام القديمة: ' + error.message);
   }
   if (audit) {
+    const productsSeenInCategoryEndpoints = [...contentProductCandidates.values()].filter(items => items.some(item => item.contentId !== '0')).length;
+    const productsUsingOnlyProductParent = rows.filter(item => !contentProductCandidates.get(item.external_product_id)?.some(candidate => candidate.contentId !== '0')).length;
+    const productsByAssignedDepth = {};
+    for (const categoryId of productCategory.values()) {
+      const depth = depthOf(categoryId);
+      productsByAssignedDepth[depth] = (productsByAssignedDepth[depth] || 0) + 1;
+    }
     const { error } = await db.rpc('admin_log_provider_action', {
       p_action: 'provider_catalog_synced',
-      p_details: { provider_id: provider.id, products_count: rows.length, categories_count: categories.length, auto_added: added, adapter: 'alzaeem_api' },
+      p_details: {
+        provider_id: provider.id, products_count: rows.length, categories_count: categories.length,
+        auto_added: added, adapter: 'alzaeem_api', category_depth_counts: categoryDepthCounts,
+        products_seen_in_nested_content: productsSeenInCategoryEndpoints,
+        products_using_only_product_parent: productsUsingOnlyProductParent,
+        products_by_assigned_depth: productsByAssignedDepth,
+      },
     });
     if (error) throw new Error('تمت المزامنة لكن تعذر تسجيلها في سجل الإدارة: ' + error.message);
   }
