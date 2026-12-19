@@ -345,7 +345,7 @@ export async function syncProviderCatalog(formData: FormData) {
     const { error: upsertError } = await sb.from("provider_products").upsert(rows, { onConflict: "provider_id,external_product_id" });
     if (upsertError) throw new Error("تعذر حفظ كتالوج Alzaeem: " + upsertError.message);
     const { error: auditError } = await sb.rpc("admin_log_provider_action", {
-      p_action: "provider_catalog_synced", p_details: { provider_id: id },
+      p_action: "provider_catalog_synced", p_details: { provider_id: id, products_count: rows.length },
     });
     if (auditError) throw new Error("تم استيراد كتالوج Alzaeem لكن تعذر تسجيل العملية: " + auditError.message);
     revalidatePath("/admin/providers"); revalidatePath("/admin/provider-catalog"); revalidatePath("/admin/mapping");
