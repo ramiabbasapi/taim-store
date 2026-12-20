@@ -9,7 +9,7 @@ type Provider = { id: number; name: string; code: string; active: boolean };
 type Category = { id: number; title: string; parent_id: number | null; active: boolean };
 type Item = { id: number; provider_id: number; external_product_id: string; external_sku: string; external_name: string; name: string; name_en: string; cost_price: number | string | null; provider_price: number | string | null; currency: string; active: boolean; product_id: number | null; min_qty: number | null; max_qty: number | null; raw_meta: Record<string, unknown> | null; raw_catalog: Record<string, unknown> | null };
 
-export default async function ProviderCatalogPage({ searchParams }: { searchParams: Promise<{ provider?: string; q?: string; linked?: string; page?: string; availability?: string }> }) {
+export default async function ProviderCatalogPage({ searchParams }: { searchParams: Promise<{ provider?: string; q?: string; linked?: string; page?: string; availability?: string; image_for?: string }> }) {
   const { sb } = await requirePermission("products.manage");
   const params = await searchParams;
   const providerFilter = Number(params.provider || 0);
@@ -17,39 +17,42 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
   const linked = params.linked === "all";
   const page = Math.max(1, Math.min(10000, Number(params.page || 1) || 1));
   const availability = ["available", "unavailable", "unknown"].includes(String(params.availability || "")) ? String(params.availability) : "";
+  const imageFor = Math.max(0, Number(params.image_for || 0) || 0);
   const [{ data: providers, error: providerError }, { data: categories, error: categoryError }] = await Promise.all([
     sb.from("providers").select("id,name,code,active").order("name"),
     sb.from("categories").select("id,title,parent_id,active").eq("active", true).order("sort"),
   ]);
   if (providerError || categoryError) throw new Error("تعذر تحميل المزودين أو الأقسام");
-  let query = sb.from("provider_products").select("id,provider_id,external_product_id,external_sku,external_name,name,name_en,cost_price,provider_price,currency,active,product_id,min_qty,max_qty,raw_meta,raw_catalog", { count: "exact" }).order("name").range((page - 1) * 25, page * 25 - 1);
+  let query = sb.from("provider_products").select("id,provider_id,external_product_id,external_sku,external_name,name,name_en,cost_price,provider_price,currency,active,product_id,min_qty,max_qty,raw_meta,raw_catalog").order("name").range((page - 1) * 25, page * 25);
   if (providerFilter) query = query.eq("provider_id", providerFilter);
   if (!linked) query = query.is("product_id", null);
   if (availability) query = query.eq("raw_meta->metadata->>availability_status", availability);
   if (q) query = query.or(`name.ilike.%${q.replace(/[,%()]/g, " ")}%,external_sku.ilike.%${q.replace(/[,%()]/g, " ")}%,external_product_id.ilike.%${q.replace(/[,%()]/g, " ")}%`);
   const { data: items, error, count } = await query;
   if (error) throw new Error("تعذر تحميل كتالوج الخدمات: " + error.message);
-  const rows = (items || []) as Item[];
-  const totalRows = count || 0;
-  const totalPages = Math.max(1, Math.ceil(totalRows / 25));
-  const pageHref = (nextPage: number) => {
+  const fetchedRows = (items || []) as Item[];
+  const hasNextPage = fetchedRows.length > 25;
+  const rows = fetchedRows.slice(0, 25);
+  const pageHref = (nextPage: number, imageForId?: number) => {
     const search = new URLSearchParams();
     if (providerFilter) search.set("provider", String(providerFilter));
     if (q) search.set("q", q);
     if (linked) search.set("linked", "all");
     if (availability) search.set("availability", availability);
     search.set("page", String(nextPage));
+    if (imageForId) search.set("image_for", String(imageForId));
     return `/admin/provider-catalog?${search.toString()}`;
   };
+  const shouldLoadGallery = imageFor > 0 && rows.some(item => item.id === imageFor);
   const galleryFolders = ["products", "categories", "banners", "payment-methods", "brand"] as const;
-  const galleryGroups = await Promise.all(galleryFolders.map(async folder => {
+  const galleryGroups = shouldLoadGallery ? await Promise.all(galleryFolders.map(async folder => {
     const { data } = await sb.storage.from("product-images").list(`media/${folder}`, { limit: 100, sortBy: { column: "created_at", order: "desc" } });
     return (data || []).filter(file => file.id && file.name && ["png", "jpg", "jpeg", "webp", "gif", "avif"].includes(file.name.toLowerCase().split(".").pop() || "")).map(file => {
       const path = `media/${folder}/${file.name}`;
       const { data: publicData } = sb.storage.from("product-images").getPublicUrl(path);
       return { path, name: file.name, url: publicData.publicUrl };
     });
-  }));
+  })) : [];
   const galleryImages = galleryGroups.flat();
   const providerRows = (providers || []) as Provider[];
   const categoryRows = (categories || []) as Category[];
@@ -64,8 +67,8 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
         <button className="rounded-xl bg-acc px-4 py-2 font-bold text-white md:col-span-4">بحث وتصفية</button>
       </form>
     </section>
-    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">الخدمات ({totalRows.toLocaleString("en-US")})</h2><span className="text-xs text-muted">الصفحة {page} من {totalPages} · يعرض {rows.length} من 25 نتيجة كحد أقصى</span></div>
-    {totalPages > 1 && <nav className="flex items-center justify-between gap-3 rounded-xl border border-line p-3 text-sm"><span className="text-muted">صفحة {page} / {totalPages}</span><div className="flex gap-2">{page > 1 ? <Link href={pageHref(page - 1)} className="rounded-lg border border-line px-3 py-2">السابق</Link> : <span className="rounded-lg border border-line px-3 py-2 opacity-40">السابق</span>}{page < totalPages ? <Link href={pageHref(page + 1)} className="rounded-lg border border-line px-3 py-2">التالي</Link> : <span className="rounded-lg border border-line px-3 py-2 opacity-40">التالي</span>}</div></nav>}
+    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">الخدمات</h2><span className="text-xs text-muted">الصفحة {page} · يعرض {rows.length} من 25 نتيجة كحد أقصى</span></div>
+    {(page > 1 || hasNextPage) && <nav className="flex items-center justify-between gap-3 rounded-xl border border-line p-3 text-sm"><span className="text-muted">صفحة {page}</span><div className="flex gap-2">{page > 1 ? <Link href={pageHref(page - 1)} prefetch={false} className="rounded-lg border border-line px-3 py-2">السابق</Link> : <span className="rounded-lg border border-line px-3 py-2 opacity-40">السابق</span>}{hasNextPage ? <Link href={pageHref(page + 1)} prefetch={false} className="rounded-lg border border-line px-3 py-2">التالي</Link> : <span className="rounded-lg border border-line px-3 py-2 opacity-40">التالي</span>}</div></nav>}
     {!rows.length && <div className="rounded-2xl border border-dashed border-line p-8 text-center text-muted">ما لقينا خدمات مطابقة. تأكد من استيراد كتالوج المزود أو غيّر عوامل البحث.</div>}
     {rows.map(item => {
       const provider = providerRows.find(p=>p.id===item.provider_id);
@@ -75,6 +78,7 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
       const currencyVerified = (item.raw_meta as Record<string, unknown> | null)?.currency_verified === true;
       const sourceCurrency = currencyVerified ? String((item.raw_meta as Record<string, unknown>).source_currency || item.currency || "") : "";
       const linkedProduct = item.product_id;
+      const showGalleryFor = imageFor === item.id;
       return <article key={item.id} className="rounded-2xl border border-line bg-panel p-4 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold">{item.external_name || item.name || item.external_sku}</h3><p className="text-xs text-muted">{provider?.name || "مزود غير معروف"} · SKU: <span dir="ltr">{item.external_sku}</span> · ID: {item.external_product_id}</p>
           {(() => {
@@ -96,7 +100,8 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
           })()}
 </div><div className="text-left"><b>{cost.toLocaleString("en-US",{maximumFractionDigits:4})} {item.currency}</b><p className="text-xs text-muted">تكلفة المزود</p></div></div>
         {linkedProduct ? <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3"><span className="text-sm text-muted">مرتبط بمنتج المتجر #{linkedProduct}</span><div className="flex flex-wrap gap-2"><Link href={`/admin/products?edit=${linkedProduct}#product-${linkedProduct}`} className="rounded-lg border border-acc px-3 py-2 text-sm font-semibold text-acc">تعديل المنتج</Link><form action={setProviderCatalogLinkState}><input type="hidden" name="provider_product_id" value={item.id}/><input type="hidden" name="active" value="true"/><button className="rounded-lg border border-line px-3 py-2 text-sm">إظهار / تفعيل</button></form><form action={setProviderCatalogLinkState}><input type="hidden" name="provider_product_id" value={item.id}/><input type="hidden" name="active" value="false"/><button className="rounded-lg border border-line px-3 py-2 text-sm">إخفاء من المتجر</button></form><form action={removeProviderProductFromStore}><input type="hidden" name="provider_product_id" value={item.id}/><button className="rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-400">إزالة من المتجر</button></form></div></div> :
-          <details className="border-t border-line pt-3"><summary className="cursor-pointer font-semibold text-acc">اختيار القسم وإضافة للمتجر</summary>
+          <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3"><Link href={pageHref(page, item.id)} prefetch={false} scroll={false} className="rounded-lg border border-line px-3 py-2 text-sm text-acc">اختيار صورة</Link><span className="text-xs text-muted">{showGalleryFor ? "معرض الصور محمّل لهذا المنتج فقط" : "يتم تحميل المعرض عند طلبه فقط"}</span></div>
+          <details open={showGalleryFor} className="border-t border-line pt-3"><summary className="cursor-pointer font-semibold text-acc">اختيار القسم وإضافة للمتجر</summary>
             <form action={publishProviderProduct} className="mt-3 grid gap-3 md:grid-cols-2">
               <input type="hidden" name="provider_product_id" value={item.id}/>
               <label className="text-sm">اسم المنتج بالعربي<input name="display_name" required defaultValue={item.external_name || item.name || item.external_sku} className="mt-1 field"/></label>
@@ -107,7 +112,7 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
               <label className="text-sm">نموذج الشراء<select name="purchase_model" defaultValue="instant_purchase" className="mt-1 field"><option value="instant_purchase">شراء فوري</option><option value="fixed_packages_with_id">باقات ثابتة + بيانات حساب</option><option value="manual_quantity_with_id">كمية + بيانات حساب</option></select></label>
               <label className="text-sm">الحد الأدنى للكمية<input name="min_qty" type="number" min={Math.max(1,providerMin || 1)} max={providerMax || 2147483647} step="1" required defaultValue={item.min_qty ?? ""} placeholder={providerMin>0?String(providerMin):"أدخل الحد الأدنى"} className="mt-1 field"/><span className="mt-1 block text-xs text-muted">{providerMin>0?`أقل حد يسمح به المزود: ${providerMin}`:"لا توجد حدود موثقة من المزود؛ أدخل الحد يدوياً."}</span></label>
               <label className="text-sm">الحد الأعلى للكمية<input name="max_qty" type="number" min={Math.max(1,providerMin || 1)} max={providerMax || 2147483647} step="1" required defaultValue={item.max_qty ?? ""} placeholder={providerMax>0?String(providerMax):"أدخل الحد الأعلى"} className="mt-1 field"/><span className="mt-1 block text-xs text-muted">{providerMax>0?`أعلى حد يسمح به المزود: ${providerMax}`:"أدخل أكبر كمية مسموحة يدوياً. الحد التقني الأقصى 2,147,483,647، وحد المزود يبقى ملزماً إن كان موثقاً."}</span></label>
-              <fieldset className="md:col-span-2 space-y-3">
+              {showGalleryFor && <fieldset className="md:col-span-2 space-y-3">
                 <legend className="text-sm font-semibold">اختيار صورة المنتج من معرض الوسائط</legend>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                   <label className="flex cursor-pointer flex-col gap-2 rounded-xl border border-line p-2">
@@ -122,7 +127,7 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
                   </label>)}
                 </div>
                 {!galleryImages.length && <p className="text-xs text-muted">المعرض فارغ حالياً. ارفع صوراً أولاً من مكتبة الوسائط.</p>}
-              </fieldset>
+              </fieldset>}
               <div className="md:col-span-2 rounded-xl bg-black/10 p-3 text-xs text-muted">سيُنشر المنتج في المتجر بعد إنشائه وربطه بالقسم. تُنسخ حقول المزود الديناميكية إن كانت متاحة، وقد تحتاج لمراجعة ربط الحقول قبل استقبال الطلبات. لا يتم إرسال أي طلب إلى المزود عند إضافة المنتج.</div>
               <button className="rounded-xl bg-acc px-5 py-3 font-bold text-white md:col-span-2">إنشاء المنتج وربطه بالمزود</button>
             </form>
