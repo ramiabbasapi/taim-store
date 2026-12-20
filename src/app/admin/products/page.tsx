@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { Card, Empty } from "@/components/ui";
 import { archiveProduct, saveProduct } from "./actions";
@@ -47,17 +48,18 @@ type CategoryRow = { id: number; title: string; parent_id: number | null };
 type ProviderRow = {id:number;name:string;active:boolean};
 type ProviderProductRow = {id:number;provider_id:number;external_name:string;external_sku:string;active:boolean};
 
-export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
+export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ edit?: string; new?: string }> }) {
   const { sb } = await requirePermission("products.manage");
   const params = await searchParams;
   const editId = Number(params.edit || 0);
+  const createNew = params.new === "1";
   const [{ data: productData, error }, { data: categoryData, error: categoryError }, {data: providerData}, {data: providerProductData}] = await Promise.all([
     sb.from("products")
       .select("id,name,name_en,category_id,unit_price,min_qty,max_qty,active,is_available,is_featured,image_url,short_description_ar,short_description_en,description_ar,description_en,unit,target_label,target_regex,requirements_ar,requirements_en,delivery_type,fulfillment,sort,provider_id,provider_sku,provider_product_id,provider_field_map,required_fields,optional_fields,purchase_model,response_mode,success_message_ar,failure_message_ar,product_variants(id,name_ar,name_en,amount,price,cost_price,provider_sku,provider_product_id,sort,active)")
       .order("id", { ascending: false }).limit(100),
     sb.from("categories").select("id,title,title_en,parent_id").order("sort"),
     sb.from("providers").select("id,name,active").order("name"),
-    sb.from("provider_products").select("id,provider_id,external_name,external_sku,active").order("external_name").limit(1000),
+    createNew || editId ? sb.from("provider_products").select("id,provider_id,external_name,external_sku,active").order("external_name").limit(1000) : Promise.resolve({ data: [] }),
   ]);
   const products = productData as ProductRow[] | null;
   const categories = categoryData as CategoryRow[] | null;
@@ -127,14 +129,14 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
         <p className="mt-1 text-sm text-muted">إضافة وتعديل المنتجات وتحديد التنفيذ اليدوي أو التسليم الآلي من المخزون.</p>
       </header>
       {categoryError && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">تعذر تحميل الأقسام: {categoryError.message}</div>}
-      <Card><h2 className="mb-3 text-xl font-bold">منتج جديد</h2>{form()}</Card>
+      <Card><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">إضافة منتج جديد</h2>{createNew ? <Link href="/admin/products" prefetch={false} className="rounded-lg border border-line px-3 py-2 text-sm">إغلاق</Link> : <Link href="/admin/products?new=1" prefetch={false} className="rounded-lg bg-acc px-4 py-2 text-sm font-bold text-white">فتح نموذج الإضافة</Link>}</div>{createNew && <div className="mt-4">{form()}</div>}</Card>
       {error ? <Empty title="تعذر تحميل المنتجات" hint={error.message} /> : products?.map((product) => (
         <Card key={product.id} className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div><b>#{product.id} · {product.name}</b><p className="text-xs text-muted">{product.name_en} · ${Number(product.unit_price).toFixed(3)} · {product.active ? "ظاهر" : "معطل"} · {product.is_available ? "متوفر" : "غير متوفر"}</p></div>
             <form action={archiveProduct}><input type="hidden" name="id" value={product.id} /><button className="rounded-lg border border-line px-3 py-2 text-xs">أرشفة</button></form>
           </div>
-          <details id={`product-${product.id}`} open={product.id === editId}><summary className="cursor-pointer text-sm font-semibold text-acc">تعديل المنتج</summary><div className="pt-4">{form(product)}</div></details>
+          {product.id === editId ? <details id={`product-${product.id}`} open><summary className="cursor-pointer text-sm font-semibold text-acc">تعديل المنتج</summary><div className="pt-4">{form(product)}</div></details> : <div id={`product-${product.id}`} className="border-t border-line pt-3"><Link href={`/admin/products?edit=${product.id}#product-${product.id}`} prefetch={false} className="inline-flex rounded-lg border border-acc px-3 py-2 text-sm font-semibold text-acc">فتح نموذج التعديل</Link></div>}
         </Card>
       ))}
     </main>
