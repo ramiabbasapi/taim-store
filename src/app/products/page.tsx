@@ -10,6 +10,9 @@ import { CategoryCard, type CatCard } from "@/components/shop/CategoryCard";
 import { PageHead, SearchPill } from "@/components/shop/PageHead";
 import { hasPublicSupabaseEnv } from "@/lib/env";
 
+import { getStorefrontSource } from "@/lib/aswad";
+import { AswadListing } from "@/components/aswad/AswadStorefront";
+
 export const dynamic = "force-dynamic";
 
 const PCOLS = "id,name,name_en,image_url,unit,unit_price,min_qty,max_qty,is_available,target_label,delivery_type,fulfillment,purchase_model,required_fields,optional_fields,category_id,categories(title,emoji,c1,c2)";
@@ -19,11 +22,12 @@ type Cat = CatCard & { parent_id: number | null; title_en?: string | null };
  * صفحة الأقسام: بدون cat → بطاقات الأقسام الرئيسية. قسم له أقسام فرعية → بطاقاتها (+ منتجاته المباشرة).
  * قسم نهائي أو بحث → أيقونات المنتجات، والضغط عليها يفتح نافذة الشراء.
  */
-export default async function Products({ searchParams }: { searchParams: Promise<{ cat?: string; q?: string; all?: string }> }) {
+export default async function Products({ searchParams }: { searchParams: Promise<{ cat?: string; q?: string; all?: string; page?: string }> }) {
   if (!hasPublicSupabaseEnv()) {
     return <div><PageHead title="المنتجات" icon="grid" back="/" /><div className="empty-state" style={{ minHeight: "50vh" }}><b>المنتجات غير متاحة حالياً</b><p>بيئة المتجر تحتاج إعداد اتصال Supabase لعرض الكتالوج الحقيقي.</p></div></div>;
   }
   const sp = await searchParams;
+  if ((await getStorefrontSource()) === "aswad") return <AswadListing searchParams={sp} />;
   const cat = z.coerce.number().int().positive().safeParse(sp.cat);
   const catId = cat.success ? cat.data : null;
   const showAll = sp.all === "1";

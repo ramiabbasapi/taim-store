@@ -4,6 +4,8 @@ import { archiveProduct, saveProduct } from "./actions";
 import PurchaseFieldsEditor from "./PurchaseFieldsEditor";
 import BrandedImageForm from "@/components/admin/BrandedImageForm";
 
+import { ASWAD_PROVIDER_CODE, findAswadProviderId } from "../../../../workers/aswad-catalog-sync.mjs";
+
 export const dynamic = "force-dynamic";
 
 type ProductRow = {
@@ -56,8 +58,8 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
       .select("id,name,name_en,category_id,unit_price,min_qty,max_qty,active,is_available,is_featured,image_url,short_description_ar,short_description_en,description_ar,description_en,unit,target_label,target_regex,requirements_ar,requirements_en,delivery_type,fulfillment,sort,provider_id,provider_sku,provider_product_id,provider_field_map,required_fields,optional_fields,purchase_model,response_mode,success_message_ar,failure_message_ar,product_variants(id,name_ar,name_en,amount,price,cost_price,provider_sku,provider_product_id,sort,active)")
       .order("id", { ascending: false }).limit(100),
     sb.from("categories").select("id,title,title_en,parent_id").order("sort"),
-    sb.from("providers").select("id,name,active").order("name"),
-    sb.from("provider_products").select("id,provider_id,external_name,external_sku,active").order("external_name").limit(1000),
+    sb.from("providers").select("id,name,active").neq("code", ASWAD_PROVIDER_CODE).order("name"),
+    sb.from("provider_products").select("id,provider_id,external_name,external_sku,active").neq("provider_id", (await findAswadProviderId(sb)) ?? 0).order("external_name").limit(1000),
   ]);
   const products = productData as ProductRow[] | null;
   const categories = categoryData as CategoryRow[] | null;

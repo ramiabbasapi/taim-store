@@ -1,0 +1,11 @@
+export const ASWAD_BASE_URL: string;
+export const ASWAD_TOKEN_ENV: string;
+export function fetchAswadCatalog(options?: Record<string, unknown>): Promise<unknown>;
+export function parseAswadCatalog(payload: unknown): ParsedAswadCatalog;
+export type AswadCategory = { id: number; parentId: number | null; name: string };
+export type AswadDiagnostics = {
+  sourceCategories: number; sourceProducts: number; invalidCategories: number; orphanCategories: number;
+  invalidProducts: number; unclassified: number; badPrice: number; badCurrency: number;
+  samples: { id: number; reason: string }[];
+};
+export type ParsedAswadCatalog = { categories: AswadCategory[]; products: unknown[]; diagnostics: AswadDiagnostics };
