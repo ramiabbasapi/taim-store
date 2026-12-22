@@ -1,0 +1,149 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { aswadGet, fetchAswadCatalog, parseAswadCatalog, buildAswadOrderPath, newAswadOrderUuid } from './aswad-api-adapter.mjs';
+import { resolveSource, syncAswadCatalog, toPublicProduct } from './aswad-catalog-sync.mjs';
+
+// Fixture follows the shape in the ASWAD API docs; it is not a captured live response.
+const payload = () => ({
+  status: 'OK',
+  categories_count: 3,
+  products_count: 3,
+  categories: [],
+  flat_categories: [
+    { id: 1, name: 'Games', parent_id: null, category_img: 'https://aswadtopup.com/c.png' },
+    { id: 2, name: 'PUBG ASWAD TOP UP', parent_id: 1 },
+    { id: 3, name: 'Lost', parent_id: 99 },
+  ],
+  products: [
+    { id: 10, name: 'UC 60', price: 0.000016, currency: 'USD', category_id: 2, available: true, params: ['playerId'], qty_values: { min: 1, max: 5 }, image: 'https://aswadtopup.com/p.png', category_img: 'https://aswadtopup.com/c.png' },
+    { id: 11, name: 'UC 325', price: '4.5', currency: 'USD', category_id: 2, available: 'no' },
+    { id: 12, name: 'Orphan', price: 1, currency: 'USD', category_id: 3, available: true },
+  ],
+});
+
+const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
+
+test('ASWAD GET sends only the api-token header and retries 429', async () => {
+  const calls = [];
+  const delays = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url: String(url), init });
+    return calls.length === 1 ? json({}, 429, { 'retry-after': '2' }) : json(payload());
+  };
+  await fetchAswadCatalog({ token: 'test-token', fetchImpl, sleep: async (ms) => delays.push(ms) });
+  assert.equal(calls[0].url, 'https://aswadtopup.com/client/api/catalog');
+  assert.equal(calls[0].init.method, 'GET');
+  assert.equal(calls[0].init.headers['api-token'], 'test-token');
+  assert.deepEqual(delays, [2000]);
+});
+
+test('ASWAD errors do not contain the token and auth errors are not retried', async () => {
+  let calls = 0;
+  const fetchImpl = async () => { calls += 1; return json({ status: 'ERROR', error_code: 123, message: 'test-token' }, 401); };
+  await assert.rejects(aswadGet('/client/api/catalog', { token: 'test-token', fetchImpl }), (error) => /IP address/.test(error.message) && !error.message.includes('test-token'));
+  assert.equal(calls, 1);
+  await assert.rejects(aswadGet('/client/api/newOrder/1/params', { token: 't', fetchImpl }), /read-only/);
+});
+
+test('ASWAD parsing maps categories, quarantines orphans and discards supplier media', () => {
+  const parsed = parseAswadCatalog(payload());
+  assert.deepEqual(parsed.categories.map((c) => c.id), [1, 2]);
+  assert.equal(parsed.categories[1].name, 'PUBG');
+  assert.deepEqual(parsed.products.map((p) => [p.categoryId, p.visible, p.available]), [[2, true, true], [2, true, false], [null, false, true]]);
+  assert.equal(parsed.diagnostics.unclassified, 1);
+  assert.equal(parsed.diagnostics.orphanCategories, 1);
+  assert.doesNotMatch(JSON.stringify(parsed), /https?:|category_img/);
+});
+
+test('ASWAD parsing rejects truncated, empty and duplicate catalogs', () => {
+  assert.throws(() => parseAswadCatalog({ ...payload(), products_count: 9 }), /incomplete/);
+  assert.throws(() => parseAswadCatalog({ status: 'OK', flat_categories: [], products: [] }), /empty/);
+  const duplicate = payload();
+  duplicate.products[1].id = 10;
+  assert.throws(() => parseAswadCatalog(duplicate), /repeats product/);
+});
+
+function fakeDb() {
+  const tables = { providers: [], provider_products: [], settings: [] };
+  const touched = new Set();
+  let nextId = 1;
+  return {
+    tables,
+    touched,
+    from(name) {
+      touched.add(name);
+      assert.ok(tables[name], `unexpected table ${name}`);
+      const filters = [];
+      const matches = (row) => filters.every((f) => f(row));
+      let patch = null;
+      let result = null;
+      const query = {
+        select: () => query,
+        eq: (k, v) => { filters.push((r) => r[k] === v); return query; },
+        in: (k, v) => { filters.push((r) => v.includes(r[k])); return query; },
+        order: () => query,
+        range: (from, to) => Promise.resolve({ data: tables[name].filter(matches).slice(from, to + 1), error: null }),
+        maybeSingle: () => Promise.resolve({ data: tables[name].find(matches) ?? null, error: null }),
+        single: () => Promise.resolve({ data: result, error: null }),
+        insert: (row) => { result = { id: nextId++, ...row }; tables[name].push(result); return query; },
+        update: (value) => { patch = value; return query; },
+        upsert: (rows, { onConflict }) => {
+          const keys = onConflict.split(',');
+          for (const row of [rows].flat()) {
+            const found = tables[name].find((r) => keys.every((k) => r[k] === row[k]));
+            if (found) Object.assign(found, row);
+            else tables[name].push({ id: nextId++, raw_meta: {}, ...row });
+          }
+          return Promise.resolve({ error: null });
+        },
+        then: (resolve) => {
+          if (patch) tables[name].filter(matches).forEach((r) => Object.assign(r, patch));
+          resolve({ error: null });
+        },
+      };
+      return query;
+    },
+  };
+}
+
+test('ASWAD sync is idempotent, isolated from TAIM tables and keeps admin overrides', async () => {
+  const db = fakeDb();
+  await syncAswadCatalog(db, parseAswadCatalog(payload()));
+  const row = db.tables.provider_products.find((r) => r.external_product_id === '10');
+  row.raw_meta = { taim_image_url: 'https://taim.example/img.png', taim_price_usd: 2.5 };
+
+  const next = payload();
+  next.products[0].price = 9;
+  next.products.splice(1, 1);
+  next.products_count = 2;
+  const snapshot = await syncAswadCatalog(db, parseAswadCatalog(next));
+
+  assert.equal(db.tables.providers.length, 1);
+  assert.equal(db.tables.providers[0].active, false);
+  assert.equal(db.tables.provider_products.length, 3);
+  assert.equal(db.tables.settings.length, 1);
+  assert.equal(snapshot.counts.removed, 1);
+  assert.equal(db.tables.provider_products.find((r) => r.external_product_id === '11').active, false);
+  assert.equal(row.cost_price, 9);
+  assert.deepEqual(row.raw_meta, { taim_image_url: 'https://taim.example/img.png', taim_price_usd: 2.5 });
+  assert.deepEqual([...db.touched].sort(), ['provider_products', 'providers', 'settings']);
+});
+
+test('ASWAD public view never exposes supplier cost and source defaults to TAIM', () => {
+  const view = toPublicProduct({ external_product_id: '10', name: 'x', cost_price: 3, raw_catalog: { cost: 3, available: true, categoryId: 2 }, raw_meta: {} });
+  assert.deepEqual(view, { id: '10', name: 'x', categoryId: 2, available: true, image: null, price: null });
+  for (const value of [undefined, '', 'taim', 'ASWAD', 'both']) assert.equal(resolveSource(value), 'taim');
+  assert.equal(resolveSource('aswad'), 'aswad');
+});
+
+test('ASWAD order path needs a UUIDv4 and reuses it for retries of the same order', () => {
+  const [product] = parseAswadCatalog(payload()).products;
+  const orderUuid = newAswadOrderUuid();
+  const build = (extra) => buildAswadOrderPath(product, { qty: 1, orderUuid, fields: { playerId: '123' }, ...extra });
+  assert.equal(build(), build());
+  assert.equal(build(), `/client/api/newOrder/10/params?qty=1&order_uuid=${orderUuid}&playerId=123`);
+  assert.notEqual(newAswadOrderUuid(), orderUuid);
+  assert.throws(() => build({ orderUuid: 'abc' }), /UUIDv4/);
+  assert.throws(() => build({ qty: 6 }), /range/);
+  assert.throws(() => build({ fields: {} }), /playerId/);
+});

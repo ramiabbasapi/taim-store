@@ -11,6 +11,8 @@ import { ProductBuy } from "@/components/shop/ProductBuy";
 import { fmtCurrency } from "@/components/shop/format";
 import { hasPublicSupabaseEnv } from "@/lib/env";
 
+import { getStorefrontSource } from "@/lib/aswad";
+
 export const dynamic = "force-dynamic";
 
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
@@ -19,6 +21,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   if (!hasPublicSupabaseEnv()) {
     return <div><PageHead title="تفاصيل المنتج" icon="grid" back="/products" /><div className="empty-state" style={{ minHeight:"50vh" }}><b>تفاصيل المنتج غير متاحة حالياً</b><p>بيئة المتجر تحتاج إعداد اتصال Supabase لعرض بيانات المنتج الحقيقية.</p></div></div>;
   }
+  if ((await getStorefrontSource()) === "aswad") notFound();
   const sb = await supabaseServer();
   const { data: p } = await sb.from("products")
     .select("id,name,name_en,image_url,description_ar,description_en,requirements_en,unit,unit_price,min_qty,max_qty,is_available,target_label,delivery_type,fulfillment,purchase_model,required_fields,optional_fields,requirements_ar,category_id,categories(title,emoji,c1,c2)")

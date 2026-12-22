@@ -12,6 +12,9 @@ import { CategoryCard, type CatCard } from "@/components/shop/CategoryCard";
 import { SearchPill } from "@/components/shop/PageHead";
 import { hasPublicSupabaseEnv } from "@/lib/env";
 
+import { getStorefrontSource } from "@/lib/aswad";
+import { AswadHome } from "@/components/aswad/AswadStorefront";
+
 export const dynamic = "force-dynamic";
 
 const PCOLS = "id,name,name_en,image_url,unit,unit_price,min_qty,max_qty,is_available,target_label,delivery_type,fulfillment,purchase_model,required_fields,optional_fields,categories(title,emoji,c1,c2)";
@@ -26,6 +29,7 @@ export default async function Home() {
       </div>
     );
   }
+  if ((await getStorefrontSource()) === "aswad") return <AswadHome />;
   const sb = await supabaseServer();
   const [s, { t, lang }, favorites, viewer, catsRaw, bannersR, featR, newR, currencies, rate] = await Promise.all([
     getSettings(), getT(), getFavoriteIds(),

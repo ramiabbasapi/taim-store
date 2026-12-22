@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/auth";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 const PERMISSION_BY_FOLDER: Record<string, string> = {
   products: "catalog.manage",
@@ -41,6 +42,11 @@ export async function deleteManagedMedia(formData: FormData) {
   } else {
     const { data, error } = await sb.from("settings").select("key").eq("value", url).limit(1);
     if (error) throw new Error("تعذر التأكد من ارتباط الصورة بإعدادات الهوية؛ لم يتم حذفها.");
+    isReferenced = Boolean(data?.length);
+  }
+  if (!isReferenced) {
+    const { data, error } = await supabaseAdmin().from("provider_products").select("id").eq("raw_meta->>taim_image_url", url).limit(1);
+    if (error) throw new Error("تعذر التأكد من ارتباط الصورة بمنتجات ASWAD؛ لم يتم حذفها.");
     isReferenced = Boolean(data?.length);
   }
   if (isReferenced) {

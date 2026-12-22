@@ -1,6 +1,8 @@
 import { requirePermission } from "@/lib/auth";
 import { saveProductMapping } from "./actions";
 
+import { ASWAD_PROVIDER_CODE, findAswadProviderId } from "../../../../workers/aswad-catalog-sync.mjs";
+
 export const dynamic = "force-dynamic";
 
 type ProductRow = { id:number; name:string; name_en:string|null; provider_id:number|null; provider_product_id:number|null; fulfillment:string|null; delivery_type:string|null; provider_field_map:Record<string,unknown>|null; required_fields:unknown; optional_fields:unknown };
@@ -13,8 +15,8 @@ export default async function AdminProductMappingPage() {
   if (canManageProviders !== true) return <div className="py-10 text-center text-muted">تحتاج صلاحية إدارة المنتجات والمزودين معاً.</div>;
   const [{ data: products, error: productError }, { data: providers, error: providerError }, { data: providerProducts, error: itemsError }] = await Promise.all([
     sb.from("products").select("id,name,name_en,provider_id,provider_product_id,fulfillment,delivery_type,provider_field_map,required_fields,optional_fields").order("id", { ascending: true }).limit(200),
-    sb.from("providers").select("id,name,active").order("id", { ascending: true }),
-    sb.from("provider_products").select("id,provider_id,external_sku,external_name,active,cost_price,currency,raw_meta").order("id", { ascending: true }).limit(1000),
+    sb.from("providers").select("id,name,active").neq("code", ASWAD_PROVIDER_CODE).order("id", { ascending: true }),
+    sb.from("provider_products").select("id,provider_id,external_sku,external_name,active,cost_price,currency,raw_meta").neq("provider_id", (await findAswadProviderId(sb)) ?? 0).order("id", { ascending: true }).limit(1000),
   ]);
   if (productError || providerError || itemsError) throw new Error("تعذر تحميل بيانات ربط المنتجات والمزودين. تأكد من تطبيق migrations والصلاحيات.");
   const typedProducts = products as ProductRow[] | null;

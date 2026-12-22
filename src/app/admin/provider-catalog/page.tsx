@@ -3,6 +3,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { publishProviderProduct, setProviderCatalogLinkState, removeProviderProductFromStore } from "./actions";
 
+import { ASWAD_PROVIDER_CODE, findAswadProviderId } from "../../../../workers/aswad-catalog-sync.mjs";
+
 export const dynamic = "force-dynamic";
 
 type Provider = { id: number; name: string; code: string; active: boolean };
@@ -18,11 +20,13 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
   const page = Math.max(1, Math.min(10000, Number(params.page || 1) || 1));
   const availability = ["available", "unavailable", "unknown"].includes(String(params.availability || "")) ? String(params.availability) : "";
   const [{ data: providers, error: providerError }, { data: categories, error: categoryError }] = await Promise.all([
-    sb.from("providers").select("id,name,code,active").order("name"),
+    sb.from("providers").select("id,name,code,active").neq("code", ASWAD_PROVIDER_CODE).order("name"),
     sb.from("categories").select("id,title,parent_id,active").eq("active", true).order("sort"),
   ]);
   if (providerError || categoryError) throw new Error("تعذر تحميل المزودين أو الأقسام");
   let query = sb.from("provider_products").select("id,provider_id,external_product_id,external_sku,external_name,name,name_en,cost_price,provider_price,currency,active,product_id,min_qty,max_qty,raw_meta,raw_catalog", { count: "exact" }).order("name").range((page - 1) * 25, page * 25 - 1);
+  const aswadId = await findAswadProviderId(sb);
+  if (aswadId) query = query.neq("provider_id", aswadId);
   if (providerFilter) query = query.eq("provider_id", providerFilter);
   if (!linked) query = query.is("product_id", null);
   if (availability) query = query.eq("raw_meta->metadata->>availability_status", availability);

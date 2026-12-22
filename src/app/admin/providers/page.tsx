@@ -2,6 +2,8 @@ import { requirePermission } from "@/lib/auth";
 import OutboundIpCheck from "./outbound-ip-check";
 import { requeueProviderJob, saveProvider, syncProviderCatalog, testProvider, toggleProvider } from "./actions";
 
+import { ASWAD_PROVIDER_CODE } from "../../../../workers/aswad-catalog-sync.mjs";
+
 export const dynamic = "force-dynamic";
 
 const statusLabel: Record<string, string> = { untested: "لم يُختبر", ok: "متصل", failed: "فشل الاتصال" };
@@ -13,6 +15,7 @@ export default async function AdminProvidersPage() {
   const [{ data: providers, error }, { data: jobs, error: queueError }] = await Promise.all([
     sb.from("providers")
       .select("id,name,code,base_url,adapter_code,notes,active,service_type,auth_type,secret_ref,mode,request_config,response_config,headers_config,connection_status,last_checked_at,last_error,supports_idempotency,webhook_secret_ref")
+      .neq("code", ASWAD_PROVIDER_CODE)
       .order("id", { ascending: false }),
     sb.rpc("admin_list_provider_jobs", { p_status: null, p_limit: 100 }),
   ]);

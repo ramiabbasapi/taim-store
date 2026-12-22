@@ -10,7 +10,7 @@ export default async function AdminPaymentMethods() {
   const { sb } = await requirePermission("finance.manage");
   const [{ data: methodData, error }, { data: providerData }] = await Promise.all([
     (async () => { const cols = "id,name,head,emoji,currency,min_amount,max_amount,fee_percent,account_info,instructions_ar,payment_mode,provider_id,integration_code,payment_config,active,sort"; const first = await sb.from("topup_methods").select(cols + ",image_url").order("sort").order("id"); return first.error ? sb.from("topup_methods").select(cols).order("sort").order("id") : first; })(),
-    sb.from("providers").select("id,name,code,active,mode,supports_idempotency,webhook_secret_ref").order("name"),
+    sb.from("providers").select("id,name,code,active,mode,supports_idempotency,webhook_secret_ref").neq("code", "aswad_topup").order("name"),
   ]);
   const methods = methodData as PaymentMethodRow[] | null;
   const providers = providerData as ProviderRow[] | null;
