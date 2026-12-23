@@ -2,13 +2,18 @@ import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAswadSnapshot } from "@/lib/aswad";
 import { findAswadProviderId } from "../../../../workers/aswad-catalog-sync.mjs";
-import { saveAswadOverride, syncAswad, testAswadConnection } from "../aswad/actions";
+import { saveAswadOverride, setStorefrontSource, syncAswad, testAswadConnection } from "../aswad/actions";
 
 type AswadProduct = { id: number; external_product_id: string; name: string; raw_meta: Record<string, unknown> | null };
 
 export default async function AswadProviderPanel() {
   const db = supabaseAdmin();
-  const [providerId, snapshot] = await Promise.all([findAswadProviderId(db), getAswadSnapshot()]);
+  const [providerId, snapshot, sourceResult] = await Promise.all([
+    findAswadProviderId(db),
+    getAswadSnapshot(),
+    db.from("settings").select("value").eq("key", "storefront_source").maybeSingle(),
+  ]);
+  const storefrontSource = sourceResult.data?.value === "aswad" ? "aswad" : "taim";
   let provider: { connection_status: string; last_checked_at: string | null; last_error: string | null } | null = null;
   let imported = 0;
   let products: AswadProduct[] = [];
@@ -36,6 +41,18 @@ export default async function AswadProviderPanel() {
         <p className="mt-1 text-sm text-muted">مزود كتالوج للقراءة والاستيراد فقط. لا يتم إرسال طلبات شراء تلقائية إلى ASWAD.</p>
       </div>
       <span className={`rounded-full px-3 py-1 text-xs ${provider?.connection_status === "ok" ? "bg-emerald-500/15 text-emerald-400" : provider?.connection_status === "failed" ? "bg-red-500/10 text-red-400" : "bg-slate-500/15 text-muted"}`}>{provider?.connection_status === "ok" ? "متصل" : provider?.connection_status === "failed" ? "فشل الاتصال" : "لم يُختبر"}</span>
+    </div>
+    <div className="rounded-xl border border-line p-3 space-y-2">
+      <h3 className="font-semibold">مصدر المنتجات المعروضة في المتجر</h3>
+      <p className="text-xs text-muted">يظل TAIM هو المصدر الافتراضي. لن يتم التحويل إلى ASWAD إلا بعد استيراد كتالوجه بنجاح.</p>
+      <form action={setStorefrontSource} className="flex flex-wrap items-center gap-2">
+        <select name="source" defaultValue={storefrontSource} className="field min-w-48">
+          <option value="taim">منتجات وأقسام TAIM</option>
+          <option value="aswad">منتجات وأقسام ASWAD</option>
+        </select>
+        <button className="rounded-lg border border-line px-3 py-2 text-sm font-semibold hover:border-acc">حفظ مصدر العرض</button>
+      </form>
+      <p className="text-xs text-muted">المصدر الحالي: <b>{storefrontSource === "aswad" ? "ASWAD" : "TAIM"}</b></p>
     </div>
     <div className="grid gap-2 text-sm sm:grid-cols-3">
       <p>الأقسام المستوردة: <b>{snapshot?.counts.categories ?? 0}</b></p>
