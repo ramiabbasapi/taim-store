@@ -189,6 +189,15 @@ export function parseAswadCatalog(payload) {
     return ids.length === 1 ? ids[0] : null;
   };
 
+  // Products embedded in the nested tree inherit their exact leaf-category ID. Prefer
+  // that relationship whenever the flat product row omits or carries a stale category ID.
+  const treeProductCategory = new Map();
+  for (const product of tree.products) {
+    const id = toId(product?.id);
+    const categoryId = toId(product?.category_id);
+    if (id && categoryId) treeProductCategory.set(id, categoryId);
+  }
+
   const products = [];
   const seenProducts = new Set();
   const note = (externalId, reason, details = {}) => {
@@ -201,7 +210,12 @@ export function parseAswadCatalog(payload) {
     if (seenProducts.has(externalId)) throw new AswadError(`ASWAD catalog repeats product ${externalId}`);
     seenProducts.add(externalId);
     const suppliedCategoryId = toId(raw.category_id ?? raw.parent_id);
-    const categoryId = suppliedCategoryId && categoryIds.has(suppliedCategoryId) ? suppliedCategoryId : uniqueNameId(raw.category_name);
+    const nestedCategoryId = treeProductCategory.get(externalId) ?? null;
+    const categoryId = suppliedCategoryId && categoryIds.has(suppliedCategoryId)
+      ? suppliedCategoryId
+      : nestedCategoryId && categoryIds.has(nestedCategoryId)
+        ? nestedCategoryId
+        : uniqueNameId(raw.category_name);
     const classified = categoryId !== null;
     const cost = typeof raw.price === 'number' || (typeof raw.price === 'string' && raw.price.trim()) ? Number(raw.price) : NaN;
     const goodPrice = Number.isFinite(cost) && cost >= 0 && cost < 1e12;
