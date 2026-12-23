@@ -22,14 +22,13 @@ export default async function AswadProviderPanel() {
     imported = count.count ?? 0;
     products = (list.data ?? []) as AswadProduct[];
   }
-  const gallery = await Promise.all(["products", "categories", "brand"].map(async (folder) => {
+  const images = products.length ? (await Promise.all(["products", "categories", "brand"].map(async (folder) => {
     const { data } = await db.storage.from("product-images").list(`media/${folder}`, { limit: 100, sortBy: { column: "created_at", order: "desc" } });
     return (data ?? []).filter((file) => file.id && /\.(png|jpe?g|webp)$/i.test(file.name)).map((file) => ({
       name: file.name,
       url: db.storage.from("product-images").getPublicUrl(`media/${folder}/${file.name}`).data.publicUrl,
     }));
-  }));
-  const images = gallery.flat();
+  }))).flat() : [];
   return <section className="space-y-3 rounded-2xl border border-line bg-panel p-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
