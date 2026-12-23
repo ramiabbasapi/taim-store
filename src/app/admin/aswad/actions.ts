@@ -44,7 +44,7 @@ async function run(mode: "test" | "sync") {
         message = "نجح Ping وProfile: الخادم متاح والتوكن صالح. لم يتم استيراد أو تعديل أي منتج.";
       }
       await db.from("providers").update({ connection_status: "ok", last_checked_at: new Date().toISOString(), last_error: null }).eq("id", providerId);
-      if (d) console.info("ASWAD", mode, "ok", JSON.stringify({ ...d, samples: d.samples.length }));
+      if (d) console.info("ASWAD", mode, "ok", JSON.stringify(d));
     } catch (error) {
       await db.from("providers").update({ connection_status: "failed", last_checked_at: new Date().toISOString(), last_error: (error as Error).message.slice(0, 500) }).eq("id", providerId);
       throw error;
