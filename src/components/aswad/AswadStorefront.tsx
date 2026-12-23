@@ -35,7 +35,7 @@ async function Tiles({ products }: { products: AswadPublicProduct[] }) {
 const toCard = (c: { id: number; name: string }) => ({ id: c.id, title: c.name, emoji: "🗂️", c1: null, c2: null });
 
 export async function AswadHome() {
-  const [{ t }, s, snapshot, latest] = await Promise.all([getT(), getSettings(), getAswadSnapshot(), listAswadProducts({ size: 12 })]);
+  const [{ t }, s, snapshot] = await Promise.all([getT(), getSettings(), getAswadSnapshot()]);
   const roots = (snapshot?.categories ?? []).filter((c) => c.parentId === null);
   return (
     <div>
@@ -43,7 +43,6 @@ export async function AswadHome() {
       <SearchPill placeholder={t("بحث عن خدمة أو لعبة")} />
       <div className="section-head"><h2>{t("الأقسام")}</h2><Link href="/products?all=1">{t("جميع المنتجات")}</Link></div>
       {roots.length ? <div className="cat-grid">{roots.map((c) => <CategoryCard key={c.id} c={toCard(c)} />)}</div> : <Empty emoji="🗂️" title={t("لا توجد أقسام بعد")} hint="" />}
-      {latest.products.length > 0 && <><div className="section-head"><h2>{t("جميع المنتجات")}</h2><Link href="/products?all=1">{t("المزيد")}</Link></div><Tiles products={latest.products} /></>}
     </div>
   );
 }
