@@ -37,7 +37,7 @@ async function getOnce(path, { token, fetchImpl, timeoutMs }) {
   try {
     response = await fetchImpl(new URL(path, ASWAD_BASE_URL), {
       method: 'GET',
-      headers: { accept: 'application/json', 'api-token': token },
+      headers: { accept: 'application/json', ...(token ? { 'api-token': token } : {}) },
       redirect: 'error',
       cache: 'no-store',
       signal: controller.signal,
@@ -70,11 +70,12 @@ async function getOnce(path, { token, fetchImpl, timeoutMs }) {
 
 /** Read-only GET with bounded retry. Non-GET operations are not supported on purpose. */
 export async function aswadGet(path, {
-  token = process.env[ASWAD_TOKEN_ENV], fetchImpl = fetch, timeoutMs = 30_000, attempts = 3,
+  token = process.env[ASWAD_TOKEN_ENV], fetchImpl = fetch, timeoutMs = 30_000, attempts = 3, allowAnonymous = false,
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 } = {}) {
-  if (!token) throw new AswadError(`${ASWAD_TOKEN_ENV} is not configured on this server`);
   if (!/^\/client\/api\/(ping|profile|catalog|tree|categories\/all|products)$/.test(path)) throw new AswadError('ASWAD path is not an allowed read-only route');
+  if (!token && !(path === '/client/api/ping' && allowAnonymous)) throw new AswadError(`${ASWAD_TOKEN_ENV} is not configured on this server`);
+  if (allowAnonymous && path !== '/client/api/ping') throw new AswadError('Anonymous access is only allowed for the ASWAD ping route');
   for (let attempt = 1; ; attempt += 1) {
     try {
       return await getOnce(path, { token, fetchImpl, timeoutMs });
@@ -100,16 +101,27 @@ function flattenTree(nodes, parentId = null, out = { categories: [], products: [
   return out;
 }
 
-/** Fetch the complete catalog. Uses /catalog; falls back to /categories/all + /products if the route is missing. */
-export async function fetchAswadCatalog(options) {
-  try {
-    return await aswadGet('/client/api/catalog', options);
-  } catch (error) {
-    if (error.status !== 404) throw error;
-    const categories = await aswadGet('/client/api/categories/all', options);
-    const products = await aswadGet('/client/api/products', options);
-    return { status: 'OK', flat_categories: categories.categories, categories_count: categories.count, products };
+/** Fetch categories and products independently. This avoids the large nested /catalog response. */
+function extractList(payload, keys) {
+  if (Array.isArray(payload)) return payload;
+  if (!isObject(payload)) return null;
+  for (const key of keys) if (Array.isArray(payload[key])) return payload[key];
+  if (isObject(payload.data)) {
+    for (const key of keys) if (Array.isArray(payload.data[key])) return payload.data[key];
   }
+  return null;
+}
+
+export async function fetchAswadCatalog(options = {}) {
+  const categoriesPayload = await aswadGet('/client/api/categories/all', options);
+  const productsPayload = await aswadGet('/client/api/products', options);
+  const categories = extractList(categoriesPayload, ['categories', 'data', 'items']);
+  const products = extractList(productsPayload, ['products', 'data', 'items']);
+  if (!categories || !products) throw new AswadError('ASWAD categories/products response has an unexpected shape');
+  return {
+    status: 'OK', flat_categories: categories, categories_count: categories.length,
+    products, products_count: products.length,
+  };
 }
 
 const toId = (value) => (/^[1-9][0-9]{0,14}$/.test(String(value ?? '')) ? Number(value) : null);
