@@ -32,7 +32,7 @@ async function run(mode: "test" | "sync") {
     try {
       let d: ReturnType<typeof parseAswadCatalog>["diagnostics"] | null = null;
       if (mode === "sync") {
-        const parsed = parseAswadCatalog(await fetchAswadCatalog({ timeoutMs: 25_000, attempts: 1 }));
+        const parsed = parseAswadCatalog(await fetchAswadCatalog({ timeoutMs: 60_000, attempts: 1 }));
         d = parsed.diagnostics;
         const { counts } = await syncAswadCatalog(db, parsed, { batchSize: 50 });
         message = `تم الاستيراد: ${counts.categories} قسم، ${counts.products} منتج، ${counts.visible} ظاهر، ${counts.removed} أُخفي.`;
