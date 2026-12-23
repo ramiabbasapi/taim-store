@@ -182,7 +182,7 @@ test('ASWAD sync is idempotent, isolated from TAIM tables and keeps admin overri
 
 test('ASWAD public view never exposes supplier cost and source defaults to TAIM', () => {
   const view = toPublicProduct({ external_product_id: '10', name: 'x', cost_price: 3, raw_catalog: { cost: 3, available: true, categoryId: 2 }, raw_meta: {} });
-  assert.deepEqual(view, { id: '10', name: 'x', categoryId: 2, available: true, image: null, price: null });
+  assert.deepEqual(view, { id: '10', name: 'x', categoryId: 2, available: true, image: null, price: null, productType: null, params: [], inputSchema: [], qtyValues: null });
   for (const value of [undefined, '', 'taim', 'ASWAD', 'both']) assert.equal(resolveSource(value), 'taim');
   assert.equal(resolveSource('aswad'), 'aswad');
 });
