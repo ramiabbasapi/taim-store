@@ -92,11 +92,13 @@ function flattenTree(nodes, parentId = null, out = { categories: [], products: [
   if (depth > MAX_DEPTH) throw new AswadError('ASWAD category tree is nested too deeply');
   for (const node of Array.isArray(nodes) ? nodes : []) {
     if (!isObject(node)) continue;
-    out.categories.push({ ...node, parent_id: node.parent_id ?? parentId });
+    // Nested tree structure is authoritative when flat parent_id values are stale.
+    const nestedParent = parentId ?? toId(node.parent_id);
+    out.categories.push({ ...node, parent_id: nestedParent });
     for (const product of Array.isArray(node.products) ? node.products : []) {
       if (isObject(product)) out.products.push({ ...product, category_id: product.category_id ?? node.id });
     }
-    flattenTree(node.categories, node.id, out, depth + 1);
+    flattenTree(node.categories, toId(node.id), out, depth + 1);
   }
   return out;
 }
@@ -131,7 +133,8 @@ function safeJson(value) {
 export function parseAswadCatalog(payload) {
   if (!isObject(payload) || payload.status !== 'OK') throw new AswadError('ASWAD catalog response has an unexpected shape (status is not OK)');
   const tree = flattenTree(payload.categories);
-  const rawCategories = Array.isArray(payload.flat_categories) ? payload.flat_categories : tree.categories;
+  const flatCategories = Array.isArray(payload.flat_categories) ? payload.flat_categories : [];
+  const rawCategories = flatCategories.length ? flatCategories : tree.categories;
   const rawProducts = Array.isArray(payload.products) ? payload.products : tree.products;
   if (!rawCategories.length || !rawProducts.length) throw new AswadError('ASWAD catalog is empty; nothing was changed');
   if (rawCategories.length > MAX_ITEMS || rawProducts.length > MAX_ITEMS) throw new AswadError('ASWAD catalog exceeds the item limit');
@@ -150,9 +153,19 @@ export function parseAswadCatalog(payload) {
     if (byId.has(id)) throw new AswadError(`ASWAD catalog repeats category ${id}`);
     byId.set(id, { id, parentId: toId(raw.parent_id), name });
   }
+
+  // Merge hierarchy from the nested tree over the flat list. The flat list provides
+  // completeness, while nested parent-child links are the reliable hierarchy.
+  for (const raw of tree.categories) {
+    const id = toId(raw?.id);
+    const name = cleanName(raw?.name);
+    if (!id || !name) continue;
+    byId.set(id, { id, name, parentId: toId(raw.parent_id) });
+  }
+
   const reachesRoot = (category) => {
     const seen = new Set();
-    for (let node = category; node; node = byId.get(node.parentId)) {
+    for (let node = category; node; node = node.parentId === null ? null : byId.get(node.parentId)) {
       if (node.parentId === null) return true;
       if (seen.has(node.id)) return false;
       seen.add(node.id);
@@ -163,40 +176,52 @@ export function parseAswadCatalog(payload) {
   diagnostics.orphanCategories = byId.size - categories.length;
   const categoryIds = new Set(categories.map((c) => c.id));
 
+  // If a product ID is stale/missing, use category_name only when it maps uniquely.
+  const nameToIds = new Map();
+  for (const category of categories) {
+    const key = cleanName(category.name).toLocaleLowerCase();
+    const ids = nameToIds.get(key) ?? [];
+    ids.push(category.id);
+    nameToIds.set(key, ids);
+  }
+  const uniqueNameId = (name) => {
+    const ids = nameToIds.get(cleanName(name).toLocaleLowerCase()) ?? [];
+    return ids.length === 1 ? ids[0] : null;
+  };
+
   const products = [];
   const seenProducts = new Set();
-  const note = (externalId, reason) => { if (diagnostics.samples.length < 20) diagnostics.samples.push({ id: externalId, reason }); };
+  const note = (externalId, reason, details = {}) => {
+    if (diagnostics.samples.length < 20) diagnostics.samples.push({ id: externalId, reason, ...details });
+  };
   for (const raw of rawProducts) {
     const externalId = toId(raw?.id);
     const name = cleanName(raw?.name);
     if (!externalId || !name) { diagnostics.invalidProducts += 1; continue; }
     if (seenProducts.has(externalId)) throw new AswadError(`ASWAD catalog repeats product ${externalId}`);
     seenProducts.add(externalId);
-    const categoryId = toId(raw.category_id ?? raw.parent_id);
-    const classified = categoryIds.has(categoryId);
+    const suppliedCategoryId = toId(raw.category_id ?? raw.parent_id);
+    const categoryId = suppliedCategoryId && categoryIds.has(suppliedCategoryId) ? suppliedCategoryId : uniqueNameId(raw.category_name);
+    const classified = categoryId !== null;
     const cost = typeof raw.price === 'number' || (typeof raw.price === 'string' && raw.price.trim()) ? Number(raw.price) : NaN;
     const goodPrice = Number.isFinite(cost) && cost >= 0 && cost < 1e12;
     const currency = String(raw.currency ?? '').toUpperCase();
-    if (!classified) { diagnostics.unclassified += 1; note(externalId, 'unclassified'); }
+    if (!classified) {
+      diagnostics.unclassified += 1;
+      note(externalId, 'unclassified', { categoryId: suppliedCategoryId, categoryName: cleanName(raw.category_name) });
+    }
     if (!goodPrice) { diagnostics.badPrice += 1; note(externalId, 'invalid price'); }
     if (currency !== 'USD') { diagnostics.badCurrency += 1; note(externalId, 'unsupported currency'); }
     products.push({
-      externalId,
-      name,
-      categoryId: classified ? categoryId : null,
-      cost: goodPrice ? cost : null,
-      currency: currency === 'USD' ? 'USD' : null,
-      available: isAvailable(raw.available),
-      visible: classified && goodPrice && currency === 'USD',
+      externalId, name, categoryId: classified ? categoryId : null,
+      cost: goodPrice ? cost : null, currency: currency === 'USD' ? 'USD' : null,
+      available: isAvailable(raw.available), visible: classified && goodPrice && currency === 'USD',
       productType: typeof raw.product_type === 'string' ? raw.product_type.slice(0, 40) : null,
-      params: stringList(raw.params),
-      inputSchema: safeJson(raw.input_schema),
-      qtyValues: safeJson(raw.qty_values),
+      params: stringList(raw.params), inputSchema: safeJson(raw.input_schema), qtyValues: safeJson(raw.qty_values),
     });
   }
   return { categories, products, diagnostics };
 }
-
 export const newAswadOrderUuid = () => randomUUID();
 
 function assertQuantity(qty, qtyValues) {
