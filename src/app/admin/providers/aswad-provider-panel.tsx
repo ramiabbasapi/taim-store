@@ -52,19 +52,14 @@ export default async function AswadProviderPanel() {
     </div>
     <p className="text-xs text-muted">صور المورد لا تُستورد. صور وأسعار TAIM المخصصة محفوظة بشكل مستقل عن بيانات المزامنة.</p>
     {products.length > 0 && <div className="space-y-2 border-t border-line pt-3">
-      <h3 className="font-semibold">تخصيص صورة وسعر TAIM للمنتجات (أول 25 منتجاً)</h3>
-      {products.map((product) => {
-        const currentImage = typeof product.raw_meta?.taim_image_url === "string" ? product.raw_meta.taim_image_url : "";
-        return <details key={product.id} className="rounded-xl border border-line p-3">
-          <summary className="cursor-pointer text-sm font-semibold">{product.name} <span className="text-xs text-muted">#{product.external_product_id}</span></summary>
-          <form action={saveAswadOverride} className="mt-3 grid gap-3 sm:grid-cols-2">
-            <input type="hidden" name="product" value={product.external_product_id}/>
-            <label className="text-sm">سعر البيع بالدولار<input name="price" type="number" min="0.000001" step="0.000001" defaultValue={String(product.raw_meta?.taim_price_usd ?? "")} className="field mt-1"/></label>
-            <label className="text-sm">صورة TAIM<select name="image_url" defaultValue={currentImage} className="field mt-1"><option value="">صورة محايدة بدون تخصيص</option>{images.map((image) => <option key={image.url} value={image.url}>{image.name}</option>)}</select></label>
-            <button className="rounded-lg bg-acc px-4 py-2 text-sm font-bold text-white sm:col-span-2">حفظ تخصيص المنتج</button>
-          </form>
-        </details>;
-      })}
+      <h3 className="font-semibold">تخصيص صورة وسعر TAIM</h3>
+      <form action={saveAswadOverride} className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm sm:col-span-2">المنتج<select name="product" required className="field mt-1">{products.map((product) => <option key={product.id} value={product.external_product_id}>{product.name} · #{product.external_product_id}</option>)}</select></label>
+        <label className="text-sm">سعر البيع بالدولار<input name="price" type="number" min="0.000001" step="0.000001" placeholder="أدخل سعر البيع" className="field mt-1"/></label>
+        <label className="text-sm">صورة TAIM<select name="image_url" className="field mt-1"><option value="">صورة محايدة بدون تخصيص</option>{images.map((image) => <option key={image.url} value={image.url}>{image.name}</option>)}</select></label>
+        <p className="text-xs text-muted sm:col-span-2">تُطبّق القيم على المنتج المختار فقط. اترك السعر فارغاً لإزالة سعر البيع المخصص.</p>
+        <button className="rounded-lg bg-acc px-4 py-2 text-sm font-bold text-white sm:col-span-2">حفظ تخصيص المنتج</button>
+      </form>
     </div>}
   </section>;
 }
