@@ -73,7 +73,7 @@ export async function aswadGet(path, {
   token = process.env[ASWAD_TOKEN_ENV], fetchImpl = fetch, timeoutMs = 30_000, attempts = 3, allowAnonymous = false,
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 } = {}) {
-  if (!/^\/client\/api\/(ping|profile|catalog|tree|categories\/all|products)$/.test(path)) throw new AswadError('ASWAD path is not an allowed read-only route');
+  if (!/^\/client\/api\/(ping|profile|catalog|tree|categories\/all|products|products-wrapped)$/.test(path)) throw new AswadError('ASWAD path is not an allowed read-only route');
   if (!token && !(path === '/client/api/ping' && allowAnonymous)) throw new AswadError(`${ASWAD_TOKEN_ENV} is not configured on this server`);
   if (allowAnonymous && path !== '/client/api/ping') throw new AswadError('Anonymous access is only allowed for the ASWAD ping route');
   for (let attempt = 1; ; attempt += 1) {
@@ -114,13 +114,14 @@ function extractList(payload, keys) {
 
 export async function fetchAswadCatalog(options = {}) {
   const categoriesPayload = await aswadGet('/client/api/categories/all', options);
-  const productsPayload = await aswadGet('/client/api/products', options);
+  const productsPayload = await aswadGet('/client/api/products-wrapped', options);
   const categories = extractList(categoriesPayload, ['categories', 'data', 'items']);
   const products = extractList(productsPayload, ['products', 'data', 'items']);
   if (!categories || !products) throw new AswadError('ASWAD categories/products response has an unexpected shape');
   return {
-    status: 'OK', flat_categories: categories, categories_count: categories.length,
-    products, products_count: products.length,
+    status: 'OK', flat_categories: categories,
+    categories_count: Number(categoriesPayload?.count ?? categories.length),
+    products, products_count: Number(productsPayload?.count ?? products.length),
   };
 }
 
