@@ -30,9 +30,10 @@ async function run(mode: "test" | "sync") {
   try {
     const providerId = await ensureAswadProvider(db);
     try {
-      const d = mode === "sync" ? parseAswadCatalog(await fetchAswadCatalog({ timeoutMs: 90_000, attempts: 1 })).diagnostics : null;
-      if (mode === "sync" && d) {
+      let d: ReturnType<typeof parseAswadCatalog>["diagnostics"] | null = null;
+      if (mode === "sync") {
         const parsed = parseAswadCatalog(await fetchAswadCatalog({ timeoutMs: 90_000, attempts: 1 }));
+        d = parsed.diagnostics;
         const { counts } = await syncAswadCatalog(db, parsed, { batchSize: 50 });
         message = `تم الاستيراد: ${counts.categories} قسم، ${counts.products} منتج، ${counts.visible} ظاهر، ${counts.removed} أُخفي.`;
         const { error: auditError } = await sb.rpc("admin_log_provider_action", { p_action: "provider_catalog_synced", p_details: { provider_id: providerId, products_count: counts.products } });
