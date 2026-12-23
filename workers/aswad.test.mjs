@@ -76,6 +76,32 @@ test('ASWAD nested tree repairs flat parent links and resolves products by uniqu
   assert.equal(parsed.diagnostics.unclassified, 0);
 });
 
+test('ASWAD nested tree overrides stale root parents and stale product category IDs', () => {
+  const fixture = {
+    status: 'OK', categories_count: 2, products_count: 2,
+    categories: [{
+      id: 100, name: 'Root', parent_id: 999,
+      categories: [{ id: 101, name: 'Subcategory', parent_id: 999, categories: [], products: [
+        { id: 501, name: 'Top up', category_id: 100 },
+      ] }],
+      products: [{ id: 502, name: 'Gift card', category_id: 999 }],
+    }],
+    flat_categories: [
+      { id: 100, name: 'Root', parent_id: 999 },
+      { id: 101, name: 'Subcategory', parent_id: 999 },
+    ],
+    products: [
+      { id: 501, name: 'Top up', price: 1, currency: 'USD', category_id: 100, available: true, product_type: 'amount' },
+      { id: 502, name: 'Gift card', price: 2, currency: 'USD', category_id: 999, available: true, product_type: 'package' },
+    ],
+  };
+  const parsed = parseAswadCatalog(fixture);
+  assert.deepEqual(parsed.categories.map((c) => [c.id, c.parentId]), [[100, null], [101, 100]]);
+  assert.deepEqual(parsed.products.map((p) => p.categoryId), [101, 100]);
+  assert.equal(parsed.diagnostics.orphanCategories, 0);
+  assert.equal(parsed.diagnostics.unclassified, 0);
+});
+
 test('ASWAD parsing rejects truncated, empty and duplicate catalogs', () => {
   assert.throws(() => parseAswadCatalog({ ...payload(), products_count: 9 }), /incomplete/);
   assert.throws(() => parseAswadCatalog({ status: 'OK', flat_categories: [], products: [] }), /empty/);
