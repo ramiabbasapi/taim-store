@@ -32,15 +32,16 @@ async function run(mode: "test" | "sync") {
     try {
       let d: ReturnType<typeof parseAswadCatalog>["diagnostics"] | null = null;
       if (mode === "sync") {
-        const parsed = parseAswadCatalog(await fetchAswadCatalog({ timeoutMs: 90_000, attempts: 1 }));
+        const parsed = parseAswadCatalog(await fetchAswadCatalog({ timeoutMs: 25_000, attempts: 1 }));
         d = parsed.diagnostics;
         const { counts } = await syncAswadCatalog(db, parsed, { batchSize: 50 });
         message = `تم الاستيراد: ${counts.categories} قسم، ${counts.products} منتج، ${counts.visible} ظاهر، ${counts.removed} أُخفي.`;
         const { error: auditError } = await sb.rpc("admin_log_provider_action", { p_action: "provider_catalog_synced", p_details: { provider_id: providerId, products_count: counts.products } });
         if (auditError) message += " (تعذر تسجيل العملية في سجل الإدارة)";
       } else {
-        await aswadGet("/client/api/profile", { timeoutMs: 15000, attempts: 1 });
-        message = "الاتصال مع ASWAD سليم. لم يتم استيراد أو تعديل أي منتج.";
+        await aswadGet("/client/api/ping", { allowAnonymous: true, timeoutMs: 8_000, attempts: 1 });
+        await aswadGet("/client/api/profile", { timeoutMs: 12_000, attempts: 1 });
+        message = "نجح Ping وProfile: الخادم متاح والتوكن صالح. لم يتم استيراد أو تعديل أي منتج.";
       }
       await db.from("providers").update({ connection_status: "ok", last_checked_at: new Date().toISOString(), last_error: null }).eq("id", providerId);
       if (d) console.info("ASWAD", mode, "ok", JSON.stringify({ ...d, samples: d.samples.length }));
