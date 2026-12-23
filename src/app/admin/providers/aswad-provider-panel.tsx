@@ -48,7 +48,7 @@ export default async function AswadProviderPanel() {
     <div className="flex flex-wrap gap-2">
       <form action={testAswadConnection}><button className="rounded-lg border border-line px-3 py-2 text-sm font-semibold hover:border-acc">اختبار الاتصال</button></form>
       <form action={syncAswad}><button className="rounded-lg bg-acc px-4 py-2 text-sm font-bold text-white">استيراد / تحديث منتجات ASWAD</button></form>
-      <Link href="/admin/provider-catalog?provider=aswad" className="rounded-lg border border-line px-3 py-2 text-sm">فتح كتالوج الخدمات</Link>
+      <Link href="/admin/provider-catalog" className="rounded-lg border border-line px-3 py-2 text-sm">فتح كتالوج الخدمات</Link>
     </div>
     <p className="text-xs text-muted">صور المورد لا تُستورد. صور وأسعار TAIM المخصصة محفوظة بشكل مستقل عن بيانات المزامنة.</p>
     {products.length > 0 && <div className="space-y-2 border-t border-line pt-3">
