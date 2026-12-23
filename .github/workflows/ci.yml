@@ -26,5 +26,8 @@ jobs:
       - run: npm run check:worker
       - run: npm test
       - run: npm run typecheck
+        if: always()
       - run: npm run lint
+        if: always()
       - run: npm run build
+        if: always()
