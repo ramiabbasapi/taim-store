@@ -101,28 +101,13 @@ function flattenTree(nodes, parentId = null, out = { categories: [], products: [
   return out;
 }
 
-/** Fetch categories and products independently. This avoids the large nested /catalog response. */
-function extractList(payload, keys) {
-  if (Array.isArray(payload)) return payload;
-  if (!isObject(payload)) return null;
-  for (const key of keys) if (Array.isArray(payload[key])) return payload[key];
-  if (isObject(payload.data)) {
-    for (const key of keys) if (Array.isArray(payload.data[key])) return payload.data[key];
-  }
-  return null;
-}
-
+/** Use ASWAD's documented one-request full-catalog endpoint to avoid separate slow calls. */
 export async function fetchAswadCatalog(options = {}) {
-  const categoriesPayload = await aswadGet('/client/api/categories/all', options);
-  const productsPayload = await aswadGet('/client/api/products-wrapped', options);
-  const categories = extractList(categoriesPayload, ['categories', 'data', 'items']);
-  const products = extractList(productsPayload, ['products', 'data', 'items']);
-  if (!categories || !products) throw new AswadError('ASWAD categories/products response has an unexpected shape');
-  return {
-    status: 'OK', flat_categories: categories,
-    categories_count: Number(categoriesPayload?.count ?? categories.length),
-    products, products_count: Number(productsPayload?.count ?? products.length),
-  };
+  const payload = await aswadGet('/client/api/catalog', options);
+  if (!isObject(payload) || payload.status !== 'OK') {
+    throw new AswadError('ASWAD full catalog returned an unexpected response');
+  }
+  return payload;
 }
 
 const toId = (value) => (/^[1-9][0-9]{0,14}$/.test(String(value ?? '')) ? Number(value) : null);
