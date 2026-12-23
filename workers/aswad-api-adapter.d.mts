@@ -1,5 +1,6 @@
 export const ASWAD_BASE_URL: string;
 export const ASWAD_TOKEN_ENV: string;
+export function aswadGet(path: string, options?: { token?: string; fetchImpl?: typeof fetch; timeoutMs?: number; attempts?: number; allowAnonymous?: boolean; sleep?: (ms: number) => Promise<void> }): Promise<unknown>;
 export function fetchAswadCatalog(options?: Record<string, unknown>): Promise<unknown>;
 export function parseAswadCatalog(payload: unknown): ParsedAswadCatalog;
 export type AswadCategory = { id: number; parentId: number | null; name: string };
