@@ -4,12 +4,12 @@ import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAswadSnapshot } from "@/lib/aswad";
-import { fetchAswadCatalog, parseAswadCatalog } from "../../../../workers/aswad-api-adapter.mjs";
+import { aswadGet, fetchAswadCatalog, parseAswadCatalog } from "../../../../workers/aswad-api-adapter.mjs";
 import { SOURCE_KEY, ensureAswadProvider, findAswadProviderId, resolveSource, syncAswadCatalog } from "../../../../workers/aswad-catalog-sync.mjs";
 
 // Production redacts thrown server-action messages, so outcomes are passed back in the URL.
 function back(message: string, ok = false): never {
-  redirect(`/admin/aswad?${new URLSearchParams({ [ok ? "ok" : "error"]: message.slice(0, 400) })}`);
+  redirect(`/admin/providers?${new URLSearchParams({ [ok ? "aswad_ok" : "aswad_error"]: message.slice(0, 400) })}`);
 }
 
 export async function setStorefrontSource(formData: FormData) {
@@ -30,18 +30,20 @@ async function run(mode: "test" | "sync") {
   try {
     const providerId = await ensureAswadProvider(db);
     try {
-      const parsed = parseAswadCatalog(await fetchAswadCatalog());
-      const d = parsed.diagnostics;
+      let d: ReturnType<typeof parseAswadCatalog>["diagnostics"] | null = null;
       if (mode === "sync") {
-        const { counts } = await syncAswadCatalog(db, parsed);
+        const parsed = parseAswadCatalog(await fetchAswadCatalog({ timeoutMs: 90_000, attempts: 1 }));
+        d = parsed.diagnostics;
+        const { counts } = await syncAswadCatalog(db, parsed, { batchSize: 50 });
         message = `تم الاستيراد: ${counts.categories} قسم، ${counts.products} منتج، ${counts.visible} ظاهر، ${counts.removed} أُخفي.`;
         const { error: auditError } = await sb.rpc("admin_log_provider_action", { p_action: "provider_catalog_synced", p_details: { provider_id: providerId, products_count: counts.products } });
         if (auditError) message += " (تعذر تسجيل العملية في سجل الإدارة)";
       } else {
-        message = `الاتصال سليم: ${d.sourceCategories} قسم، ${d.sourceProducts} منتج، ${d.unclassified} غير مصنف. لم يُحفظ شيء.`;
+        await aswadGet("/client/api/profile", { timeoutMs: 15000, attempts: 1 });
+        message = "الاتصال مع ASWAD سليم. لم يتم استيراد أو تعديل أي منتج.";
       }
       await db.from("providers").update({ connection_status: "ok", last_checked_at: new Date().toISOString(), last_error: null }).eq("id", providerId);
-      console.info("ASWAD", mode, "ok", JSON.stringify({ ...d, samples: d.samples.length }));
+      if (d) console.info("ASWAD", mode, "ok", JSON.stringify({ ...d, samples: d.samples.length }));
     } catch (error) {
       await db.from("providers").update({ connection_status: "failed", last_checked_at: new Date().toISOString(), last_error: (error as Error).message.slice(0, 500) }).eq("id", providerId);
       throw error;
@@ -50,6 +52,9 @@ async function run(mode: "test" | "sync") {
     failure = (error as Error).message;
     console.error("ASWAD", mode, "failed:", failure);
   }
+  revalidatePath("/admin/providers");
+  revalidatePath("/admin/provider-catalog");
+  revalidatePath("/admin/mapping");
   revalidatePath("/", "layout");
   back(failure || message, !failure);
 }
@@ -76,6 +81,7 @@ export async function saveAswadOverride(formData: FormData) {
   const meta = { ...((row.raw_meta ?? {}) as Record<string, unknown>), taim_image_url: image || null, taim_price_usd: price };
   const { error: updateError } = await db.from("provider_products").update({ raw_meta: meta }).eq("id", row.id);
   if (updateError) back("تعذر حفظ التعديل.");
+  revalidatePath("/admin/providers");
   revalidatePath("/", "layout");
   back("تم حفظ صورة وسعر المنتج.", true);
 }

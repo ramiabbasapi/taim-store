@@ -18,7 +18,6 @@ const ITEMS = [
   ["/admin/stock-codes", "مخزون الأكواد", "⌑", "catalog.manage"],
   ["/admin/categories", "الأقسام", "◫", "catalog.manage"],
   ["/admin/providers", "مزودو API", "⌘", "providers.manage"],
-  ["/admin/aswad", "مصدر الكتالوج و ASWAD", "◍", "providers.manage"],
   ["/admin/mapping", "ربط المنتجات بالمزودين", "⇄", "catalog.manage"],
   ["/admin/payment-methods", "طرق الإيداع", "◉", "finance.manage"],
   ["/admin/deposit-eligibility", "أهلية وسائل الإيداع", "◉", "finance.manage"],
@@ -42,7 +41,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const links = ITEMS.filter((item, index) => checks[index].data === true && (item[0] !== "/admin/mapping" || (canManageProducts && canManageProviders)));
   const groups = [
     { title: t("العمليات"), paths: ["/admin/dashboard", "/admin/orders", "/admin/deposits", "/admin/withdrawals", "/admin/support", "/admin/notifications"] },
-    { title: t("الكتالوج"), paths: ["/admin/products", "/admin/provider-catalog", "/admin/stock-codes", "/admin/categories", "/admin/providers", "/admin/aswad", "/admin/mapping", "/admin/payment-methods", "/admin/deposit-eligibility", "/admin/pricing", "/admin/banners"] },
+    { title: t("الكتالوج"), paths: ["/admin/products", "/admin/provider-catalog", "/admin/stock-codes", "/admin/categories", "/admin/providers", "/admin/mapping", "/admin/payment-methods", "/admin/deposit-eligibility", "/admin/pricing", "/admin/banners"] },
     { title: t("الحسابات والإعدادات"), paths: ["/admin/users", "/admin/identity-verifications", "/admin/vip", "/admin/roles", "/admin/settings", "/admin/media", "/admin/logs"] },
   ];
   const navGroups = groups.map((group) => ({title:group.title,items:links.filter(([href])=>group.paths.includes(href)).map(([href,label,icon])=>({href,label:t(label),icon}))})).filter((group)=>group.items.length>0);
