@@ -144,7 +144,7 @@ export function parseAswadCatalog(payload) {
     }
   }
 
-  const diagnostics = { sourceCategories: rawCategories.length, sourceProducts: rawProducts.length, invalidCategories: 0, orphanCategories: 0, invalidProducts: 0, unclassified: 0, badPrice: 0, badCurrency: 0, samples: [] };
+  const diagnostics = { sourceCategories: rawCategories.length, treeCategories: tree.categories.length, treeProducts: tree.products.length, sourceProducts: rawProducts.length, invalidCategories: 0, orphanCategories: 0, invalidProducts: 0, unclassified: 0, badPrice: 0, badCurrency: 0, orphanSamples: [], samples: [] };
   const byId = new Map();
   for (const raw of rawCategories) {
     const id = toId(raw?.id);
@@ -172,8 +172,11 @@ export function parseAswadCatalog(payload) {
     }
     return false;
   };
-  const categories = [...byId.values()].filter(reachesRoot);
-  diagnostics.orphanCategories = byId.size - categories.length;
+  const allCategories = [...byId.values()];
+  const categories = allCategories.filter(reachesRoot);
+  const orphaned = allCategories.filter((category) => !reachesRoot(category));
+  diagnostics.orphanCategories = orphaned.length;
+  diagnostics.orphanSamples = orphaned.slice(0, 20).map(({ id, parentId, name }) => ({ id, parentId, name, parentExists: byId.has(parentId) }));
   const categoryIds = new Set(categories.map((c) => c.id));
 
   // If a product ID is stale/missing, use category_name only when it maps uniquely.
