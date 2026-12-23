@@ -5,8 +5,10 @@ export function fetchAswadCatalog(options?: Record<string, unknown>): Promise<un
 export function parseAswadCatalog(payload: unknown): ParsedAswadCatalog;
 export type AswadCategory = { id: number; parentId: number | null; name: string };
 export type AswadDiagnostics = {
-  sourceCategories: number; sourceProducts: number; invalidCategories: number; orphanCategories: number;
-  invalidProducts: number; unclassified: number; badPrice: number; badCurrency: number;
-  samples: { id: number; reason: string }[];
+  sourceCategories: number; treeCategories: number; treeProducts: number; sourceProducts: number;
+  invalidCategories: number; orphanCategories: number; invalidProducts: number;
+  unclassified: number; badPrice: number; badCurrency: number;
+  orphanSamples: { id: number; parentId: number | null; name: string; parentExists: boolean }[];
+  samples: { id: number; reason: string; categoryId?: number | null; categoryName?: string }[];
 };
 export type ParsedAswadCatalog = { categories: AswadCategory[]; products: unknown[]; diagnostics: AswadDiagnostics };
