@@ -59,14 +59,14 @@ test('ASWAD parsing maps categories, quarantines orphans and discards supplier m
 test('ASWAD nested tree repairs flat parent links and resolves products by unique category name', () => {
   const fixture = {
     status: 'OK', categories_count: 2, products_count: 2,
-    categories: [{ id: 1, name: 'Games', categories: [{ id: 2, name: 'PUBG', categories: [], products: [] }], products: [] }],
+    categories: [{ id: 1, name: 'Games', categories: [{ id: 2, name: 'PUBG', categories: [], products: [{ id: 21, name: 'UC extra' }] }], products: [] }],
     flat_categories: [
       { id: 1, name: 'Games', parent_id: null },
       { id: 2, name: 'PUBG', parent_id: 999 },
     ],
     products: [
       { id: 20, name: 'UC', price: 1, currency: 'USD', category_id: 2, category_name: 'PUBG', available: true },
-      { id: 21, name: 'UC extra', price: 2, currency: 'USD', category_id: 999, category_name: 'PUBG', available: true },
+      { id: 21, name: 'UC extra', price: 2, currency: 'USD', category_id: 999, available: true },
     ],
   };
   const parsed = parseAswadCatalog(fixture);
