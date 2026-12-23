@@ -106,12 +106,31 @@ export async function syncAswadCatalog(db, parsed, { now = () => new Date().toIS
 /** Customer-safe view of a stored row: no supplier cost, no supplier media. */
 export function toPublicProduct(row) {
   const price = Number(row.raw_meta?.taim_price_usd);
+  const catalog = { ...(row.raw_meta ?? {}), ...(row.raw_catalog ?? {}) };
+  const inputSchema = Array.isArray(catalog.inputSchema) ? catalog.inputSchema
+    .filter((field) => field && typeof field === 'object' && !Array.isArray(field))
+    .slice(0, 30)
+    .map((field) => ({
+      key: typeof field.key === 'string' ? field.key.slice(0, 80) : '',
+      label: typeof field.label === 'string' ? field.label.slice(0, 120) : '',
+      type: typeof field.type === 'string' ? field.type.slice(0, 40) : 'text',
+      required: field.required === true || field.required === 1 || field.required === 'true',
+    })) : [];
+  const params = Array.isArray(catalog.params)
+    ? catalog.params.filter((value) => typeof value === 'string').slice(0, 20) : [];
+  const qtyValues = Array.isArray(catalog.qtyValues)
+    ? catalog.qtyValues.slice(0, 100)
+    : catalog.qtyValues && typeof catalog.qtyValues === 'object'
+      ? { min: catalog.qtyValues.min ?? null, max: catalog.qtyValues.max ?? null }
+      : null;
   return {
     id: String(row.external_product_id),
     name: row.name,
-    categoryId: row.raw_catalog?.categoryId ?? null,
-    available: row.raw_catalog?.available === true,
+    categoryId: catalog.categoryId ?? null,
+    available: catalog.available === true,
     image: typeof row.raw_meta?.taim_image_url === 'string' ? row.raw_meta.taim_image_url : null,
     price: Number.isFinite(price) && price > 0 ? price : null,
+    productType: typeof catalog.productType === 'string' ? catalog.productType : null,
+    params, inputSchema, qtyValues,
   };
 }
