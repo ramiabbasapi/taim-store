@@ -10,7 +10,7 @@ export type AswadSnapshot = {
   diagnostics: AswadDiagnostics;
   categories: AswadCategory[];
 };
-export function syncAswadCatalog(db: unknown, parsed: ParsedAswadCatalog): Promise<AswadSnapshot>;
+export function syncAswadCatalog(db: unknown, parsed: ParsedAswadCatalog, options?: { now?: () => string; batchSize?: number }): Promise<AswadSnapshot>;
 export type AswadPublicProduct = { id: string; name: string; categoryId: number | null; available: boolean; image: string | null; price: number | null };
 export function toPublicProduct(row: unknown): AswadPublicProduct;
 export function ensureAswadProvider(db: unknown): Promise<number>;
