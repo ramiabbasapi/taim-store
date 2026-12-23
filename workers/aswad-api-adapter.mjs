@@ -45,7 +45,7 @@ async function getOnce(path, { token, fetchImpl, timeoutMs }) {
     text = await response.text();
   } catch (error) {
     // Never forward the underlying error: it may echo request details.
-    throw new AswadError(error?.name === 'AbortError' ? 'ASWAD request timed out' : 'Could not connect to ASWAD', { retryable: true });
+    throw new AswadError(error?.name === 'AbortError' ? `ASWAD request timed out (GET ${path})` : `Could not connect to ASWAD (GET ${path})`, { retryable: true });
   } finally {
     clearTimeout(timer);
   }
