@@ -92,11 +92,12 @@ function flattenTree(nodes, parentId = null, out = { categories: [], products: [
   if (depth > MAX_DEPTH) throw new AswadError('ASWAD category tree is nested too deeply');
   for (const node of Array.isArray(nodes) ? nodes : []) {
     if (!isObject(node)) continue;
-    // Nested tree structure is authoritative when flat parent_id values are stale.
-    const nestedParent = parentId ?? toId(node.parent_id);
+    // The nested tree is authoritative: top-level nodes are roots even when their
+    // flat parent_id is stale, and every embedded product belongs to its containing node.
+    const nestedParent = depth === 0 ? null : parentId;
     out.categories.push({ ...node, parent_id: nestedParent });
     for (const product of Array.isArray(node.products) ? node.products : []) {
-      if (isObject(product)) out.products.push({ ...product, category_id: product.category_id ?? node.id });
+      if (isObject(product)) out.products.push({ ...product, category_id: node.id });
     }
     flattenTree(node.categories, toId(node.id), out, depth + 1);
   }
@@ -214,10 +215,10 @@ export function parseAswadCatalog(payload) {
     seenProducts.add(externalId);
     const suppliedCategoryId = toId(raw.category_id ?? raw.parent_id);
     const nestedCategoryId = treeProductCategory.get(externalId) ?? null;
-    const categoryId = suppliedCategoryId && categoryIds.has(suppliedCategoryId)
-      ? suppliedCategoryId
-      : nestedCategoryId && categoryIds.has(nestedCategoryId)
-        ? nestedCategoryId
+    const categoryId = nestedCategoryId && categoryIds.has(nestedCategoryId)
+      ? nestedCategoryId
+      : suppliedCategoryId && categoryIds.has(suppliedCategoryId)
+        ? suppliedCategoryId
         : uniqueNameId(raw.category_name);
     const classified = categoryId !== null;
     const cost = typeof raw.price === 'number' || (typeof raw.price === 'string' && raw.price.trim()) ? Number(raw.price) : NaN;
