@@ -32,25 +32,35 @@ export async function ensureAswadProvider(db) {
   return data.id;
 }
 
-export function toProviderRow(product, providerId, syncedAt) {
+export function toProviderRow(product, providerId, syncedAt, existingMeta = {}) {
   const price = product.cost === null ? null : Math.round(product.cost * 10000) / 10000;
   const id = String(product.externalId);
+  const catalogMeta = {
+    categoryId: product.categoryId, cost: product.cost, available: product.available, productType: product.productType,
+    params: product.params, inputSchema: product.inputSchema, qtyValues: product.qtyValues,
+  };
+  // The production alias trigger copies raw_meta over raw_catalog. Send the complete
+  // catalog payload in BOTH fields so category links survive that trigger, while
+  // carrying forward only TAIM-owned overrides from the previous row.
+  const rawMeta = {
+    ...catalogMeta,
+    ...(typeof existingMeta?.taim_image_url === 'string' ? { taim_image_url: existingMeta.taim_image_url } : {}),
+    ...(Number.isFinite(Number(existingMeta?.taim_price_usd)) && Number(existingMeta?.taim_price_usd) > 0
+      ? { taim_price_usd: Number(existingMeta.taim_price_usd) } : {}),
+  };
   return {
     provider_id: providerId, external_product_id: id, external_sku: id, name: product.name, external_name: product.name,
     currency: product.currency ?? 'USD', currency_code: product.currency ?? 'USD',
     provider_price: price, cost_price: price, active: product.visible, synced_at: syncedAt,
-    // Exact supplier cost is kept here because the numeric columns only hold 4 decimals.
-    raw_catalog: {
-      categoryId: product.categoryId, cost: product.cost, available: product.available, productType: product.productType,
-      params: product.params, inputSchema: product.inputSchema, qtyValues: product.qtyValues,
-    },
+    raw_catalog: catalogMeta,
+    raw_meta: rawMeta,
   };
 }
 
 async function existingRows(db, providerId) {
   const rows = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from('provider_products').select('id,external_product_id,active')
+    const { data, error } = await db.from('provider_products').select('id,external_product_id,active,raw_meta')
       .eq('provider_id', providerId).order('id').range(from, from + 999);
     if (error) fail('catalog read', error);
     rows.push(...data);
@@ -61,7 +71,11 @@ async function existingRows(db, providerId) {
 export async function syncAswadCatalog(db, parsed, { now = () => new Date().toISOString(), batchSize = 100 } = {}) {
   const providerId = await ensureAswadProvider(db);
   const syncedAt = now();
-  const rows = parsed.products.map((product) => toProviderRow(product, providerId, syncedAt));
+  const previous = await existingRows(db, providerId);
+  const previousByExternalId = new Map(previous.map((row) => [row.external_product_id, row.raw_meta ?? {}]));
+  const rows = parsed.products.map((product) =>
+    toProviderRow(product, providerId, syncedAt, previousByExternalId.get(String(product.externalId)) ?? {}),
+  );
   for (let offset = 0; offset < rows.length; offset += batchSize) {
     const { error } = await db.from('provider_products')
       .upsert(rows.slice(offset, offset + batchSize), { onConflict: 'provider_id,external_product_id' });
@@ -69,7 +83,7 @@ export async function syncAswadCatalog(db, parsed, { now = () => new Date().toIS
   }
   // Products the supplier no longer returns are hidden, never deleted.
   const current = new Set(rows.map((row) => row.external_product_id));
-  const stale = (await existingRows(db, providerId)).filter((row) => row.active && !current.has(row.external_product_id)).map((row) => row.id);
+  const stale = previous.filter((row) => row.active && !current.has(row.external_product_id)).map((row) => row.id);
   for (let offset = 0; offset < stale.length; offset += batchSize) {
     const { error } = await db.from('provider_products').update({ active: false }).eq('provider_id', providerId).in('id', stale.slice(offset, offset + batchSize));
     if (error) fail('stale product update', error);
