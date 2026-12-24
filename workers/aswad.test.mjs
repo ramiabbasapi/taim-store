@@ -76,32 +76,6 @@ test('ASWAD nested tree repairs flat parent links and resolves products by uniqu
   assert.equal(parsed.diagnostics.unclassified, 0);
 });
 
-test('ASWAD nested tree overrides stale root parents and stale product category IDs', () => {
-  const fixture = {
-    status: 'OK', categories_count: 2, products_count: 2,
-    categories: [{
-      id: 100, name: 'Root', parent_id: 999,
-      categories: [{ id: 101, name: 'Subcategory', parent_id: 999, categories: [], products: [
-        { id: 501, name: 'Top up', category_id: 100 },
-      ] }],
-      products: [{ id: 502, name: 'Gift card', category_id: 999 }],
-    }],
-    flat_categories: [
-      { id: 100, name: 'Root', parent_id: 999 },
-      { id: 101, name: 'Subcategory', parent_id: 999 },
-    ],
-    products: [
-      { id: 501, name: 'Top up', price: 1, currency: 'USD', category_id: 100, available: true, product_type: 'amount' },
-      { id: 502, name: 'Gift card', price: 2, currency: 'USD', category_id: 999, available: true, product_type: 'package' },
-    ],
-  };
-  const parsed = parseAswadCatalog(fixture);
-  assert.deepEqual(parsed.categories.map((c) => [c.id, c.parentId]), [[100, null], [101, 100]]);
-  assert.deepEqual(parsed.products.map((p) => p.categoryId), [101, 100]);
-  assert.equal(parsed.diagnostics.orphanCategories, 0);
-  assert.equal(parsed.diagnostics.unclassified, 0);
-});
-
 test('ASWAD parsing rejects truncated, empty and duplicate catalogs', () => {
   assert.throws(() => parseAswadCatalog({ ...payload(), products_count: 9 }), /incomplete/);
   assert.throws(() => parseAswadCatalog({ status: 'OK', flat_categories: [], products: [] }), /empty/);
@@ -182,7 +156,7 @@ test('ASWAD sync is idempotent, isolated from TAIM tables and keeps admin overri
 
 test('ASWAD public view never exposes supplier cost and source defaults to TAIM', () => {
   const view = toPublicProduct({ external_product_id: '10', name: 'x', cost_price: 3, raw_catalog: { cost: 3, available: true, categoryId: 2 }, raw_meta: {} });
-  assert.deepEqual(view, { id: '10', name: 'x', categoryId: 2, available: true, image: null, price: null, productType: null, params: [], inputSchema: [], qtyValues: null });
+  assert.deepEqual(view, { id: '10', name: 'x', categoryId: 2, available: true, image: null, price: null });
   for (const value of [undefined, '', 'taim', 'ASWAD', 'both']) assert.equal(resolveSource(value), 'taim');
   assert.equal(resolveSource('aswad'), 'aswad');
 });

@@ -11,11 +11,6 @@ export type AswadSnapshot = {
   categories: AswadCategory[];
 };
 export function syncAswadCatalog(db: unknown, parsed: ParsedAswadCatalog, options?: { now?: () => string; batchSize?: number }): Promise<AswadSnapshot>;
-export type AswadPurchaseField = { key: string; label: string; type: string; required: boolean };
-export type AswadQuantity = { min?: number | string; max?: number | string } | Array<number | string> | null;
-export type AswadPublicProduct = {
-  id: string; name: string; categoryId: number | null; available: boolean; image: string | null; price: number | null;
-  productType: string | null; params: string[]; inputSchema: AswadPurchaseField[]; qtyValues: AswadQuantity;
-};
+export type AswadPublicProduct = { id: string; name: string; categoryId: number | null; available: boolean; image: string | null; price: number | null };
 export function toPublicProduct(row: unknown): AswadPublicProduct;
 export function ensureAswadProvider(db: unknown): Promise<number>;

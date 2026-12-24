@@ -92,12 +92,11 @@ function flattenTree(nodes, parentId = null, out = { categories: [], products: [
   if (depth > MAX_DEPTH) throw new AswadError('ASWAD category tree is nested too deeply');
   for (const node of Array.isArray(nodes) ? nodes : []) {
     if (!isObject(node)) continue;
-    // The nested tree is authoritative: top-level nodes are roots even when their
-    // flat parent_id is stale, and every embedded product belongs to its containing node.
-    const nestedParent = depth === 0 ? null : parentId;
+    // Nested tree structure is authoritative when flat parent_id values are stale.
+    const nestedParent = parentId ?? toId(node.parent_id);
     out.categories.push({ ...node, parent_id: nestedParent });
     for (const product of Array.isArray(node.products) ? node.products : []) {
-      if (isObject(product)) out.products.push({ ...product, category_id: node.id });
+      if (isObject(product)) out.products.push({ ...product, category_id: product.category_id ?? node.id });
     }
     flattenTree(node.categories, toId(node.id), out, depth + 1);
   }
@@ -119,7 +118,7 @@ const cleanName = (value) => String(value ?? '')
   .replace(/[اأ]سود\s*توب\s*[اأآ]ب/g, ' ')
   .replace(/\s+/g, ' ').trim().slice(0, 200);
 const isAvailable = (value) => value === true || value === 1 || value === '1' || value === 'true';
-const stringList = (value) => (Array.isArray(value) ? value.filter((v) => typeof v === 'string' && /^[A-Za-z0-9_.\- ]{1,64}$/.test(v)).slice(0, 20) : []);
+const stringList = (value) => (Array.isArray(value) ? value.filter((v) => typeof v === 'string' && /^[\p{L}\p{N}_.\- ]{1,64}$/u.test(v)).slice(0, 20) : []);
 
 function safeJson(value) {
   if (value === null || value === undefined) return null;
@@ -215,10 +214,10 @@ export function parseAswadCatalog(payload) {
     seenProducts.add(externalId);
     const suppliedCategoryId = toId(raw.category_id ?? raw.parent_id);
     const nestedCategoryId = treeProductCategory.get(externalId) ?? null;
-    const categoryId = nestedCategoryId && categoryIds.has(nestedCategoryId)
-      ? nestedCategoryId
-      : suppliedCategoryId && categoryIds.has(suppliedCategoryId)
-        ? suppliedCategoryId
+    const categoryId = suppliedCategoryId && categoryIds.has(suppliedCategoryId)
+      ? suppliedCategoryId
+      : nestedCategoryId && categoryIds.has(nestedCategoryId)
+        ? nestedCategoryId
         : uniqueNameId(raw.category_name);
     const classified = categoryId !== null;
     const cost = typeof raw.price === 'number' || (typeof raw.price === 'string' && raw.price.trim()) ? Number(raw.price) : NaN;

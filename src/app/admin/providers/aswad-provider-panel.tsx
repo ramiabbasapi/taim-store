@@ -2,7 +2,7 @@ import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAswadSnapshot } from "@/lib/aswad";
 import { findAswadProviderId } from "../../../../workers/aswad-catalog-sync.mjs";
-import { saveAswadOverride, setStorefrontSource, syncAswad, testAswadConnection } from "../aswad/actions";
+import { saveAswadMargin, saveAswadOverride, setStorefrontSource, syncAswad, testAswadConnection } from "../aswad/actions";
 
 type AswadProduct = { id: number; external_product_id: string; name: string; raw_meta: Record<string, unknown> | null };
 
@@ -16,6 +16,8 @@ export default async function AswadProviderPanel() {
   const storefrontSource = sourceResult.data?.value === "aswad" ? "aswad" : "taim";
   let provider: { connection_status: string; last_checked_at: string | null; last_error: string | null } | null = null;
   let imported = 0;
+  const marginRow = await db.from("settings").select("value").eq("key", "aswad_profit_pct").maybeSingle();
+  const margin = Number.isFinite(Number(marginRow.data?.value)) && marginRow.data?.value ? Number(marginRow.data.value) : 10;
   let products: AswadProduct[] = [];
   if (providerId) {
     const [status, count, list] = await Promise.all([
@@ -38,7 +40,7 @@ export default async function AswadProviderPanel() {
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 className="text-xl font-bold">ASWAD TOP UP</h2>
-        <p className="mt-1 text-sm text-muted">مزود كتالوج للقراءة والاستيراد فقط. لا يتم إرسال طلبات شراء تلقائية إلى ASWAD.</p>
+        <p className="mt-1 text-sm text-muted">الأسعار تُحسب تلقائياً من سعر ASWAD + نسبة ربحك. الطلبات تُنفَّذ يدوياً حالياً ولا تُرسل تلقائياً إلى ASWAD.</p>
       </div>
       <span className={`rounded-full px-3 py-1 text-xs ${provider?.connection_status === "ok" ? "bg-emerald-500/15 text-emerald-400" : provider?.connection_status === "failed" ? "bg-red-500/10 text-red-400" : "bg-slate-500/15 text-muted"}`}>{provider?.connection_status === "ok" ? "متصل" : provider?.connection_status === "failed" ? "فشل الاتصال" : "لم يُختبر"}</span>
     </div>
@@ -54,6 +56,15 @@ export default async function AswadProviderPanel() {
       </form>
       <p className="text-xs text-muted">المصدر الحالي: <b>{storefrontSource === "aswad" ? "ASWAD" : "TAIM"}</b></p>
     </div>
+    <div className="rounded-xl border border-line p-3 space-y-2">
+      <h3 className="font-semibold">نسبة الربح على منتجات ASWAD</h3>
+      <p className="text-xs text-muted">سعر البيع = سعر ASWAD + هذه النسبة، ويظهر السعر النهائي فقط للمستخدم. تُطبَّق على كل المنتجات فوراً. الزبون يكتب الكمية الحقيقية ضمن الحد الأدنى والأعلى القادمين من ASWAD، حتى لو سعر الوحدة صغير جداً.</p>
+      <form action={saveAswadMargin} className="flex flex-wrap items-center gap-2">
+        <input name="pct" type="number" min="0" max="1000" step="0.1" defaultValue={margin} className="field w-28" dir="ltr" required />
+        <span className="text-sm">%</span>
+        <button className="rounded-lg bg-acc px-4 py-2 text-sm font-bold text-white">حفظ وتطبيق</button>
+      </form>
+    </div>
     <div className="grid gap-2 text-sm sm:grid-cols-3">
       <p>الأقسام المستوردة: <b>{snapshot?.counts.categories ?? 0}</b></p>
       <p>المنتجات في قاعدة البيانات: <b>{imported}</b></p>
@@ -68,12 +79,12 @@ export default async function AswadProviderPanel() {
     </div>
     <p className="text-xs text-muted">صور المورد لا تُستورد. صور وأسعار TAIM المخصصة محفوظة بشكل مستقل عن بيانات المزامنة.</p>
     {products.length > 0 && <div className="space-y-2 border-t border-line pt-3">
-      <h3 className="font-semibold">تخصيص صورة وسعر TAIM</h3>
+      <h3 className="font-semibold">تخصيص صورة المنتج (وسعر يدوي اختياري)</h3>
       <form action={saveAswadOverride} className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm sm:col-span-2">المنتج<select name="product" required className="field mt-1">{products.map((product) => <option key={product.id} value={product.external_product_id}>{product.name} · #{product.external_product_id}</option>)}</select></label>
-        <label className="text-sm">سعر البيع بالدولار<input name="price" type="number" min="0.000001" step="0.000001" placeholder="أدخل سعر البيع" className="field mt-1"/></label>
+        <label className="text-sm">سعر يدوي بالدولار (اختياري)<input name="price" type="number" min="0.000001" step="0.000001" placeholder="فارغ = حسب نسبة الربح" className="field mt-1"/></label>
         <label className="text-sm">صورة TAIM<select name="image_url" className="field mt-1"><option value="">صورة محايدة بدون تخصيص</option>{images.map((image) => <option key={image.url} value={image.url}>{image.name}</option>)}</select></label>
-        <p className="text-xs text-muted sm:col-span-2">تُطبّق القيم على المنتج المختار فقط. اترك السعر فارغاً لإزالة سعر البيع المخصص.</p>
+        <p className="text-xs text-muted sm:col-span-2">تُطبّق القيم على المنتج المختار فقط. اترك السعر فارغاً ليُحسب من نسبة الربح.</p>
         <button className="rounded-lg bg-acc px-4 py-2 text-sm font-bold text-white sm:col-span-2">حفظ تخصيص المنتج</button>
       </form>
     </div>}

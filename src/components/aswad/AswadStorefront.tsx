@@ -1,3 +1,4 @@
+import { fmtUsd } from "@/components/shop/format";
 import Link from "next/link";
 import Image from "next/image";
 import { BrandMark } from "@/components/BrandMark";
@@ -25,7 +26,7 @@ async function Tiles({ products }: { products: AswadPublicProduct[] }) {
             {!p.available && <span className="app-status">{t("غير متوفر")}</span>}
           </span>
           <span className="app-name">{p.name}</span>
-          {p.price !== null && <span className="app-price" dir="ltr">${p.price}</span>}
+          {p.price !== null && <span className="app-price" dir="ltr">{fmtUsd(p.price)}</span>}
         </Link>
       ))}
     </div>

@@ -2,6 +2,9 @@ import "server-only";
 import { cache } from "react";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getSettings } from "@/lib/settings";
+import { supabaseServer } from "@/lib/supabase/server";
+import { toShopProducts } from "@/lib/shop";
+import type { Lang } from "@/lib/i18n";
 import {
   ASWAD_SNAPSHOT_KEY, SOURCE_KEY, findAswadProviderId, resolveSource, toPublicProduct,
   type AswadSnapshot,
@@ -22,6 +25,15 @@ export const getAswadSnapshot = cache(async (): Promise<AswadSnapshot | null> =>
 // Supplier cost columns are intentionally never selected for storefront reads.
 const PUBLIC_COLUMNS = "external_product_id,name,raw_catalog,raw_meta";
 
+/** Final customer price per product = the hidden TAIM product's unit_price (cost + margin, or manual override). */
+async function withPrices<T extends { id: string; price: number | null }>(items: T[]): Promise<T[]> {
+  if (!items.length) return items;
+  const { data } = await supabaseAdmin().from("products").select("provider_sku,unit_price")
+    .in("provider_sku", items.map((i) => i.id)).eq("active", true).eq("is_archived", false);
+  const prices = new Map((data ?? []).map((r) => [String(r.provider_sku), Number(r.unit_price)]));
+  return items.map((i) => ({ ...i, price: prices.get(i.id) ?? null }));
+}
+
 export async function listAswadProducts({ categoryId, q, page = 1, size = ASWAD_PAGE_SIZE }: { categoryId?: number | null; q?: string; page?: number; size?: number }) {
   const db = supabaseAdmin();
   const providerId = await findAswadProviderId(db);
@@ -33,7 +45,7 @@ export async function listAswadProducts({ categoryId, q, page = 1, size = ASWAD_
   if (q) query = query.ilike("name", `%${q.replace(/[\\%_]/g, "\\$&")}%`);
   const { data, error, count } = await query;
   if (error) throw new Error("Unable to load the catalog");
-  return { products: (data ?? []).map(toPublicProduct), total: count ?? 0 };
+  return { products: await withPrices((data ?? []).map(toPublicProduct)), total: count ?? 0 };
 }
 
 export async function getAswadProduct(externalId: string) {
@@ -43,5 +55,19 @@ export async function getAswadProduct(externalId: string) {
   const { data, error } = await db.from("provider_products").select(PUBLIC_COLUMNS)
     .eq("provider_id", providerId).eq("external_product_id", externalId).eq("active", true).maybeSingle();
   if (error) throw new Error("Unable to load the product");
-  return data ? toPublicProduct(data) : null;
+  return data ? (await withPrices([toPublicProduct(data)]))[0] : null;
+}
+
+const BUY_COLUMNS = "id,name,name_en,image_url,unit,unit_price,min_qty,max_qty,is_available,target_label,delivery_type,fulfillment,purchase_model,required_fields,optional_fields,category_id,categories(title,emoji,c1,c2)";
+
+/**
+ * The purchasable form of an ASWAD product: a TAIM product row (manual fulfilment) that the admin
+ * created by pricing the product. Ordering goes through the normal wallet checkout. Null = not for sale yet.
+ */
+export async function getAswadBuyProduct(externalId: string, lang: Lang = "ar") {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from("products").select(BUY_COLUMNS)
+    .eq("provider_sku", externalId).eq("active", true).eq("is_archived", false).maybeSingle();
+  if (error || !data) return null;
+  return (await toShopProducts([data] as never[], lang))[0] ?? null;
 }

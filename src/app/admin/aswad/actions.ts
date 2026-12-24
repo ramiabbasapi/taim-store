@@ -12,6 +12,39 @@ function back(message: string, ok = false): never {
   redirect(`/admin/providers?${new URLSearchParams({ [ok ? "aswad_ok" : "aswad_error"]: message.slice(0, 400) })}`);
 }
 
+
+const MARGIN_KEY = "aswad_profit_pct";
+
+/** Current profit margin (%) added on top of the ASWAD cost. Default 10. */
+async function readMargin(db: ReturnType<typeof supabaseAdmin>) {
+  const { data } = await db.from("settings").select("value").eq("key", MARGIN_KEY).maybeSingle();
+  const pct = Number(data?.value);
+  return Number.isFinite(pct) && pct >= 0 && pct <= 1000 ? pct : 10;
+}
+
+/** Re-prices and publishes the hidden sellable products (one SQL function, see migration 20261224000200). */
+async function publish(db: ReturnType<typeof supabaseAdmin>, only: string | null = null) {
+  const { data, error } = await db.rpc("aswad_publish_catalog", { p_pct: await readMargin(db), p_only: only } as never);
+  if (error) throw new Error(/aswad_publish_catalog/i.test(error.message) ? "MIGRATION" : "PUBLISH");
+  return data as { published: number; skipped: number };
+}
+
+export async function saveAswadMargin(formData: FormData) {
+  const { user } = await requirePermission("settings.manage");
+  const pct = Number(String(formData.get("pct") ?? "").replace(",", "."));
+  if (!Number.isFinite(pct) || pct < 0 || pct > 1000) back("نسبة الربح يجب أن تكون بين 0 و 1000.");
+  const db = supabaseAdmin();
+  const { error } = await db.from("settings").upsert({ key: MARGIN_KEY, value: String(pct), is_public: false, updated_by: user.id }, { onConflict: "key" });
+  if (error) back("تعذر حفظ نسبة الربح.");
+  try {
+    const r = await publish(db);
+    revalidatePath("/", "layout");
+    back(`تم تطبيق نسبة الربح ${pct}%: ${r.published} منتج قابل للشراء، و${r.skipped} غير معروض (كمياتها قائمة ثابتة أو أقصى طلب لها أقل من 0.01$).`, true);
+  } catch (e) {
+    back((e as Error).message === "MIGRATION" ? "حُفظت النسبة، لكن شغّل ملف migration الأخير (20261224000200) في Supabase أولاً." : "حُفظت النسبة لكن تعذر تطبيقها على المنتجات.");
+  }
+}
+
 export async function setStorefrontSource(formData: FormData) {
   const { sb, user } = await requirePermission("settings.manage");
   const source = resolveSource(formData.get("source"));
@@ -36,6 +69,12 @@ async function run(mode: "test" | "sync") {
         d = parsed.diagnostics;
         const { counts } = await syncAswadCatalog(db, parsed, { batchSize: 50 });
         message = `تم الاستيراد: ${counts.categories} قسم، ${counts.products} منتج، ${counts.visible} ظاهر، ${counts.removed} أُخفي.`;
+        try {
+          const r = await publish(db);
+          message += ` ${r.published} منتج قابل للشراء بنسبة الربح الحالية.`;
+        } catch (e) {
+          message += (e as Error).message === "MIGRATION" ? " (شغّل migration 20261224000200 ليصبح الشراء متاحاً)" : " (تعذر تجهيز المنتجات للبيع)";
+        }
         const { error: auditError } = await sb.rpc("admin_log_provider_action", { p_action: "provider_catalog_synced", p_details: { provider_id: providerId, products_count: counts.products } });
         if (auditError) message += " (تعذر تسجيل العملية في سجل الإدارة)";
       } else {
@@ -82,7 +121,9 @@ export async function saveAswadOverride(formData: FormData) {
   const meta = { ...((row.raw_meta ?? {}) as Record<string, unknown>), taim_image_url: image || null, taim_price_usd: price };
   const { error: updateError } = await db.from("provider_products").update({ raw_meta: meta }).eq("id", row.id);
   if (updateError) back("تعذر حفظ التعديل.");
+  try { await publish(db, externalId); }
+  catch { back("حُفظ التعديل لكن تعذر تطبيقه على المنتج المعروض. تأكد من تشغيل migration 20261224000200."); }
   revalidatePath("/admin/providers");
   revalidatePath("/", "layout");
-  back("تم حفظ صورة وسعر المنتج.", true);
+  back(price === null ? "تم حفظ الصورة؛ السعر يُحسب من نسبة الربح." : "تم حفظ الصورة والسعر اليدوي.", true);
 }

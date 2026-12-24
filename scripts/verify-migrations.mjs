@@ -47,6 +47,8 @@ const expected = [
   '20261217000020_optional_profile_avatars.sql',
   '20261217151454_add_product_availability_status.sql',
   '20261217151828_enforce_product_availability_on_checkout.sql',
+  '20261224000100_aswad_margin_pricing.sql',
+  '20261224000200_aswad_real_quantity_pricing.sql',
 ];
 
 const errors = [];

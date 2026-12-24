@@ -1,7 +1,7 @@
 import { assertSafeProviderBaseUrl } from './provider-url.mjs';
 
 const API_ROOT = '/client/api';
-const SAFE_FIELD = /^[a-zA-Z0-9_.-]{1,120}$/;
+const SAFE_FIELD = /^[\p{L}\p{N}_. -]{1,120}$/u;
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function resolveToken(provider) {

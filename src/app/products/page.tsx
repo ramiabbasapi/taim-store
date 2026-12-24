@@ -51,7 +51,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
   let list = [] as Awaited<ReturnType<typeof toShopProducts>>;
   let failed = false;
   if (showProducts) {
-    let query = sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).is("provider_id", null).order("sort").order("id");
+    let query = sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).is("provider_id", null).is("provider_sku", null).order("sort").order("id");
     if (catId) query = showCards ? query.eq("category_id", catId) : query.in("category_id", [catId, ...children.map((c) => c.id)]);
     if (q) query = query.ilike("name", `%${q}%`);
     const { data, error } = await query;

@@ -36,8 +36,8 @@ export default async function Home() {
     getViewer(),
     selectTolerant<CatCard & { title_en?: string | null }>((cols) => sb.from("categories").select(cols).eq("active", true).is("parent_id", null).order("sort"), "id,title,title_en,emoji,c1,c2", "image_url"),
     sb.from("banners").select("id,title_ar,title_en,subtitle_ar,subtitle_en,image_url,link,starts_at,ends_at,duration_seconds").eq("active", true).order("sort").limit(12),
-    sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).is("provider_id", null).eq("is_featured", true).order("sort").limit(16),
-    sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).is("provider_id", null).order("id", { ascending: false }).limit(12),
+    sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).is("provider_id", null).is("provider_sku", null).eq("is_featured", true).order("sort").limit(16),
+    sb.from("products").select(PCOLS).eq("active", true).eq("is_archived", false).is("provider_id", null).is("provider_sku", null).order("id", { ascending: false }).limit(12),
     getCurrencies(),
     getSypRate(),
   ]);
