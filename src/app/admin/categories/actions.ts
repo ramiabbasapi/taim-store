@@ -57,13 +57,16 @@ export async function saveCategory(formData: FormData) {
   revalidatePath("/");
 }
 
-export async function disableCategory(formData: FormData) {
+export async function setCategoryActive(formData: FormData) {
   const { sb } = await requirePermission("catalog.manage");
   const id = Number(formData.get("id"));
-  const { error } = await sb.from("categories").update({ active: false }).eq("id", id);
+  const active = String(formData.get("active")) === "true";
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("معرّف القسم غير صالح");
+  const { error } = await sb.from("categories").update({ active }).eq("id", id);
   if (error) throw new Error(error.message);
   revalidatePath("/admin/categories");
   revalidatePath("/products");
+  revalidatePath("/");
 }
 
 /** Delete only empty categories; preserve products and child-category relationships. */
