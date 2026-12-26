@@ -20,11 +20,12 @@ export function AswadImage({ image, name }: { image: string | null; name: string
 async function Tiles({ products }: { products: AswadPublicProduct[] }) {
   const { t } = await getT();
   return (
-    <div className="app-grid">
+    <div className="app-grid aswad-product-grid">
       {products.map((p) => (
         <Link key={p.id} href={`/products/aswad/${p.id}`} className="app-tile">
           <span className="app-ic" style={{ background: "linear-gradient(135deg, #6d3df0, #22d3ee)" }}>
             <AswadImage image={p.image} name={p.name} />
+            <span className="app-type">{t("خدمة رقمية")}</span>
             {!p.available && <span className="app-status">{t("غير متوفر")}</span>}
           </span>
           <span className="app-name">{p.name}</span>
