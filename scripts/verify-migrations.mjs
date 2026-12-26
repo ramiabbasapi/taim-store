@@ -49,6 +49,7 @@ const expected = [
   '20261217151828_enforce_product_availability_on_checkout.sql',
   '20261224000100_aswad_margin_pricing.sql',
   '20261224000200_aswad_real_quantity_pricing.sql',
+  '20261226000100_aswad_supplier_image_fallback.sql',
 ];
 
 const errors = [];
