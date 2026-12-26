@@ -4,6 +4,8 @@ import CategoryManager from "./CategoryManager";
 
 export const dynamic = "force-dynamic";
 
+type AswadCategory = { id: number; name: string; parentId: number | null; image?: string | null };
+
 type CategoryRow = {
   id: number;
   parent_id: number | null;
@@ -22,6 +24,24 @@ export default async function AdminCategories() {
   const { sb } = await requirePermission("catalog.manage");
   const columns =
     "id,parent_id,title,title_en,emoji,description_ar,description_en,sort,active,slug";
+  const [{ data: aswadSnapshot }, { data: hiddenSetting }] = await Promise.all([
+    sb.from("settings").select("value").eq("key", "aswad_catalog").maybeSingle(),
+    sb.from("settings").select("value").eq("key", "aswad_hidden_categories").maybeSingle(),
+  ]);
+  let aswadCategories: AswadCategory[] = [];
+  let hiddenAswadIds: number[] = [];
+  try {
+    const snapshot = JSON.parse(aswadSnapshot?.value || "{}");
+    aswadCategories = Array.isArray(snapshot.categories)
+      ? snapshot.categories.filter((item: any) => Number.isSafeInteger(Number(item.id)) && typeof item.name === "string" && (item.parentId === null || Number.isSafeInteger(Number(item.parentId))))
+      : [];
+  } catch { aswadCategories = []; }
+  try {
+    const parsed = JSON.parse(hiddenSetting?.value || "[]");
+    hiddenAswadIds = Array.isArray(parsed) ? parsed.map(Number).filter(Number.isSafeInteger) : [];
+  } catch { hiddenAswadIds = []; }
+  const aswadMainCategories = aswadCategories.filter(category => category.parentId === null).sort((a,b) => a.name.localeCompare(b.name, "ar"));
+
 
   const withImage = await sb
     .from("categories")
@@ -52,7 +72,7 @@ export default async function AdminCategories() {
       {result.error ? (
         <Empty title="تعذر تحميل الأقسام" hint={result.error.message} />
       ) : (
-        <CategoryManager categories={categories} />
+        <CategoryManager categories={categories} aswadCategories={aswadMainCategories} hiddenAswadIds={hiddenAswadIds} />
       )}
     </main>
   );
