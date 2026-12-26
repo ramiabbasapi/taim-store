@@ -47,10 +47,10 @@ test('ASWAD errors do not contain the token and auth errors are not retried', as
 
 test('ASWAD parsing repairs orphan categories and retains only trusted supplier images', () => {
   const parsed = parseAswadCatalog(payload());
-  assert.deepEqual(parsed.categories.map((c) => [c.id, c.parentId]), [[1, null], [2, 1], [3, null]]);
+  assert.deepEqual(parsed.categories.map((c) => [c.id, c.parentId]), [[1, null], [2, 1], [3, null], [-2, 2], [-3, 3]]);
   assert.equal(parsed.categories[0].image, 'https://aswadtopup.com/c.png');
   assert.equal(parsed.products[0].image, 'https://aswadtopup.com/p.png');
-  assert.deepEqual(parsed.products.map((p) => [p.categoryId, p.visible, p.available]), [[2, true, true], [2, true, false], [3, true, true]]);
+  assert.deepEqual(parsed.products.map((p) => [p.categoryId, p.sourceCategoryId, p.visible, p.available]), [[-2, 2, true, true], [-2, 2, true, false], [-3, 3, true, true]]);
   assert.equal(parsed.diagnostics.unclassified, 0);
   assert.equal(parsed.diagnostics.orphanCategories, 1);
   assert.equal(parsed.diagnostics.promotedOrphans, 1);
@@ -72,8 +72,8 @@ test('ASWAD nested tree repairs flat parent links and resolves products by uniqu
     ],
   };
   const parsed = parseAswadCatalog(fixture);
-  assert.deepEqual(parsed.categories.map((c) => [c.id, c.parentId]), [[1, null], [2, 1]]);
-  assert.deepEqual(parsed.products.map((p) => [p.categoryId, p.visible]), [[2, true], [2, true]]);
+  assert.deepEqual(parsed.categories.map((c) => [c.id, c.parentId]), [[1, null], [2, 1], [-2, 2]]);
+  assert.deepEqual(parsed.products.map((p) => [p.categoryId, p.sourceCategoryId, p.visible]), [[-2, 2, true], [-2, 2, true]]);
   assert.equal(parsed.diagnostics.orphanCategories, 0);
   assert.equal(parsed.diagnostics.promotedOrphans, 0);
   assert.equal(parsed.diagnostics.unclassified, 0);
@@ -170,9 +170,11 @@ test('ASWAD sync is idempotent, isolated from TAIM tables and keeps admin overri
   assert.equal(snapshot.counts.removed, 1);
   assert.equal(db.tables.provider_products.find((r) => r.external_product_id === '11').active, false);
   assert.equal(row.cost_price, 9);
-  assert.equal(row.raw_catalog.categoryId, 2);
+  assert.equal(row.raw_catalog.categoryId, -2);
+  assert.equal(row.raw_catalog.sourceCategoryId, 2);
   assert.equal(row.raw_catalog.image, 'https://aswadtopup.com/p.png');
-  assert.equal(row.raw_meta.categoryId, 2);
+  assert.equal(row.raw_meta.categoryId, -2);
+  assert.equal(row.raw_meta.sourceCategoryId, 2);
   assert.equal(row.raw_meta.cost, 9);
   assert.equal(row.raw_meta.taim_image_url, 'https://taim.example/img.png');
   assert.equal(row.raw_meta.taim_price_usd, 2.5);
