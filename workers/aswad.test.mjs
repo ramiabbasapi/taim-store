@@ -164,12 +164,12 @@ test('ASWAD sync is idempotent, isolated from TAIM tables and keeps admin overri
   const next = payload();
   next.products[0].price = 9;
   next.products.splice(1, 1);
-  next.products_count = 2;
+  next.products_count = next.products.length;
   const snapshot = await syncAswadCatalog(db, parseAswadCatalog(next));
 
   assert.equal(db.tables.providers.length, 1);
   assert.equal(db.tables.providers[0].active, false);
-  assert.equal(db.tables.provider_products.length, 3);
+  assert.equal(db.tables.provider_products.length, 4);
   assert.equal(db.tables.settings.length, 1);
   assert.equal(snapshot.counts.removed, 1);
   assert.equal(db.tables.provider_products.find((r) => r.external_product_id === '11').active, false);
