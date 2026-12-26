@@ -45,14 +45,16 @@ test('ASWAD errors do not contain the token and auth errors are not retried', as
   await assert.rejects(aswadGet('/client/api/newOrder/1/params', { token: 't', fetchImpl }), /read-only/);
 });
 
-test('ASWAD parsing maps categories, quarantines orphans and discards supplier media', () => {
+test('ASWAD parsing repairs orphan categories and retains only trusted supplier images', () => {
   const parsed = parseAswadCatalog(payload());
-  assert.deepEqual(parsed.categories.map((c) => c.id), [1, 2]);
-  assert.equal(parsed.categories[1].name, 'PUBG');
-  assert.deepEqual(parsed.products.map((p) => [p.categoryId, p.visible, p.available]), [[2, true, true], [2, true, false], [null, false, true]]);
-  assert.equal(parsed.diagnostics.unclassified, 1);
+  assert.deepEqual(parsed.categories.map((c) => [c.id, c.parentId]), [[1, null], [2, 1], [3, null]]);
+  assert.equal(parsed.categories[0].image, 'https://aswadtopup.com/c.png');
+  assert.equal(parsed.products[0].image, 'https://aswadtopup.com/p.png');
+  assert.deepEqual(parsed.products.map((p) => [p.categoryId, p.visible, p.available]), [[2, true, true], [2, true, false], [3, true, true]]);
+  assert.equal(parsed.diagnostics.unclassified, 0);
   assert.equal(parsed.diagnostics.orphanCategories, 1);
-  assert.doesNotMatch(JSON.stringify(parsed), /https?:|category_img/);
+  assert.equal(parsed.diagnostics.promotedOrphans, 1);
+  assert.doesNotMatch(JSON.stringify(parsed), /https:\/\/evil\.example/);
 });
 
 
@@ -73,7 +75,29 @@ test('ASWAD nested tree repairs flat parent links and resolves products by uniqu
   assert.deepEqual(parsed.categories.map((c) => [c.id, c.parentId]), [[1, null], [2, 1]]);
   assert.deepEqual(parsed.products.map((p) => [p.categoryId, p.visible]), [[2, true], [2, true]]);
   assert.equal(parsed.diagnostics.orphanCategories, 0);
+  assert.equal(parsed.diagnostics.promotedOrphans, 0);
   assert.equal(parsed.diagnostics.unclassified, 0);
+});
+
+test('ASWAD parser rejects untrusted image hosts and never falls back to parent_id for a leaf category', () => {
+  const fixture = {
+    status: 'OK', categories_count: 2, products_count: 1,
+    categories: [], flat_categories: [
+      { id: 1, name: 'Root', parent_id: null },
+      { id: 2, name: 'Leaf', parent_id: 1 },
+    ],
+    products: [{
+      id: 30, name: 'Misclassified', price: 1, currency: 'USD',
+      parent_id: 1, category_name: 'Missing leaf', available: true,
+      image: 'https://evil.example/wrong.png', category_img: 'https://evil.example/wrong.png',
+    }],
+  };
+  const parsed = parseAswadCatalog(fixture);
+  assert.equal(parsed.products[0].categoryId, null);
+  assert.equal(parsed.products[0].visible, false);
+  assert.equal(parsed.products[0].image, null);
+  assert.equal(parsed.categories[0].image, null);
+  assert.equal(parsed.diagnostics.unclassified, 1);
 });
 
 test('ASWAD parsing rejects truncated, empty and duplicate catalogs', () => {
@@ -147,6 +171,7 @@ test('ASWAD sync is idempotent, isolated from TAIM tables and keeps admin overri
   assert.equal(db.tables.provider_products.find((r) => r.external_product_id === '11').active, false);
   assert.equal(row.cost_price, 9);
   assert.equal(row.raw_catalog.categoryId, 2);
+  assert.equal(row.raw_catalog.image, 'https://aswadtopup.com/p.png');
   assert.equal(row.raw_meta.categoryId, 2);
   assert.equal(row.raw_meta.cost, 9);
   assert.equal(row.raw_meta.taim_image_url, 'https://taim.example/img.png');
@@ -154,9 +179,12 @@ test('ASWAD sync is idempotent, isolated from TAIM tables and keeps admin overri
   assert.deepEqual([...db.touched].sort(), ['provider_products', 'providers', 'settings']);
 });
 
-test('ASWAD public view never exposes supplier cost and source defaults to TAIM', () => {
-  const view = toPublicProduct({ external_product_id: '10', name: 'x', cost_price: 3, raw_catalog: { cost: 3, available: true, categoryId: 2 }, raw_meta: {} });
-  assert.deepEqual(view, { id: '10', name: 'x', categoryId: 2, available: true, image: null, price: null });
+test('ASWAD public view hides supplier cost and prefers TAIM image overrides', () => {
+  const row = { external_product_id: '10', name: 'x', cost_price: 3, raw_catalog: { cost: 3, available: true, categoryId: 2, image: 'https://aswadtopup.com/p.png' }, raw_meta: {} };
+  const view = toPublicProduct(row);
+  assert.deepEqual(view, { id: '10', name: 'x', categoryId: 2, available: true, image: 'https://aswadtopup.com/p.png', price: null });
+  const overridden = toPublicProduct({ ...row, raw_meta: { taim_image_url: 'https://taim.example/custom.png' } });
+  assert.equal(overridden.image, 'https://taim.example/custom.png');
   for (const value of [undefined, '', 'taim', 'ASWAD', 'both']) assert.equal(resolveSource(value), 'taim');
   assert.equal(resolveSource('aswad'), 'aswad');
 });

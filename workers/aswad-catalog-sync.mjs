@@ -36,7 +36,7 @@ export function toProviderRow(product, providerId, syncedAt, existingMeta = {}) 
   const price = product.cost === null ? null : Math.round(product.cost * 10000) / 10000;
   const id = String(product.externalId);
   const catalogMeta = {
-    categoryId: product.categoryId, cost: product.cost, available: product.available, productType: product.productType,
+    categoryId: product.categoryId, cost: product.cost, available: product.available, productType: product.productType, image: product.image ?? null,
     params: product.params, inputSchema: product.inputSchema, qtyValues: product.qtyValues,
   };
   // The production alias trigger copies raw_meta over raw_catalog. Send the complete
@@ -111,7 +111,9 @@ export function toPublicProduct(row) {
     name: row.name,
     categoryId: row.raw_catalog?.categoryId ?? null,
     available: row.raw_catalog?.available === true,
-    image: typeof row.raw_meta?.taim_image_url === 'string' ? row.raw_meta.taim_image_url : null,
+    image: typeof row.raw_meta?.taim_image_url === 'string' && row.raw_meta.taim_image_url
+      ? row.raw_meta.taim_image_url
+      : typeof row.raw_catalog?.image === 'string' ? row.raw_catalog.image : null,
     price: Number.isFinite(price) && price > 0 ? price : null,
   };
 }

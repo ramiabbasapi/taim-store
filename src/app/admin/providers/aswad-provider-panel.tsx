@@ -2,7 +2,7 @@ import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAswadSnapshot } from "@/lib/aswad";
 import { findAswadProviderId } from "../../../../workers/aswad-catalog-sync.mjs";
-import { saveAswadMargin, saveAswadOverride, setStorefrontSource, syncAswad, testAswadConnection } from "../aswad/actions";
+import { saveAswadCategoryOverride, saveAswadMargin, saveAswadOverride, setStorefrontSource, syncAswad, testAswadConnection } from "../aswad/actions";
 
 type AswadProduct = { id: number; external_product_id: string; name: string; raw_meta: Record<string, unknown> | null };
 
@@ -29,9 +29,10 @@ export default async function AswadProviderPanel() {
     imported = count.count ?? 0;
     products = (list.data ?? []) as AswadProduct[];
   }
-  const images = products.length ? (await Promise.all(["products", "categories", "brand"].map(async (folder) => {
-    const { data } = await db.storage.from("product-images").list(`media/${folder}`, { limit: 100, sortBy: { column: "created_at", order: "desc" } });
-    return (data ?? []).filter((file) => file.id && /\.(png|jpe?g|webp)$/i.test(file.name)).map((file) => ({
+  const images = providerId ? (await Promise.all(["products", "categories"].map(async (folder) => {
+    const { data } = await db.storage.from("product-images").list(`media/${folder}`, { limit: 60, sortBy: { column: "created_at", order: "desc" } });
+    return (data ?? []).filter((file) => file.id && /\.(png|jpe?g|webp|avif)$/i.test(file.name)).map((file) => ({
+      folder,
       name: file.name,
       url: db.storage.from("product-images").getPublicUrl(`media/${folder}/${file.name}`).data.publicUrl,
     }));
@@ -77,13 +78,29 @@ export default async function AswadProviderPanel() {
       <form action={syncAswad}><button className="rounded-lg bg-acc px-4 py-2 text-sm font-bold text-white">استيراد / تحديث منتجات ASWAD</button></form>
       <Link href="/admin/provider-catalog" className="rounded-lg border border-line px-3 py-2 text-sm">فتح كتالوج الخدمات</Link>
     </div>
-    <p className="text-xs text-muted">صور المورد لا تُستورد. صور وأسعار TAIM المخصصة محفوظة بشكل مستقل عن بيانات المزامنة.</p>
+    <p className="text-xs text-muted">تُستورد صور ASWAD الأصلية عند توفرها، ويمكنك استبدال صورة أي منتج أو قسم بصورة من مكتبة TAIM. تبقى التخصيصات اليدوية محفوظة عند المزامنة.</p>
+    {(snapshot?.categories.length ?? 0) > 0 && <div className="space-y-2 border-t border-line pt-3">
+      <h3 className="font-semibold">تخصيص صور الأقسام</h3>
+      <form action={saveAswadCategoryOverride} className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm sm:col-span-2">القسم<select name="category" required className="field mt-1">
+          {(snapshot?.categories ?? []).slice().sort((a, b) => a.name.localeCompare(b.name, "ar")).map((category) =>
+            <option key={category.id} value={category.id}>{category.name} · #{category.id}</option>)}
+        </select></label>
+        <label className="text-sm">صورة من مكتبة أقسام TAIM<select name="image_url" className="field mt-1">
+          <option value="">استخدم صورة المورد الأصلية</option>
+          {images.filter((image) => image.folder === "categories").map((image) =>
+            <option key={image.url} value={image.url}>{image.name}</option>)}
+        </select></label>
+        <p className="self-center text-xs text-muted">اترك الصورة الأصلية إذا لم تختر صورة بديلة.</p>
+        <button className="rounded-lg border border-line px-4 py-2 text-sm font-bold sm:col-span-2">حفظ صورة القسم</button>
+      </form>
+    </div>}
     {products.length > 0 && <div className="space-y-2 border-t border-line pt-3">
       <h3 className="font-semibold">تخصيص صورة المنتج (وسعر يدوي اختياري)</h3>
       <form action={saveAswadOverride} className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm sm:col-span-2">المنتج<select name="product" required className="field mt-1">{products.map((product) => <option key={product.id} value={product.external_product_id}>{product.name} · #{product.external_product_id}</option>)}</select></label>
         <label className="text-sm">سعر يدوي بالدولار (اختياري)<input name="price" type="number" min="0.000001" step="0.000001" placeholder="فارغ = حسب نسبة الربح" className="field mt-1"/></label>
-        <label className="text-sm">صورة TAIM<select name="image_url" className="field mt-1"><option value="">صورة محايدة بدون تخصيص</option>{images.map((image) => <option key={image.url} value={image.url}>{image.name}</option>)}</select></label>
+        <label className="text-sm">صورة TAIM<select name="image_url" className="field mt-1"><option value="">صورة محايدة بدون تخصيص</option>{images.filter((image) => image.folder === "products").map((image) => <option key={image.url} value={image.url}>{image.name}</option>)}</select></label>
         <p className="text-xs text-muted sm:col-span-2">تُطبّق القيم على المنتج المختار فقط. اترك السعر فارغاً ليُحسب من نسبة الربح.</p>
         <button className="rounded-lg bg-acc px-4 py-2 text-sm font-bold text-white sm:col-span-2">حفظ تخصيص المنتج</button>
       </form>

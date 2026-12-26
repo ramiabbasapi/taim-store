@@ -45,16 +45,16 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
     search.set("page", String(nextPage));
     return `/admin/provider-catalog?${search.toString()}`;
   };
-  const galleryFolders = ["products", "categories", "banners", "payment-methods", "brand"] as const;
-  const galleryGroups = await Promise.all(galleryFolders.map(async folder => {
-    const { data } = await sb.storage.from("product-images").list(`media/${folder}`, { limit: 100, sortBy: { column: "created_at", order: "desc" } });
-    return (data || []).filter(file => file.id && file.name && ["png", "jpg", "jpeg", "webp", "gif", "avif"].includes(file.name.toLowerCase().split(".").pop() || "")).map(file => {
-      const path = `media/${folder}/${file.name}`;
+  const { data: galleryFiles } = await sb.storage.from("product-images").list("media/products", {
+    limit: 60, sortBy: { column: "created_at", order: "desc" },
+  });
+  const galleryImages = (galleryFiles || [])
+    .filter(file => file.id && file.name && ["png", "jpg", "jpeg", "webp", "gif", "avif"].includes(file.name.toLowerCase().split(".").pop() || ""))
+    .map(file => {
+      const path = `media/products/${file.name}`;
       const { data: publicData } = sb.storage.from("product-images").getPublicUrl(path);
       return { path, name: file.name, url: publicData.publicUrl };
     });
-  }));
-  const galleryImages = galleryGroups.flat();
   const providerRows = (providers || []) as Provider[];
   const categoryRows = (categories || []) as Category[];
   return <main className="space-y-5 py-6" dir="rtl">

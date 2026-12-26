@@ -102,6 +102,44 @@ async function run(mode: "test" | "sync") {
 export async function testAswadConnection() { await run("test"); }
 export async function syncAswad() { await run("sync"); }
 
+export async function saveAswadCategoryOverride(formData: FormData) {
+  const { user } = await requirePermission("catalog.manage");
+  const db = supabaseAdmin();
+  const categoryId = Number(formData.get("category"));
+  const image = String(formData.get("image_url") || "").trim();
+  if (!Number.isSafeInteger(categoryId) || categoryId < 1) back("معرّف القسم غير صالح.");
+  const snapshot = await getAswadSnapshot();
+  if (!snapshot?.categories.some((category) => category.id === categoryId)) back("القسم غير موجود في كتالوج ASWAD الحالي.");
+
+  const storageUrl = new URL(db.storage.from("product-images").getPublicUrl("media/categories/").data.publicUrl);
+  if (image) {
+    let selected: URL;
+    try { selected = new URL(image); } catch { back("رابط الصورة غير صالح."); }
+    if (selected!.protocol !== "https:" || selected!.origin !== storageUrl.origin ||
+        !selected!.pathname.startsWith("/storage/v1/object/public/product-images/media/categories/") ||
+        image.length > 1000 || image.includes("..")) back("اختر صورة القسم من معرض وسائط TAIM فقط.");
+  }
+
+  const { data: current, error: readError } = await db.from("settings")
+    .select("value").eq("key", "aswad_category_images").maybeSingle();
+  if (readError) back("تعذر قراءة تخصيصات صور الأقسام.");
+  let overrides: Record<string, string> = {};
+  try {
+    const parsed = JSON.parse(current?.value || "{}");
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) overrides = parsed;
+  } catch { /* Replace malformed optional settings with a clean map. */ }
+  if (image) overrides[String(categoryId)] = image;
+  else delete overrides[String(categoryId)];
+
+  const { error: saveError } = await db.from("settings").upsert({
+    key: "aswad_category_images", value: JSON.stringify(overrides), is_public: false, updated_by: user.id,
+  }, { onConflict: "key" });
+  if (saveError) back("تعذر حفظ صورة القسم.");
+  revalidatePath("/", "layout");
+  revalidatePath("/products");
+  back(image ? "تم حفظ صورة القسم." : "تم إلغاء الصورة المخصصة للقسم.", true);
+}
+
 export async function saveAswadOverride(formData: FormData) {
   const { sb } = await requirePermission("catalog.manage");
   const externalId = String(formData.get("product") || "");

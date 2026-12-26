@@ -128,7 +128,7 @@ function safeJson(value) {
 
 /**
  * Validate and normalize a catalog payload. Output is built from an allow-list, so supplier
- * image and category_img URLs never leave this function.
+ * image fields are retained only when they point to the official HTTPS supplier host.
  */
 export function parseAswadCatalog(payload) {
   if (!isObject(payload) || payload.status !== 'OK') throw new AswadError('ASWAD catalog response has an unexpected shape (status is not OK)');

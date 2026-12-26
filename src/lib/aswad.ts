@@ -11,15 +11,34 @@ import {
 } from "../../workers/aswad-catalog-sync.mjs";
 
 export const ASWAD_PAGE_SIZE = 48;
+const ASWAD_CATEGORY_IMAGES_KEY = "aswad_category_images";
 
 /** Which catalog the storefront shows. Defaults to TAIM. */
 export const getStorefrontSource = cache(async () => resolveSource((await getSettings())[SOURCE_KEY]));
 
 export const getAswadSnapshot = cache(async (): Promise<AswadSnapshot | null> => {
-  const { data, error } = await supabaseAdmin().from("settings").select("value").eq("key", ASWAD_SNAPSHOT_KEY).maybeSingle();
-  if (error) throw new Error("Unable to load the catalog");
-  if (!data?.value) return null;
-  return JSON.parse(data.value) as AswadSnapshot;
+  const db = supabaseAdmin();
+  const [snapshotResult, imageResult] = await Promise.all([
+    db.from("settings").select("value").eq("key", ASWAD_SNAPSHOT_KEY).maybeSingle(),
+    db.from("settings").select("value").eq("key", ASWAD_CATEGORY_IMAGES_KEY).maybeSingle(),
+  ]);
+  if (snapshotResult.error || imageResult.error) throw new Error("Unable to load the catalog");
+  if (!snapshotResult.data?.value) return null;
+  const snapshot = JSON.parse(snapshotResult.data.value) as AswadSnapshot;
+  let overrides: Record<string, string> = {};
+  try {
+    const parsed = JSON.parse(imageResult.data?.value || "{}");
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) overrides = parsed;
+  } catch { /* Ignore a malformed optional override and keep supplier images. */ }
+  return {
+    ...snapshot,
+    categories: snapshot.categories.map((category) => ({
+      ...category,
+      image: typeof overrides[String(category.id)] === "string"
+        ? overrides[String(category.id)]
+        : category.image ?? null,
+    })),
+  };
 });
 
 // Supplier cost columns are intentionally never selected for storefront reads.

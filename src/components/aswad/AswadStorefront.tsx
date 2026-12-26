@@ -33,7 +33,9 @@ async function Tiles({ products }: { products: AswadPublicProduct[] }) {
   );
 }
 
-const toCard = (c: { id: number; name: string }) => ({ id: c.id, title: c.name, emoji: "🗂️", c1: null, c2: null });
+const toCard = (c: { id: number; name: string; image?: string | null }) => ({
+  id: c.id, title: c.name, emoji: "🗂️", c1: null, c2: null, image_url: c.image ?? null,
+});
 
 export async function AswadHome() {
   const [{ t }, s, snapshot] = await Promise.all([getT(), getSettings(), getAswadSnapshot()]);

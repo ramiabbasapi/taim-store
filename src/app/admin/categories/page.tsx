@@ -15,12 +15,13 @@ type CategoryRow = {
   sort: number;
   active: boolean;
   image_url?: string | null;
+  slug?: string | null;
 };
 
 export default async function AdminCategories() {
   const { sb } = await requirePermission("catalog.manage");
   const columns =
-    "id,parent_id,title,title_en,emoji,description_ar,description_en,sort,active";
+    "id,parent_id,title,title_en,emoji,description_ar,description_en,sort,active,slug";
 
   const withImage = await sb
     .from("categories")
@@ -32,7 +33,12 @@ export default async function AdminCategories() {
     ? await sb.from("categories").select(columns).order("sort").order("id")
     : withImage;
 
-  const categories = (result.data || []) as CategoryRow[];
+  // Supplier-managed categories remain stored for history, but must not pollute TAIM's native manager.
+  const categories = ((result.data || []) as CategoryRow[]).filter((category) =>
+    !category.slug?.startsWith("alzaeem-cat-") &&
+    category.slug !== "alzaeem-store-catalog-root" &&
+    category.slug !== "aswad-hidden"
+  );
 
   return (
     <main className="space-y-5 py-6" dir="rtl">
