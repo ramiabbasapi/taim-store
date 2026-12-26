@@ -11,7 +11,7 @@ type Provider = { id: number; name: string; code: string; active: boolean };
 type Category = { id: number; title: string; parent_id: number | null; active: boolean };
 type Item = { id: number; provider_id: number; external_product_id: string; external_sku: string; external_name: string; name: string; name_en: string; cost_price: number | string | null; provider_price: number | string | null; currency: string; active: boolean; product_id: number | null; min_qty: number | null; max_qty: number | null; raw_meta: Record<string, unknown> | null; raw_catalog: Record<string, unknown> | null };
 
-export default async function ProviderCatalogPage({ searchParams }: { searchParams: Promise<{ provider?: string; q?: string; linked?: string; page?: string; availability?: string }> }) {
+export default async function ProviderCatalogPage({ searchParams }: { searchParams: Promise<{ provider?: string; q?: string; linked?: string; page?: string; availability?: string; category?: string }> }) {
   const { sb } = await requirePermission("products.manage");
   const params = await searchParams;
   const providerFilter = Number(params.provider || 0);
@@ -19,6 +19,7 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
   const linked = params.linked === "all";
   const page = Math.max(1, Math.min(10000, Number(params.page || 1) || 1));
   const availability = ["available", "unavailable", "unknown"].includes(String(params.availability || "")) ? String(params.availability) : "";
+  const categoryFilter = String(params.category || "").trim().slice(0, 120);
   const [{ data: providers, error: providerError }, { data: categories, error: categoryError }] = await Promise.all([
     sb.from("providers").select("id,name,code,active").neq("code", ASWAD_PROVIDER_CODE).order("name"),
     sb.from("categories").select("id,title,parent_id,active").eq("active", true).order("sort"),
@@ -30,6 +31,7 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
   if (providerFilter) query = query.eq("provider_id", providerFilter);
   if (!linked) query = query.is("product_id", null);
   if (availability) query = query.eq("raw_meta->metadata->>availability_status", availability);
+  if (categoryFilter) query = query.eq("raw_meta->metadata->>category_name", categoryFilter);
   if (q) query = query.or(`name.ilike.%${q.replace(/[,%()]/g, " ")}%,external_sku.ilike.%${q.replace(/[,%()]/g, " ")}%,external_product_id.ilike.%${q.replace(/[,%()]/g, " ")}%`);
   const { data: items, error, count } = await query;
   if (error) throw new Error("تعذر تحميل كتالوج الخدمات: " + error.message);
@@ -42,6 +44,7 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
     if (q) search.set("q", q);
     if (linked) search.set("linked", "all");
     if (availability) search.set("availability", availability);
+    if (categoryFilter) search.set("category", categoryFilter);
     search.set("page", String(nextPage));
     return `/admin/provider-catalog?${search.toString()}`;
   };
@@ -65,11 +68,12 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
         <label className="text-sm md:col-span-2">بحث بالاسم أو SKU أو المعرّف<input name="q" defaultValue={q} className="mt-1 field" placeholder="اكتب اسم الخدمة..." /></label>
         <label className="text-sm">العرض<select name="linked" defaultValue={linked?"all":"unlinked"} className="mt-1 field"><option value="unlinked">غير المرتبط فقط</option><option value="all">كل الخدمات</option></select></label>
         <label className="text-sm">التوفر لدى المزود<select name="availability" defaultValue={availability} className="mt-1 field"><option value="">كل الحالات</option><option value="available">متوفر فقط</option><option value="unavailable">غير متوفر فقط</option><option value="unknown">حالة غير محددة</option></select></label>
+        <label className="text-sm">قسم المورد الأصلي<input name="category" defaultValue={categoryFilter} className="mt-1 field" placeholder="مثال: تطبيقات الدردشة"/></label>
         <button className="rounded-xl bg-acc px-4 py-2 font-bold text-white md:col-span-4">بحث وتصفية</button>
       </form>
     </section>
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">الخدمات ({totalRows.toLocaleString("en-US")})</h2><span className="text-xs text-muted">الصفحة {page} من {totalPages} · يعرض {rows.length} من 25 نتيجة كحد أقصى</span></div>
-    {totalPages > 1 && <nav className="flex items-center justify-between gap-3 rounded-xl border border-line p-3 text-sm"><span className="text-muted">صفحة {page} / {totalPages}</span><div className="flex gap-2">{page > 1 ? <form method="get" action="/admin/provider-catalog"><input type="hidden" name="page" value={page - 1}/>{providerFilter > 0 && <input type="hidden" name="provider" value={providerFilter}/>}{q && <input type="hidden" name="q" value={q}/>}{linked && <input type="hidden" name="linked" value="all"/>}{availability && <input type="hidden" name="availability" value={availability}/>}<button type="submit" className="rounded-lg border border-line px-3 py-2">السابق</button></form> : <span className="rounded-lg border border-line px-3 py-2 opacity-40">السابق</span>}{page < totalPages ? <form method="get" action="/admin/provider-catalog"><input type="hidden" name="page" value={page + 1}/>{providerFilter > 0 && <input type="hidden" name="provider" value={providerFilter}/>}{q && <input type="hidden" name="q" value={q}/>}{linked && <input type="hidden" name="linked" value="all"/>}{availability && <input type="hidden" name="availability" value={availability}/>}<button type="submit" className="rounded-lg border border-line px-3 py-2">التالي</button></form> : <span className="rounded-lg border border-line px-3 py-2 opacity-40">التالي</span>}</div></nav>}
+    {totalPages > 1 && <nav className="flex items-center justify-between gap-3 rounded-xl border border-line p-3 text-sm"><span className="text-muted">صفحة {page} / {totalPages}</span><div className="flex gap-2">{page > 1 ? <form method="get" action="/admin/provider-catalog"><input type="hidden" name="page" value={page - 1}/>{providerFilter > 0 && <input type="hidden" name="provider" value={providerFilter}/>}{q && <input type="hidden" name="q" value={q}/>}{linked && <input type="hidden" name="linked" value="all"/>}{availability && <input type="hidden" name="availability" value={availability}/ >}{categoryFilter && <input type="hidden" name="category" value={categoryFilter}/>}<button type="submit" className="rounded-lg border border-line px-3 py-2">السابق</button></form> : <span className="rounded-lg border border-line px-3 py-2 opacity-40">السابق</span>}{page < totalPages ? <form method="get" action="/admin/provider-catalog"><input type="hidden" name="page" value={page + 1}/>{providerFilter > 0 && <input type="hidden" name="provider" value={providerFilter}/>}{q && <input type="hidden" name="q" value={q}/>}{linked && <input type="hidden" name="linked" value="all"/>}{availability && <input type="hidden" name="availability" value={availability}/ >}{categoryFilter && <input type="hidden" name="category" value={categoryFilter}/>}<button type="submit" className="rounded-lg border border-line px-3 py-2">التالي</button></form> : <span className="rounded-lg border border-line px-3 py-2 opacity-40">التالي</span>}</div></nav>}
     {!rows.length && <div className="rounded-2xl border border-dashed border-line p-8 text-center text-muted">ما لقينا خدمات مطابقة. تأكد من استيراد كتالوج المزود أو غيّر عوامل البحث.</div>}
     {rows.map(item => {
       const provider = providerRows.find(p=>p.id===item.provider_id);
@@ -79,8 +83,20 @@ export default async function ProviderCatalogPage({ searchParams }: { searchPara
       const currencyVerified = (item.raw_meta as Record<string, unknown> | null)?.currency_verified === true;
       const sourceCurrency = currencyVerified ? String((item.raw_meta as Record<string, unknown>).source_currency || item.currency || "") : "";
       const linkedProduct = item.product_id;
+      const meta = ((item.raw_meta as Record<string, unknown> | null)?.metadata || {}) as Record<string, unknown>;
+      const sourceCategory = typeof meta.category_name === "string" ? meta.category_name : "";
+      let sourceCategoryImage: string | null = null;
+      try {
+        const candidate = new URL(String(meta.category_img || ""));
+        if (candidate.protocol === "https:" && candidate.hostname.toLowerCase() === "api.alzaeemstore.com" && !candidate.username && !candidate.password) sourceCategoryImage = candidate.toString();
+      } catch { /* No trusted supplier category image. */ }
       return <article key={item.id} className="rounded-2xl border border-line bg-panel p-4 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold">{item.external_name || item.name || item.external_sku}</h3><p className="text-xs text-muted">{provider?.name || "مزود غير معروف"} · SKU: <span dir="ltr">{item.external_sku}</span> · ID: {item.external_product_id}</p>
+          {sourceCategory && <div className="mt-2 flex items-center gap-2 rounded-lg border border-line px-2 py-1.5 text-xs">
+            {sourceCategoryImage && <Image src={sourceCategoryImage} alt="" width={28} height={28} unoptimized className="h-7 w-7 rounded object-cover"/>}
+            <span>قسم المورد الأصلي: <b>{sourceCategory}</b></span>
+            {meta.parent_id != null && <span className="text-muted" dir="ltr">parent #{String(meta.parent_id)}</span>}
+          </div>}
           {(() => {
             const meta = ((item.raw_meta as Record<string, unknown> | null)?.metadata || {}) as Record<string, unknown>;
             const rawType = String(meta.product_type || "unknown").toLowerCase();
