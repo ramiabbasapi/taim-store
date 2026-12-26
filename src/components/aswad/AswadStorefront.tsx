@@ -80,7 +80,7 @@ export async function AswadHome() {
     }))
     .filter((b) => b.image);
 
-  const roots = (snapshot?.categories ?? []).filter((c) => c.parentId === null);
+  const roots = (snapshot?.categories ?? []).filter((c) => c.parentId === null).sort((a, b) => a.name.localeCompare(b.name, lang === "en" ? "en" : "ar"));
   const featured = catalog.products;
   const announcement = lang === "en" || s.announcement_active === "0" ? "" : s.announcement?.trim();
   const heroTitle = lang === "en"
@@ -167,7 +167,7 @@ export async function AswadListing({ searchParams }: { searchParams: { cat?: str
   const q = (searchParams.q ?? "").trim().slice(0, 40);
   const page = Math.max(1, Math.min(1000, Math.trunc(Number(searchParams.page)) || 1));
   const showAll = searchParams.all === "1";
-  const children = categories.filter((c) => c.parentId === catId);
+  const children = categories.filter((c) => c.parentId === catId).sort((a, b) => a.name.localeCompare(b.name));
   const showProducts = !!q || showAll || !!catId;
   const { products, total } = showProducts ? await listAswadProducts({ categoryId: catId, q, page }) : { products: [], total: 0 };
   const showCards = !q && !showAll && children.length > 0;
