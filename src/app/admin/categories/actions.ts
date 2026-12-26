@@ -159,7 +159,10 @@ export async function saveHomeCategoryOrder(formData: FormData) {
   const { data: setting, error: readError } = await sb.from("settings").select("value").eq("key", "home_category_order").maybeSingle();
   if (readError) throw new Error("تعذر قراءة ترتيب الصفحة الرئيسية");
   let current: { taim?: number[]; aswad?: number[] } = {};
-  try { current = JSON.parse(setting?.value || "{}"); } catch { current = {}; }
+  try {
+    const parsed = JSON.parse(setting?.value || "{}");
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) current = parsed;
+  } catch { current = {}; }
   const next = {
     taim: source === "taim" ? ids : Array.isArray(current.taim) ? current.taim : [],
     aswad: source === "aswad" ? ids : Array.isArray(current.aswad) ? current.aswad : [],
