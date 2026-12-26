@@ -7,7 +7,7 @@ export type AswadCategory = { id: number; parentId: number | null; name: string;
 export type AswadDiagnostics = {
   sourceCategories: number; treeCategories: number; treeProducts: number; sourceProducts: number;
   invalidCategories: number; orphanCategories: number; promotedOrphans: number; invalidProducts: number;
-  unclassified: number; autoSubcategories: number; groupedDirectProducts: number; badPrice: number; badCurrency: number;
+  unclassified: number; autoSubcategories: number; groupedDirectProducts: number; reusedExistingCategories: number; ambiguousExistingCategories: number; badPrice: number; badCurrency: number;
   orphanSamples: { id: number; parentId: number | null; name: string; parentExists: boolean }[];
   samples: { id: number; reason: string; categoryId?: number | null; categoryName?: string }[];
 };
