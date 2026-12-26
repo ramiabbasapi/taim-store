@@ -7,7 +7,7 @@ import { resolveSource, syncAswadCatalog, toPublicProduct } from './aswad-catalo
 const payload = () => ({
   status: 'OK',
   categories_count: 3,
-  products_count: 3,
+  products_count: 4,
   categories: [],
   flat_categories: [
     { id: 1, name: 'Games', parent_id: null, category_img: 'https://aswadtopup.com/c.png' },
@@ -18,6 +18,7 @@ const payload = () => ({
     { id: 10, name: 'UC 60', price: 0.000016, currency: 'USD', category_id: 2, available: true, params: ['playerId'], qty_values: { min: 1, max: 5 }, image: 'https://aswadtopup.com/p.png', category_img: 'https://aswadtopup.com/c.png' },
     { id: 11, name: 'UC 325', price: '4.5', currency: 'USD', category_id: 2, available: 'no' },
     { id: 12, name: 'Orphan', price: 1, currency: 'USD', category_id: 3, available: true },
+    { id: 13, name: 'Root direct product', price: 2, currency: 'USD', category_id: 1, available: true },
   ],
 });
 
@@ -47,13 +48,16 @@ test('ASWAD errors do not contain the token and auth errors are not retried', as
 
 test('ASWAD parsing repairs orphan categories and retains only trusted supplier images', () => {
   const parsed = parseAswadCatalog(payload());
-  assert.deepEqual(parsed.categories.map((c) => [c.id, c.parentId]), [[1, null], [2, 1], [3, null], [-2, 2], [-3, 3]]);
+  assert.deepEqual(parsed.categories.map((c) => [c.id, c.parentId]), [[1, null], [2, 1], [3, null], [-1, 1], [-2, 2], [-3, 3]]);
   assert.equal(parsed.categories[0].image, 'https://aswadtopup.com/c.png');
   assert.equal(parsed.products[0].image, 'https://aswadtopup.com/p.png');
   assert.deepEqual(parsed.products.map((p) => [p.categoryId, p.sourceCategoryId, p.visible, p.available]), [[-2, 2, true, true], [-2, 2, true, false], [-3, 3, true, true]]);
   assert.equal(parsed.diagnostics.unclassified, 0);
   assert.equal(parsed.diagnostics.orphanCategories, 1);
   assert.equal(parsed.diagnostics.promotedOrphans, 1);
+  assert.equal(parsed.diagnostics.autoSubcategories, 3);
+  assert.equal(parsed.diagnostics.groupedDirectProducts, 4);
+  assert.equal(parsed.categories.find((category) => category.id === -1).name, 'خدمات أخرى');
   assert.doesNotMatch(JSON.stringify(parsed), /https:\/\/evil\.example/);
 });
 
