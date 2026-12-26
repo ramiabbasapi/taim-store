@@ -10,7 +10,7 @@ import {
   type AswadSnapshot,
 } from "../../workers/aswad-catalog-sync.mjs";
 
-export const ASWAD_PAGE_SIZE = 48;
+export const ASWAD_PAGE_SIZE = 25;
 const ASWAD_CATEGORY_IMAGES_KEY = "aswad_category_images";
 
 /** Which catalog the storefront shows. Defaults to TAIM. */
