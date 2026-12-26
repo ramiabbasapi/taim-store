@@ -119,6 +119,16 @@ const cleanName = (value) => String(value ?? '')
   .replace(/\s+/g, ' ').trim().slice(0, 200);
 const isAvailable = (value) => value === true || value === 1 || value === '1' || value === 'true';
 const stringList = (value) => (Array.isArray(value) ? value.filter((v) => typeof v === 'string' && /^[\p{L}\p{N}_.\- ]{1,64}$/u.test(v)).slice(0, 20) : []);
+const ASWAD_IMAGE_HOST = new URL(ASWAD_BASE_URL).hostname.toLowerCase();
+function safeAswadImage(value) {
+  if (typeof value !== 'string' || value.length > 2000) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== ASWAD_IMAGE_HOST ||
+        url.username || url.password || url.port || !url.pathname.startsWith('/')) return null;
+    return url.toString();
+  } catch { return null; }
+}
 
 function safeJson(value) {
   if (value === null || value === undefined) return null;
@@ -151,7 +161,7 @@ export function parseAswadCatalog(payload) {
     const name = cleanName(raw?.name);
     if (!id || !name) { diagnostics.invalidCategories += 1; continue; }
     if (byId.has(id)) throw new AswadError(`ASWAD catalog repeats category ${id}`);
-    byId.set(id, { id, parentId: toId(raw.parent_id), name });
+    byId.set(id, { id, parentId: toId(raw.parent_id), name, image: safeAswadImage(raw.category_img) });
   }
 
   // Merge hierarchy from the nested tree over the flat list. The flat list provides
@@ -160,7 +170,8 @@ export function parseAswadCatalog(payload) {
     const id = toId(raw?.id);
     const name = cleanName(raw?.name);
     if (!id || !name) continue;
-    byId.set(id, { id, name, parentId: toId(raw.parent_id) });
+    const previous = byId.get(id);
+    byId.set(id, { id, name, parentId: toId(raw.parent_id), image: safeAswadImage(raw.category_img) ?? previous?.image ?? null });
   }
 
   const reachesRoot = (category) => {
@@ -173,10 +184,44 @@ export function parseAswadCatalog(payload) {
     return false;
   };
   const allCategories = [...byId.values()];
-  const categories = allCategories.filter(reachesRoot);
   const orphaned = allCategories.filter((category) => !reachesRoot(category));
   diagnostics.orphanCategories = orphaned.length;
   diagnostics.orphanSamples = orphaned.slice(0, 20).map(({ id, parentId, name }) => ({ id, parentId, name, parentExists: byId.has(parentId) }));
+
+  // Keep every valid supplier category. If the supplier omits a parent, promote the
+  // affected node to a root instead of dropping it and hiding all products assigned to it.
+  const repairedRoots = new Set(orphaned
+    .filter((category) => category.parentId !== null && !byId.has(category.parentId))
+    .map((category) => category.id));
+  // Break parent cycles deterministically at the lowest ID in each cycle.
+  for (const category of allCategories) {
+    const path = [];
+    const positions = new Map();
+    let node = category;
+    while (node && node.parentId !== null && byId.has(node.parentId)) {
+      if (positions.has(node.id)) {
+        const cycle = path.slice(positions.get(node.id));
+        repairedRoots.add(Math.min(...cycle));
+        break;
+      }
+      positions.set(node.id, path.length);
+      path.push(node.id);
+      node = byId.get(node.parentId);
+    }
+  }
+  const categoryImageById = new Map();
+  for (const raw of rawProducts) {
+    const categoryId = toId(raw?.category_id);
+    const image = safeAswadImage(raw?.category_img);
+    if (categoryId && image && !categoryImageById.has(categoryId)) categoryImageById.set(categoryId, image);
+  }
+  diagnostics.promotedOrphans = repairedRoots.size;
+  const categories = allCategories.map((category) => ({
+    id: category.id,
+    parentId: repairedRoots.has(category.id) ? null : category.parentId,
+    name: category.name,
+    image: category.image ?? categoryImageById.get(category.id) ?? null,
+  }));
   const categoryIds = new Set(categories.map((c) => c.id));
 
   // If a product ID is stale/missing, use category_name only when it maps uniquely.
@@ -212,7 +257,9 @@ export function parseAswadCatalog(payload) {
     if (!externalId || !name) { diagnostics.invalidProducts += 1; continue; }
     if (seenProducts.has(externalId)) throw new AswadError(`ASWAD catalog repeats product ${externalId}`);
     seenProducts.add(externalId);
-    const suppliedCategoryId = toId(raw.category_id ?? raw.parent_id);
+    // parent_id is the supplier's parent category, not a safe substitute for the
+    // product's leaf category_id. Falling back to it can put products in the wrong section.
+    const suppliedCategoryId = toId(raw.category_id);
     const nestedCategoryId = treeProductCategory.get(externalId) ?? null;
     const categoryId = suppliedCategoryId && categoryIds.has(suppliedCategoryId)
       ? suppliedCategoryId
@@ -235,6 +282,7 @@ export function parseAswadCatalog(payload) {
       available: isAvailable(raw.available), visible: classified && goodPrice && currency === 'USD',
       productType: typeof raw.product_type === 'string' ? raw.product_type.slice(0, 40) : null,
       params: stringList(raw.params), inputSchema: safeJson(raw.input_schema), qtyValues: safeJson(raw.qty_values),
+      image: safeAswadImage(raw.image),
     });
   }
   return { categories, products, diagnostics };
