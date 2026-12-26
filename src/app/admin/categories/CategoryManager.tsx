@@ -141,7 +141,7 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
             </p>
           )}
         </div>
-        <Link href={`/admin/products?category=${category.id}`} className="rounded-lg border border-acc/40 px-3 py-2 text-xs text-acc">+ إضافة منتج</Link>
+        {category.active && <Link href={`/admin/products?category=${category.id}`} className="rounded-lg border border-acc/40 px-3 py-2 text-xs text-acc">+ إضافة منتج</Link>}
         <form action={setCategoryActive}>
           <input type="hidden" name="id" value={category.id} />
           <input type="hidden" name="active" value={category.active ? "false" : "true"} />
