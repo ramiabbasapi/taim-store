@@ -6,7 +6,7 @@ export const dynamic="force-dynamic";
 const fmt=(n:number)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(n);
 export default async function AdminDashboard(){
  const [{sb}, {t,lang}]=await Promise.all([requirePermission("reports.view"),getT()]);
- const [users,products,activeProducts,orders,pendingOrders,deposits,pendingDeposits,revenue,openTickets]=await Promise.all([
+ const [users,products,activeProducts,orders,pendingOrders,deposits,pendingDeposits,openTickets]=await Promise.all([
   sb.from("profiles").select("id",{count:"exact",head:true}),
   sb.from("products").select("id",{count:"exact",head:true}),
   sb.from("products").select("id",{count:"exact",head:true}).eq("active",true).eq("is_archived",false),
