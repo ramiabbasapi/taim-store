@@ -51,7 +51,7 @@ test('ASWAD parsing repairs orphan categories and retains only trusted supplier 
   assert.deepEqual(parsed.categories.map((c) => [c.id, c.parentId]), [[1, null], [2, 1], [3, null], [-1, 1], [-2, 2], [-3, 3]]);
   assert.equal(parsed.categories[0].image, 'https://aswadtopup.com/c.png');
   assert.equal(parsed.products[0].image, 'https://aswadtopup.com/p.png');
-  assert.deepEqual(parsed.products.map((p) => [p.categoryId, p.sourceCategoryId, p.visible, p.available]), [[-2, 2, true, true], [-2, 2, true, false], [-3, 3, true, true]]);
+  assert.deepEqual(parsed.products.map((p) => [p.categoryId, p.sourceCategoryId, p.visible, p.available]), [[-2, 2, true, true], [-2, 2, true, false], [-3, 3, true, true], [-1, 1, true, true]]);
   assert.equal(parsed.diagnostics.unclassified, 0);
   assert.equal(parsed.diagnostics.orphanCategories, 1);
   assert.equal(parsed.diagnostics.promotedOrphans, 1);
