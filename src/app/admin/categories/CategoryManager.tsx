@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import HomeCategoryOrder from "./HomeCategoryOrder";
 import { Card, Empty } from "@/components/ui";
 import { deleteCategory, setCategoryActive, setAswadCategoryVisibility, saveCategory } from "./actions";
 import BrandedImageForm from "@/components/admin/BrandedImageForm";
@@ -19,9 +21,14 @@ type CategoryRow = {
 };
 
 type AswadCategory = { id: number; name: string; parentId: number | null; image?: string | null };
-type Props = { categories: CategoryRow[]; aswadCategories: AswadCategory[]; hiddenAswadIds: number[] };
+type Props = {
+  categories: CategoryRow[];
+  aswadCategories: AswadCategory[];
+  hiddenAswadIds: number[];
+  homeOrder: { taim: number[]; aswad: number[] };
+};
 
-export default function CategoryManager({ categories, aswadCategories, hiddenAswadIds }: Props) {
+export default function CategoryManager({ categories, aswadCategories, hiddenAswadIds, homeOrder }: Props) {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
 
@@ -134,6 +141,7 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
             </p>
           )}
         </div>
+        <Link href={`/admin/products?category=${category.id}`} className="rounded-lg border border-acc/40 px-3 py-2 text-xs text-acc">+ إضافة منتج</Link>
         <form action={setCategoryActive}>
           <input type="hidden" name="id" value={category.id} />
           <input type="hidden" name="active" value={category.active ? "false" : "true"} />
@@ -199,6 +207,8 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
         {search && <p className="mt-2 text-xs text-muted">نتائج البحث عن: {search}</p>}
       </Card>
 
+      <HomeCategoryOrder title="ترتيب أقسام TAIM الرئيسية على الصفحة الرئيسية" source="taim" categories={mainCategories.filter(c => c.active).map(c => ({ id: c.id, title: c.title }))} initialOrder={homeOrder.taim} />
+
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -225,6 +235,8 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
           </div>
         ) : <Empty title="لم يتم العثور على أقسام ASWAD" hint="تأكد من وجود مزامنة محفوظة لكتالوج ASWAD." />}
       </section>
+
+      <HomeCategoryOrder title="ترتيب أقسام ASWAD الرئيسية على الصفحة الرئيسية" source="aswad" categories={aswadCategories.filter(c => !hiddenAswadIds.includes(c.id)).map(c => ({ id: c.id, title: c.name }))} initialOrder={homeOrder.aswad} />
 
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
