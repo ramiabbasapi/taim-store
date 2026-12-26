@@ -1422,3 +1422,17 @@ body .guest-shell {
   .aswad-benefit-card{padding:12px}
 }
 @media(prefers-reduced-motion:reduce){.aswad-home *{scroll-behavior:auto!important;transition:none!important}}
+
+.aswad-product-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px 14px}
+.aswad-product-grid .app-tile{gap:8px;padding:10px;border:1px solid var(--line);border-radius:20px;background:color-mix(in srgb,var(--panel) 90%,transparent);transition:transform .2s,border-color .2s,box-shadow .2s}
+.aswad-product-grid .app-tile:hover{transform:translateY(-3px);border-color:var(--acc);box-shadow:0 16px 34px -24px var(--glow)}
+.aswad-product-grid .app-ic{width:100%;border-radius:16px;box-shadow:none}
+.aswad-product-grid .app-name{font-size:12px;min-height:32px}
+.aswad-product-grid .app-price{color:var(--teal);font-size:13px;font-weight:900}
+@media(max-width:760px){
+  .aswad-product-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .aswad-product-grid .app-tile{padding:7px;border-radius:15px}
+  .aswad-product-grid .app-ic{border-radius:12px}
+  .aswad-product-grid .app-name{font-size:10.5px;min-height:29px}
+  .aswad-product-grid .app-price{font-size:11px}
+}
