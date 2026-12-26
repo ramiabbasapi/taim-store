@@ -18,7 +18,7 @@ export default function HomeCategoryOrder({
 }) {
   const validIds = useMemo(() => new Set(categories.map(category => category.id)), [categories]);
   const [order, setOrder] = useState<number[]>(() => {
-    const saved = initialOrder.filter(id => validIds.has(id));
+    const saved = [...new Set(initialOrder.filter(id => validIds.has(id)))];
     return [...saved, ...categories.map(category => category.id).filter(id => !saved.includes(id))];
   });
   const byId = useMemo(() => new Map(categories.map(category => [category.id, category.title])), [categories]);
