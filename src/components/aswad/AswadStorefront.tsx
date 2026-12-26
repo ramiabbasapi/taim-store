@@ -6,7 +6,9 @@ import { CategoryCard } from "@/components/shop/CategoryCard";
 import { PageHead, SearchPill } from "@/components/shop/PageHead";
 import { Empty } from "@/components/ui";
 import { getT } from "@/lib/i18n-server";
-import { getSettings } from "@/lib/settings";
+import { getSettings, safeUrl } from "@/lib/settings";
+import { supabaseServer } from "@/lib/supabase/server";
+import { BannerSlider, type Slide } from "@/components/home/BannerSlider";
 import { ASWAD_PAGE_SIZE, getAswadSnapshot, listAswadProducts } from "@/lib/aswad";
 import type { AswadPublicProduct } from "../../../workers/aswad-catalog-sync.mjs";
 
@@ -38,14 +40,119 @@ const toCard = (c: { id: number; name: string; image?: string | null }) => ({
 });
 
 export async function AswadHome() {
-  const [{ t }, s, snapshot] = await Promise.all([getT(), getSettings(), getAswadSnapshot()]);
+  const sb = await supabaseServer();
+  const [{ t, lang }, s, snapshot, bannersR, catalog] = await Promise.all([
+    getT(),
+    getSettings(),
+    getAswadSnapshot(),
+    sb.from("banners").select("id,title_ar,title_en,subtitle_ar,subtitle_en,image_url,link,starts_at,ends_at,duration_seconds").eq("active", true).order("sort").limit(12),
+    listAswadProducts({ page: 1, size: 8 }),
+  ]);
+
+  const now = Date.now();
+  const resolveBannerImage = (value: string | null) => {
+    const url = safeUrl(value ?? undefined);
+    if (!url) return null;
+    try {
+      const parsed = new URL(url);
+      const blobPrefix = "/ramiabbasapi/taim-store/blob/main/public/";
+      const rawPrefix = "/ramiabbasapi/taim-store/main/public/";
+      if (parsed.hostname === "github.com" && parsed.pathname.startsWith(blobPrefix)) {
+        const assetPath = parsed.pathname.slice(blobPrefix.length);
+        if (assetPath.startsWith("images/banners/")) return `/${assetPath}`;
+      }
+      if (parsed.hostname === "raw.githubusercontent.com" && parsed.pathname.startsWith(rawPrefix)) {
+        const assetPath = parsed.pathname.slice(rawPrefix.length);
+        if (assetPath.startsWith("images/banners/")) return `/${assetPath}`;
+      }
+      return url;
+    } catch { return null; }
+  };
+  const slides: Slide[] = (bannersR.data ?? [])
+    .filter((b) => b.image_url && (!b.starts_at || Date.parse(b.starts_at) <= now) && (!b.ends_at || Date.parse(b.ends_at) >= now))
+    .map((b) => ({
+      id: b.id,
+      title: lang === "en" && b.title_en ? b.title_en : b.title_ar || "",
+      subtitle: lang === "en" && b.subtitle_en ? b.subtitle_en : b.subtitle_ar || "",
+      image: resolveBannerImage(b.image_url) ?? "",
+      durationSeconds: Number(b.duration_seconds) || 5,
+      link: b.link && (b.link.startsWith("/") && !b.link.startsWith("//") ? b.link : safeUrl(b.link)),
+    }))
+    .filter((b) => b.image);
+
   const roots = (snapshot?.categories ?? []).filter((c) => c.parentId === null);
+  const featured = catalog.products;
+  const announcement = lang === "en" || s.announcement_active === "0" ? "" : s.announcement?.trim();
+  const heroTitle = lang === "en"
+    ? t("اشحن ألعابك وتطبيقاتك من مكان واحد")
+    : s.hero_title_ar?.trim() || "كل خدماتك الرقمية… بمكان واحد";
+  const heroSubtitle = lang === "en"
+    ? t("اختر القسم، اكتشف الخدمة المناسبة، وتابع طلبك بسهولة.")
+    : s.hero_subtitle_ar?.trim() || "تصفّح الأقسام، اعثر على الخدمة التي تبحث عنها، وشاهد تفاصيلها بوضوح قبل المتابعة.";
+
   return (
-    <div>
+    <div className="aswad-home">
       {s.maintenance === "1" && <div role="status" className="mb-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200"><b>{t("المتجر في وضع الصيانة")}</b><p className="mt-1">{s.maintenance_message_ar || t("نعمل على تحسين خدماتنا، سنعود إليكم قريباً.")}</p></div>}
-      <SearchPill placeholder={t("بحث عن خدمة أو لعبة")} />
-      <div className="section-head"><h2>{t("الأقسام")}</h2><Link href="/products?all=1">{t("جميع المنتجات")}</Link></div>
-      {roots.length ? <div className="cat-grid">{roots.map((c) => <CategoryCard key={c.id} c={toCard(c)} />)}</div> : <Empty emoji="🗂️" title={t("لا توجد أقسام بعد")} hint="" />}
+
+      {slides.length ? <BannerSlider slides={slides} /> : (
+        <section className="aswad-home-hero">
+          <div className="aswad-home-copy">
+            <span className="aswad-kicker"><BrandMark size={20} /> TAIM STORE</span>
+            <h1>{heroTitle}</h1>
+            <p>{heroSubtitle}</p>
+            <div className="aswad-hero-actions">
+              <Link href="/products" className="aswad-primary-cta">{t("تصفّح الخدمات")}</Link>
+              <Link href="/about" className="aswad-secondary-cta">{t("عن المتجر")}</Link>
+            </div>
+            <div className="aswad-hero-points">
+              <span>✦ {t("أقسام واضحة")}</span>
+              <span>✦ {t("تفاصيل قبل الطلب")}</span>
+              <span>✦ {t("متابعة من حسابك")}</span>
+            </div>
+          </div>
+          <div className="aswad-hero-art" aria-hidden="true">
+            <div className="aswad-orbit aswad-orbit-one" />
+            <div className="aswad-orbit aswad-orbit-two" />
+            <BrandMark size={154} />
+            <span className="aswad-art-glow" />
+          </div>
+        </section>
+      )}
+
+      {announcement && <div className="ticker" aria-label={t("إعلان المتجر")}><b>📢</b><span className="ticker-run">{announcement}</span></div>}
+
+      <div className="aswad-search-wrap">
+        <div className="aswad-section-intro">
+          <span>{t("اكتشف عالم TAIM")}</span>
+          <h2>{t("ما الذي تبحث عنه اليوم؟")}</h2>
+        </div>
+        <SearchPill placeholder={t("ابحث عن لعبة أو تطبيق أو بطاقة...")} />
+      </div>
+
+      <div className="section-head aswad-section-head">
+        <div><span className="aswad-eyebrow">{t("تصفّح حسب النوع")}</span><h2>{t("الأقسام الرئيسية")}</h2></div>
+        <Link href="/products">{t("كل الأقسام")} <span aria-hidden="true">←</span></Link>
+      </div>
+      {roots.length
+        ? <div className="cat-grid aswad-cat-grid">{roots.slice(0, 12).map((c) => <CategoryCard key={c.id} c={toCard(c)} />)}</div>
+        : <Empty emoji="🗂️" title={t("لا توجد أقسام بعد")} hint={t("سيتم عرض الأقسام هنا بعد اكتمال مزامنة الكتالوج.")} />}
+
+      {featured.length > 0 && <>
+        <div className="section-head aswad-section-head">
+          <div><span className="aswad-eyebrow">{t("من الكتالوج")}</span><h2>{t("خدمات يمكنك استكشافها")}</h2></div>
+          <Link href="/products?all=1">{t("عرض جميع المنتجات")} <span aria-hidden="true">←</span></Link>
+        </div>
+        <Tiles products={featured} />
+      </>}
+
+      <section className="aswad-benefits">
+        <div className="aswad-section-intro"><span>{t("تجربة تسوّق أوضح")}</span><h2>{t("كل شيء مرتب لتصل إلى ما تريد")}</h2></div>
+        <div className="aswad-benefit-grid">
+          <article className="aswad-benefit-card"><span>⌕</span><div><b>{t("ابحث بسهولة")}</b><p>{t("استخدم البحث أو تصفّح الأقسام للوصول إلى الخدمة المناسبة.")}</p></div></article>
+          <article className="aswad-benefit-card"><span>▦</span><div><b>{t("اختر بوضوح")}</b><p>{t("شاهد اسم الخدمة وصورتها وسعرها المتاح قبل فتح التفاصيل.")}</p></div></article>
+          <article className="aswad-benefit-card"><span>✓</span><div><b>{t("تابع طلبك")}</b><p>{t("يمكنك الرجوع إلى حسابك لمتابعة حالة طلباتك.")}</p></div></article>
+        </div>
+      </section>
     </div>
   );
 }
