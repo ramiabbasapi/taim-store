@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Card, Empty } from "@/components/ui";
-import { deleteCategory, setCategoryActive, saveCategory } from "./actions";
+import { deleteCategory, setCategoryActive, setAswadCategoryVisibility, saveCategory } from "./actions";
 import BrandedImageForm from "@/components/admin/BrandedImageForm";
 
 type CategoryRow = {
@@ -18,9 +18,10 @@ type CategoryRow = {
   image_url?: string | null;
 };
 
-type Props = { categories: CategoryRow[] };
+type AswadCategory = { id: number; name: string; parentId: number | null; image?: string | null };
+type Props = { categories: CategoryRow[]; aswadCategories: AswadCategory[]; hiddenAswadIds: number[] };
 
-export default function CategoryManager({ categories }: Props) {
+export default function CategoryManager({ categories, aswadCategories, hiddenAswadIds }: Props) {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
 
@@ -197,6 +198,33 @@ export default function CategoryManager({ categories }: Props) {
         </form>
         {search && <p className="mt-2 text-xs text-muted">نتائج البحث عن: {search}</p>}
       </Card>
+
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold">أقسام ASWAD المستوردة</h2>
+            <p className="text-xs text-muted">إخفاء القسم الرئيسي يخفي جميع أقسامه الفرعية من واجهة المتجر، من دون حذفها أو التأثير على المزامنة.</p>
+          </div>
+          <span className="rounded-full border border-line px-3 py-1 text-sm">{aswadCategories.length} قسم · {hiddenAswadIds.length} مخفي</span>
+        </div>
+        {aswadCategories.length ? (
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {aswadCategories.map(category => {
+              const hidden = hiddenAswadIds.includes(category.id);
+              return <div key={category.id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-panel p-3">
+                <div className="min-w-0"><b className="block truncate">{category.name}</b><span className="text-xs text-muted" dir="ltr">ASWAD · #{category.id}</span></div>
+                <form action={setAswadCategoryVisibility}>
+                  <input type="hidden" name="id" value={category.id} />
+                  <input type="hidden" name="hidden" value={hidden ? "false" : "true"} />
+                  <button className={`shrink-0 rounded-lg border px-3 py-2 text-xs ${hidden ? "border-emerald-500/40 text-emerald-300" : "border-amber-500/40 text-amber-300"}`}>
+                    {hidden ? "إعادة الإظهار" : "إخفاء"}
+                  </button>
+                </form>
+              </div>;
+            })}
+          </div>
+        ) : <Empty title="لم يتم العثور على أقسام ASWAD" hint="تأكد من وجود مزامنة محفوظة لكتالوج ASWAD." />}
+      </section>
 
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
