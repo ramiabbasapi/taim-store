@@ -47,9 +47,10 @@ export default async function Home() {
     if (Array.isArray(savedOrder.taim)) homeCategoryOrder = savedOrder.taim.map(Number).filter(Number.isSafeInteger);
   } catch { homeCategoryOrder = []; }
   const categoryRank = new Map(homeCategoryOrder.map((id, index) => [id, index]));
+  const originalCategoryPosition = new Map(catsRaw.map((category, index) => [category.id, index]));
   const cats = catsRaw
     .map((c) => ({ ...c, title: pick(lang, c.title, c.title_en) }))
-    .sort((a, b) => (categoryRank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (categoryRank.get(b.id) ?? Number.MAX_SAFE_INTEGER) || a.id - b.id);
+    .sort((a, b) => (categoryRank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (categoryRank.get(b.id) ?? Number.MAX_SAFE_INTEGER) || (originalCategoryPosition.get(a.id) ?? 0) - (originalCategoryPosition.get(b.id) ?? 0));
   const catalogLoadError = Boolean(featR.error || newR.error);
   const featuredRows = (featR.data ?? []) as never[];
   const featuredIds = new Set((featuredRows as { id: number }[]).map((product) => product.id));
