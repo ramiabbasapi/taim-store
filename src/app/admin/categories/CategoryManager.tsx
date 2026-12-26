@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Card, Empty } from "@/components/ui";
-import { deleteCategory, disableCategory, saveCategory } from "./actions";
+import { deleteCategory, setCategoryActive, saveCategory } from "./actions";
 import BrandedImageForm from "@/components/admin/BrandedImageForm";
 
 type CategoryRow = {
@@ -133,14 +133,13 @@ export default function CategoryManager({ categories }: Props) {
             </p>
           )}
         </div>
-        {category.active ? (
-          <form action={disableCategory}>
-            <input type="hidden" name="id" value={category.id} />
-            <button className="rounded-lg border border-line px-3 py-2 text-xs">تعطيل</button>
-          </form>
-        ) : (
-          <span className="rounded-lg border border-line px-3 py-2 text-xs text-muted">متوقف</span>
-        )}
+        <form action={setCategoryActive}>
+          <input type="hidden" name="id" value={category.id} />
+          <input type="hidden" name="active" value={category.active ? "false" : "true"} />
+          <button className={`rounded-lg border px-3 py-2 text-xs ${category.active ? "border-amber-500/40 text-amber-300" : "border-emerald-500/40 text-emerald-300"}`}>
+            {category.active ? "إخفاء من المتجر" : "إعادة الإظهار"}
+          </button>
+        </form>
         <form
           action={deleteCategory}
           onSubmit={(event) => {
