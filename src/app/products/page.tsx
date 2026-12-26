@@ -29,7 +29,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   if ((await getStorefrontSource()) === "aswad") return <AswadListing searchParams={sp} />;
   const cat = z.coerce.number().int().positive().safeParse(sp.cat);
-  const catId = cat.success ? cat.data : null;
+  const requestedCatId = cat.success ? cat.data : null;
   const showAll = sp.all === "1";
   const q = (sp.q ?? "").trim().slice(0, 40).replace(/[%,()]/g, "");
   const sb = await supabaseServer();
@@ -39,7 +39,10 @@ export default async function Products({ searchParams }: { searchParams: Promise
     getViewer(), getCurrencies(), getSypRate(), getT(), getFavoriteIds(),
   ]);
   const allCats = allCatsRaw.map((c) => ({ ...c, title: pick(lang, c.title, c.title_en) }));
-  const current = catId ? allCats.find((c) => c.id === catId) ?? null : null;
+  const candidate = requestedCatId ? allCats.find((c) => c.id === requestedCatId) ?? null : null;
+  const current = candidate && (candidate.parent_id === null || allCats.some((parent) => parent.id === candidate.parent_id)) ? candidate : null;
+  // A hidden category (or a child of one) is not reachable through a direct URL.
+  const catId = current?.id ?? null;
   const children = catId ? allCats.filter((c) => c.parent_id === catId) : allCats.filter((c) => c.parent_id === null);
 
   // قسم رئيسي بلا بحث: نعرض فروعه كبطاقات، ومنتجاته المباشرة تحتها إن وُجدت
