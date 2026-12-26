@@ -18,11 +18,12 @@ export const getStorefrontSource = cache(async () => resolveSource((await getSet
 
 export const getAswadSnapshot = cache(async (): Promise<AswadSnapshot | null> => {
   const db = supabaseAdmin();
-  const [snapshotResult, imageResult] = await Promise.all([
+  const [snapshotResult, imageResult, hiddenResult] = await Promise.all([
     db.from("settings").select("value").eq("key", ASWAD_SNAPSHOT_KEY).maybeSingle(),
     db.from("settings").select("value").eq("key", ASWAD_CATEGORY_IMAGES_KEY).maybeSingle(),
+    db.from("settings").select("value").eq("key", "aswad_hidden_categories").maybeSingle(),
   ]);
-  if (snapshotResult.error || imageResult.error) throw new Error("Unable to load the catalog");
+  if (snapshotResult.error || imageResult.error || hiddenResult.error) throw new Error("Unable to load the catalog");
   if (!snapshotResult.data?.value) return null;
   const snapshot = JSON.parse(snapshotResult.data.value) as AswadSnapshot;
   let overrides: Record<string, string> = {};
@@ -30,9 +31,25 @@ export const getAswadSnapshot = cache(async (): Promise<AswadSnapshot | null> =>
     const parsed = JSON.parse(imageResult.data?.value || "{}");
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) overrides = parsed;
   } catch { /* Ignore a malformed optional override and keep supplier images. */ }
+  let hiddenRoots = new Set<number>();
+  try {
+    const parsed = JSON.parse(hiddenResult.data?.value || "[]");
+    if (Array.isArray(parsed)) hiddenRoots = new Set(parsed.map(Number).filter(Number.isSafeInteger));
+  } catch { /* Ignore malformed optional visibility settings. */ }
+  const hiddenIds = new Set(hiddenRoots);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const category of snapshot.categories) {
+      if (category.parentId !== null && hiddenIds.has(category.parentId) && !hiddenIds.has(category.id)) {
+        hiddenIds.add(category.id);
+        changed = true;
+      }
+    }
+  }
   return {
     ...snapshot,
-    categories: snapshot.categories.map((category) => ({
+    categories: snapshot.categories.filter(category => !hiddenIds.has(category.id)).map((category) => ({
       ...category,
       image: typeof overrides[String(category.id)] === "string"
         ? overrides[String(category.id)]
