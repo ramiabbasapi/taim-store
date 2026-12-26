@@ -296,7 +296,7 @@ export function parseAswadCatalog(payload) {
     group.push(product);
     directProducts.set(product.categoryId, group);
   }
-  for (const [sourceCategoryId, group] of directProducts) {
+  for (const [sourceCategoryId, group] of [...directProducts].sort(([a], [b]) => a - b)) {
     const parent = categories.find((category) => category.id === sourceCategoryId);
     if (!parent) continue;
     const generatedId = -sourceCategoryId;
