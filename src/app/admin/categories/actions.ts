@@ -125,3 +125,48 @@ export async function setAswadCategoryVisibility(formData: FormData) {
   revalidatePath("/products");
   revalidatePath("/");
 }
+
+
+/** Persist a manual homepage order for native TAIM or ASWAD root categories. */
+export async function saveHomeCategoryOrder(formData: FormData) {
+  const { sb } = await requirePermission("catalog.manage");
+  const source = String(formData.get("source") || "");
+  if (source !== "taim" && source !== "aswad") throw new Error("مصدر الأقسام غير صالح");
+  let ids: number[];
+  try {
+    const parsed = JSON.parse(String(formData.get("order") || "[]"));
+    if (!Array.isArray(parsed) || parsed.length > 1000) throw new Error();
+    ids = parsed.map(Number);
+  } catch { throw new Error("ترتيب الأقسام غير صالح"); }
+  if (ids.some(id => !Number.isSafeInteger(id) || id <= 0) || new Set(ids).size !== ids.length) {
+    throw new Error("قائمة الأقسام تحتوي معرّفات غير صالحة أو مكررة");
+  }
+
+  let allowed = new Set<number>();
+  if (source === "taim") {
+    const { data, error } = await sb.from("categories").select("id").is("parent_id", null).eq("active", true);
+    if (error) throw new Error("تعذر التحقق من أقسام TAIM: " + error.message);
+    allowed = new Set((data || []).map(row => Number(row.id)));
+  } else {
+    const { data, error } = await sb.from("settings").select("value").eq("key", "aswad_catalog").maybeSingle();
+    if (error) throw new Error("تعذر قراءة كتالوج ASWAD");
+    let snapshot: { categories?: Array<{ id: number; parentId: number | null }> };
+    try { snapshot = JSON.parse(data?.value || "{}"); } catch { throw new Error("بيانات كتالوج ASWAD غير صالحة"); }
+    allowed = new Set((snapshot.categories || []).filter(c => c.parentId === null).map(c => Number(c.id)));
+  }
+  if (ids.some(id => !allowed.has(id))) throw new Error("لا يمكن ترتيب قسم غير موجود أو غير رئيسي");
+
+  const { data: setting, error: readError } = await sb.from("settings").select("value").eq("key", "home_category_order").maybeSingle();
+  if (readError) throw new Error("تعذر قراءة ترتيب الصفحة الرئيسية");
+  let current: { taim?: number[]; aswad?: number[] } = {};
+  try { current = JSON.parse(setting?.value || "{}"); } catch { current = {}; }
+  const next = {
+    taim: source === "taim" ? ids : Array.isArray(current.taim) ? current.taim : [],
+    aswad: source === "aswad" ? ids : Array.isArray(current.aswad) ? current.aswad : [],
+  };
+  const { error } = await sb.from("settings").upsert({ key: "home_category_order", value: JSON.stringify(next) }, { onConflict: "key" });
+  if (error) throw new Error("تعذر حفظ ترتيب الأقسام: " + error.message);
+  revalidatePath("/admin/categories");
+  revalidatePath("/");
+  revalidatePath("/products");
+}
