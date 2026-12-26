@@ -288,7 +288,7 @@ export function parseAswadCatalog(payload) {
   // Every supplier product gets a product-named child category unless ASWAD already
   // provides an exact matching category (the source category itself or one of its children).
   // Products with the same name under the same supplier category share one child category.
-  const normalizeCategoryName = (value) => cleanName(value).normalize('NFKC').replace(/\\s+/g, ' ').toLocaleLowerCase();
+  const normalizeCategoryName = (value) => cleanName(value).normalize('NFKC').replace(/\s+/g, ' ').toLocaleLowerCase();
   const categoryById = new Map(categories.map((category) => [category.id, category]));
   const childrenByParentAndName = new Map();
   for (const category of categories) {
