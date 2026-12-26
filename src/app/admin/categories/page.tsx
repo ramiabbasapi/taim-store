@@ -24,9 +24,10 @@ export default async function AdminCategories() {
   const { sb } = await requirePermission("catalog.manage");
   const columns =
     "id,parent_id,title,title_en,emoji,description_ar,description_en,sort,active,slug";
-  const [{ data: aswadSnapshot }, { data: hiddenSetting }] = await Promise.all([
+  const [{ data: aswadSnapshot }, { data: hiddenSetting }, { data: orderSetting }] = await Promise.all([
     sb.from("settings").select("value").eq("key", "aswad_catalog").maybeSingle(),
     sb.from("settings").select("value").eq("key", "aswad_hidden_categories").maybeSingle(),
+    sb.from("settings").select("value").eq("key", "home_category_order").maybeSingle(),
   ]);
   let aswadCategories: AswadCategory[] = [];
   let hiddenAswadIds: number[] = [];
@@ -41,6 +42,16 @@ export default async function AdminCategories() {
     hiddenAswadIds = Array.isArray(parsed) ? parsed.map(Number).filter(Number.isSafeInteger) : [];
   } catch { hiddenAswadIds = []; }
   const aswadMainCategories = aswadCategories.filter(category => category.parentId === null).sort((a,b) => a.name.localeCompare(b.name, "ar"));
+  let homeOrder: { taim: number[]; aswad: number[] } = { taim: [], aswad: [] };
+  try {
+    const parsed = JSON.parse(orderSetting?.value || "{}");
+    if (parsed && typeof parsed === "object") {
+      homeOrder = {
+        taim: Array.isArray(parsed.taim) ? parsed.taim.map(Number).filter(Number.isSafeInteger) : [],
+        aswad: Array.isArray(parsed.aswad) ? parsed.aswad.map(Number).filter(Number.isSafeInteger) : [],
+      };
+    }
+  } catch { homeOrder = { taim: [], aswad: [] }; }
 
 
   const withImage = await sb
@@ -72,7 +83,7 @@ export default async function AdminCategories() {
       {result.error ? (
         <Empty title="تعذر تحميل الأقسام" hint={result.error.message} />
       ) : (
-        <CategoryManager categories={categories} aswadCategories={aswadMainCategories} hiddenAswadIds={hiddenAswadIds} />
+        <CategoryManager categories={categories} aswadCategories={aswadMainCategories} hiddenAswadIds={hiddenAswadIds} homeOrder={homeOrder} />
       )}
     </main>
   );
