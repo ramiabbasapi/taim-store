@@ -81,7 +81,14 @@ export async function AswadHome() {
     }))
     .filter((b) => b.image);
 
-  const roots = (snapshot?.categories ?? []).filter((c) => c.parentId === null).sort((a, b) => a.name.localeCompare(b.name, lang === "en" ? "en" : "ar"));
+  let aswadHomeOrder: number[] = [];
+  try {
+    const savedOrder = JSON.parse(s.home_category_order || "{}");
+    if (Array.isArray(savedOrder.aswad)) aswadHomeOrder = savedOrder.aswad.map(Number).filter(Number.isSafeInteger);
+  } catch { aswadHomeOrder = []; }
+  const aswadRank = new Map(aswadHomeOrder.map((id, index) => [id, index]));
+  const roots = (snapshot?.categories ?? []).filter((c) => c.parentId === null)
+    .sort((a, b) => (aswadRank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (aswadRank.get(b.id) ?? Number.MAX_SAFE_INTEGER) || a.name.localeCompare(b.name, lang === "en" ? "en" : "ar"));
   const featured = catalog.products;
   const announcement = lang === "en" || s.announcement_active === "0" ? "" : s.announcement?.trim();
   const heroTitle = lang === "en"
