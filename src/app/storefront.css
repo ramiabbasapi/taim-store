@@ -1354,3 +1354,71 @@ body .guest-shell {
 .app-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+
+
+/* ===== ASWAD storefront: curated discovery experience ===== */
+.aswad-home{padding-bottom:18px}
+.aswad-home-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(220px,.8fr);align-items:center;gap:20px;min-height:300px;margin:4px 0 22px;padding:clamp(24px,4vw,48px);overflow:hidden;border:1px solid rgba(148,163,255,.2);border-radius:30px;background:linear-gradient(112deg,#080f27 0%,#111d43 52%,#25216a 100%);box-shadow:0 28px 70px -42px rgba(68,78,210,.7)}
+.aswad-home-hero::before,.aswad-home-hero::after{content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none}
+.aswad-home-hero::before{width:360px;height:360px;inset-inline-end:-110px;top:-210px;background:#5b4ce1;filter:blur(90px);opacity:.45}
+.aswad-home-hero::after{width:280px;height:280px;inset-inline-start:28%;bottom:-230px;background:#0891b2;filter:blur(90px);opacity:.25}
+.aswad-home-copy{position:relative;z-index:2;max-width:660px}
+.aswad-kicker{display:inline-flex;align-items:center;gap:9px;padding:7px 12px;border:1px solid rgba(191,219,254,.22);border-radius:99px;background:rgba(255,255,255,.06);color:#c7d2fe;font-size:12px;font-weight:800;letter-spacing:.1em}
+.aswad-home-copy h1{max-width:650px;margin:18px 0 8px;color:#fff;font-size:clamp(27px,4.3vw,46px);font-weight:900;line-height:1.28;letter-spacing:-.035em}
+.aswad-home-copy>p{max-width:560px;margin:0;color:#c2cbe4;font-size:15px;line-height:1.9}
+.aswad-hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.aswad-primary-cta,.aswad-secondary-cta{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:14px;font-size:13px;font-weight:800;transition:transform .2s,filter .2s}
+.aswad-primary-cta{background:linear-gradient(120deg,#5b8cff,#7655e8);color:#fff;box-shadow:0 12px 28px -14px #5b8cff}
+.aswad-secondary-cta{border:1px solid rgba(226,232,255,.24);background:rgba(255,255,255,.06);color:#edf2ff}
+.aswad-primary-cta:hover,.aswad-secondary-cta:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.aswad-hero-points{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px;color:#aebce0;font-size:11px;font-weight:600}
+.aswad-hero-art{position:relative;display:grid;place-items:center;min-height:220px}
+.aswad-hero-art>svg{position:relative;z-index:2;filter:drop-shadow(0 20px 30px rgba(22,132,255,.35))}
+.aswad-orbit{position:absolute;width:220px;height:220px;border:1px solid rgba(129,140,248,.28);border-radius:50%;transform:rotate(-28deg) scaleY(.56)}
+.aswad-orbit-one{box-shadow:0 0 45px rgba(59,130,246,.12)}
+.aswad-orbit-two{width:270px;height:270px;border-color:rgba(34,211,238,.18);transform:rotate(36deg) scaleY(.42)}
+.aswad-art-glow{position:absolute;width:110px;height:110px;border-radius:50%;background:#3b82f6;filter:blur(65px);opacity:.55}
+.aswad-search-wrap{display:grid;grid-template-columns:minmax(180px,.7fr) minmax(280px,1.3fr);align-items:center;gap:18px;margin:22px 0 30px;padding:18px 20px;border:1px solid var(--line);border-radius:22px;background:color-mix(in srgb,var(--panel) 82%,transparent)}
+.aswad-section-intro>span,.aswad-eyebrow{display:block;margin-bottom:4px;color:var(--acc);font-size:11px;font-weight:800;letter-spacing:.08em}
+.aswad-section-intro h2{margin:0;font-size:clamp(17px,2vw,22px);font-weight:900;line-height:1.45}
+.aswad-search-wrap .search-pill{width:100%;max-width:none;margin:0}
+.aswad-section-head{align-items:end;margin:32px 2px 16px}
+.aswad-section-head h2{margin:0;font-size:clamp(19px,2.3vw,25px);font-weight:900}
+.aswad-section-head a{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.aswad-cat-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px 15px}
+.aswad-cat-grid .cat-card{gap:9px;font-size:13px}
+.aswad-cat-grid .cat-art{aspect-ratio:1.28;border-radius:20px}
+.aswad-home .app-grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:18px 14px}
+.aswad-home .app-tile{gap:8px;padding:10px;border:1px solid var(--line);border-radius:20px;background:color-mix(in srgb,var(--panel) 90%,transparent);transition:transform .2s,border-color .2s,box-shadow .2s}
+.aswad-home .app-tile:hover{transform:translateY(-3px);border-color:var(--acc);box-shadow:0 16px 34px -24px var(--glow)}
+.aswad-home .app-ic{width:100%;border-radius:16px;box-shadow:none}
+.aswad-home .app-name{font-size:12px;min-height:32px}
+.aswad-home .app-price{color:var(--teal);font-size:13px;font-weight:900}
+.aswad-home .app-type{position:absolute;z-index:3;top:8px;inset-inline-start:8px;padding:3px 8px;border:1px solid rgba(255,255,255,.18);border-radius:99px;background:rgba(5,10,28,.72);color:#fff;font-size:10px;font-weight:800;backdrop-filter:blur(8px)}
+.aswad-home .app-status{position:absolute;z-index:3;bottom:8px;inset-inline:8px;width:max-content;max-width:calc(100% - 16px);margin:auto;padding:3px 8px;border-radius:99px;background:rgba(5,10,28,.72);color:#e2e8f0;font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aswad-benefits{margin:38px 0 12px;padding:24px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(135deg,color-mix(in srgb,var(--panel) 94%,transparent),color-mix(in srgb,var(--panel2) 86%,transparent))}
+.aswad-benefit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.aswad-benefit-card{display:flex;align-items:flex-start;gap:12px;padding:15px;border:1px solid var(--line);border-radius:17px;background:color-mix(in srgb,var(--bg) 45%,transparent)}
+.aswad-benefit-card>span{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);font-size:22px;font-weight:900}
+.aswad-benefit-card b{display:block;font-size:13px;font-weight:800}
+.aswad-benefit-card p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.7}
+@media(max-width:760px){
+  .aswad-home-hero{grid-template-columns:1fr;min-height:0;padding:24px 20px}
+  .aswad-home-copy h1{font-size:clamp(26px,7vw,36px)}
+  .aswad-hero-art{position:absolute;inset-inline-end:-54px;top:8px;min-height:160px;opacity:.17;pointer-events:none}
+  .aswad-hero-art>svg{width:130px;height:130px}
+  .aswad-hero-points{gap:8px 13px;font-size:10px}
+  .aswad-search-wrap{grid-template-columns:1fr;gap:12px;padding:15px}
+  .aswad-cat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 11px}
+  .aswad-cat-grid .cat-art{aspect-ratio:1.2;border-radius:17px}
+  .aswad-home .app-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .aswad-home .app-tile{padding:7px;border-radius:15px}
+  .aswad-home .app-ic{border-radius:12px}
+  .aswad-home .app-name{font-size:10.5px;min-height:29px}
+  .aswad-home .app-price{font-size:11px}
+  .aswad-home .app-status{font-size:8px}
+  .aswad-benefits{padding:18px 14px}
+  .aswad-benefit-grid{grid-template-columns:1fr;gap:9px}
+  .aswad-benefit-card{padding:12px}
+}
+@media(prefers-reduced-motion:reduce){.aswad-home *{scroll-behavior:auto!important;transition:none!important}}
