@@ -41,7 +41,15 @@ export default async function Home() {
     getCurrencies(),
     getSypRate(),
   ]);
-  const cats = catsRaw.map((c) => ({ ...c, title: pick(lang, c.title, c.title_en) }));
+  let homeCategoryOrder: number[] = [];
+  try {
+    const savedOrder = JSON.parse(s.home_category_order || "{}");
+    if (Array.isArray(savedOrder.taim)) homeCategoryOrder = savedOrder.taim.map(Number).filter(Number.isSafeInteger);
+  } catch { homeCategoryOrder = []; }
+  const categoryRank = new Map(homeCategoryOrder.map((id, index) => [id, index]));
+  const cats = catsRaw
+    .map((c) => ({ ...c, title: pick(lang, c.title, c.title_en) }))
+    .sort((a, b) => (categoryRank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (categoryRank.get(b.id) ?? Number.MAX_SAFE_INTEGER) || a.id - b.id);
   const catalogLoadError = Boolean(featR.error || newR.error);
   const featuredRows = (featR.data ?? []) as never[];
   const featuredIds = new Set((featuredRows as { id: number }[]).map((product) => product.id));
