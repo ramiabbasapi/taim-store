@@ -193,10 +193,10 @@ test('ASWAD sync is idempotent, isolated from TAIM tables and keeps admin overri
   assert.equal(snapshot.counts.removed, 1);
   assert.equal(db.tables.provider_products.find((r) => r.external_product_id === '11').active, false);
   assert.equal(row.cost_price, 9);
-  assert.equal(row.raw_catalog.categoryId, -2);
+  assert.equal(row.raw_catalog.categoryId, -1000010);
   assert.equal(row.raw_catalog.sourceCategoryId, 2);
   assert.equal(row.raw_catalog.image, 'https://aswadtopup.com/p.png');
-  assert.equal(row.raw_meta.categoryId, -2);
+  assert.equal(row.raw_meta.categoryId, -1000010);
   assert.equal(row.raw_meta.sourceCategoryId, 2);
   assert.equal(row.raw_meta.cost, 9);
   assert.equal(row.raw_meta.taim_image_url, 'https://taim.example/img.png');
