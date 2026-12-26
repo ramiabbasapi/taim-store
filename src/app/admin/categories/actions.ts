@@ -90,3 +90,38 @@ export async function deleteCategory(formData: FormData) {
   revalidatePath("/products");
   revalidatePath("/");
 }
+
+
+/** Hide or restore an ASWAD top-level category without changing the imported catalog. */
+export async function setAswadCategoryVisibility(formData: FormData) {
+  const { sb } = await requirePermission("catalog.manage");
+  const id = Number(formData.get("id"));
+  const hidden = String(formData.get("hidden")) === "true";
+  if (!Number.isSafeInteger(id) || id <= 0) throw new Error("معرّف قسم ASWAD غير صالح");
+
+  const [{ data: snapshotRow, error: snapshotError }, { data: hiddenRow, error: hiddenError }] = await Promise.all([
+    sb.from("settings").select("value").eq("key", "aswad_catalog").maybeSingle(),
+    sb.from("settings").select("value").eq("key", "aswad_hidden_categories").maybeSingle(),
+  ]);
+  if (snapshotError || hiddenError) throw new Error("تعذر قراءة إعدادات كتالوج ASWAD");
+  let snapshot: { categories?: Array<{ id: number; parentId: number | null }> };
+  try { snapshot = JSON.parse(snapshotRow?.value || "{}"); } catch { throw new Error("بيانات كتالوج ASWAD غير صالحة"); }
+  const category = snapshot.categories?.find(item => Number(item.id) === id);
+  if (!category || category.parentId !== null) throw new Error("يمكن إخفاء الأقسام الرئيسية من هذه القائمة فقط");
+
+  let ids: number[] = [];
+  try {
+    const parsed = JSON.parse(hiddenRow?.value || "[]");
+    if (Array.isArray(parsed)) ids = parsed.map(Number).filter(Number.isSafeInteger);
+  } catch { ids = []; }
+  const next = new Set(ids);
+  if (hidden) next.add(id); else next.delete(id);
+  const { error } = await sb.from("settings").upsert({
+    key: "aswad_hidden_categories",
+    value: JSON.stringify([...next]),
+  }, { onConflict: "key" });
+  if (error) throw new Error("تعذر حفظ حالة قسم ASWAD: " + error.message);
+  revalidatePath("/admin/categories");
+  revalidatePath("/products");
+  revalidatePath("/");
+}
