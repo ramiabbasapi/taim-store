@@ -49,10 +49,11 @@ type CategoryRow = { id: number; title: string; parent_id: number | null };
 type ProviderRow = {id:number;name:string;active:boolean};
 type ProviderProductRow = {id:number;provider_id:number;external_name:string;external_sku:string;active:boolean};
 
-export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
+export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ edit?: string; category?: string }> }) {
   const { sb } = await requirePermission("products.manage");
   const params = await searchParams;
   const editId = Number(params.edit || 0);
+  const requestedCategoryId = Number(params.category || 0);
   const [{ data: productData, error }, { data: categoryData, error: categoryError }, {data: providerData}, {data: providerProductData}] = await Promise.all([
     sb.from("products")
       .select("id,name,name_en,category_id,unit_price,min_qty,max_qty,active,is_available,is_featured,image_url,short_description_ar,short_description_en,description_ar,description_en,unit,target_label,target_regex,requirements_ar,requirements_en,delivery_type,fulfillment,sort,provider_id,provider_sku,provider_product_id,provider_field_map,required_fields,optional_fields,purchase_model,response_mode,success_message_ar,failure_message_ar,product_variants(id,name_ar,name_en,amount,price,cost_price,provider_sku,provider_product_id,sort,active)")
@@ -65,6 +66,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
   const categories = categoryData as CategoryRow[] | null;
   const providers = (providerData||[]) as ProviderRow[];
   const providerProducts = (providerProductData||[]) as ProviderProductRow[];
+  const selectedCategoryId = categories?.some(category => category.id === requestedCategoryId) ? requestedCategoryId : null;
 
   const form = (product?: ProductRow) => {
     const deliveryType = product?.delivery_type === "stock_codes" ? "stock_codes" : product?.delivery_type === "api" || product?.fulfillment === "api" ? "api" : "manual";
@@ -74,7 +76,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
         <label className="text-sm">الاسم العربي<input name="name" required defaultValue={product?.name || ""} className="field mt-1" /></label>
         <label className="text-sm">الاسم الإنجليزي<input name="name_en" defaultValue={product?.name_en || ""} className="field mt-1" /></label>
         <label className="text-sm">القسم
-          <select name="category_id" required defaultValue={product?.category_id || ""} className="field mt-1">
+          <select name="category_id" required defaultValue={product?.category_id || selectedCategoryId || ""} className="field mt-1">
             <option value="">اختر القسم</option>
             {categories?.map((category) => <option key={category.id} value={category.id}>{category.parent_id ? "— " : ""}{category.title}</option>)}
           </select>
@@ -129,7 +131,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
         <p className="mt-1 text-sm text-muted">إضافة وتعديل المنتجات وتحديد التنفيذ اليدوي أو التسليم الآلي من المخزون.</p>
       </header>
       {categoryError && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">تعذر تحميل الأقسام: {categoryError.message}</div>}
-      <Card><h2 className="mb-3 text-xl font-bold">منتج جديد</h2>{form()}</Card>
+      <Card><h2 className="mb-3 text-xl font-bold">منتج جديد</h2>{selectedCategoryId && <p className="mb-3 text-sm text-muted">سيُضاف المنتج إلى القسم المحدد مسبقاً. يمكنك تغييره من حقل القسم.</p>}{form()}</Card>
       {error ? <Empty title="تعذر تحميل المنتجات" hint={error.message} /> : products?.map((product) => (
         <Card key={product.id} className="space-y-3">
           <div className="flex items-center justify-between gap-2">
