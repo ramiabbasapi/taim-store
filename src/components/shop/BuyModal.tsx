@@ -35,7 +35,9 @@ export function BuyModal({ product: p, rate, loggedIn, preferredCurrency = "USD"
   const showQuantity = !fixedPackage && !customFieldsOnly && (!instantPurchase || p.maxQty > 1 || p.minQty > 1);
   const maxQty = p.deliveryType === "stock_codes" ? Math.min(100, p.maxQty) : p.maxQty;
   const [variantId, setVariantId] = useState<number | "">(p.variants[0]?.id ?? "");
-  const [qty, setQty] = useState<number>(fixedPackage || (instantPurchase && hasVariants) ? 1 : p.minQty);
+  // Keep the raw input while the customer is typing. Clamping on every keystroke
+  // made it impossible to replace a large minimum value (e.g. 50000) on mobile.
+  const [qtyInput, setQtyInput] = useState<string>(String(fixedPackage || (instantPurchase && hasVariants) ? 1 : p.minQty));
 
   useDialogA11y(dialogRef, true, onClose);
 
@@ -45,10 +47,12 @@ export function BuyModal({ product: p, rate, loggedIn, preferredCurrency = "USD"
   const effectiveMinQty = Math.max(hasVariants ? 1 : p.minQty, minChargeQty);
   const maxAllowedQty = hasVariants ? Math.min(100, maxQty) : maxQty;
   const canMeetMinimum = fixedPackage || customFieldsOnly ? unit >= 0.005 : effectiveMinQty <= maxAllowedQty;
-  const safeQty = fixedPackage || customFieldsOnly ? 1 : canMeetMinimum && Number.isFinite(qty) && qty > 0 ? Math.max(effectiveMinQty, Math.min(qty, maxAllowedQty)) : canMeetMinimum ? effectiveMinQty : 0;
+  const parsedQty = qtyInput.trim() === "" ? Number.NaN : Number(qtyInput);
+  const quantityValid = Number.isSafeInteger(parsedQty) && parsedQty >= effectiveMinQty && parsedQty <= maxAllowedQty;
+  const safeQty = fixedPackage || customFieldsOnly ? 1 : quantityValid ? parsedQty : 0;
   const show = (usd: number) => fmtCurrency(usd, currency, rate, t("ل.س"));
   const showTotal = (usd: number) => fmtCurrency(Math.round(usd * 100) / 100, currency, rate, t("ل.س"));
-  const canCheckout = (currency !== "SYP" || rate > 0) && canMeetMinimum;
+  const canCheckout = (currency !== "SYP" || rate > 0) && canMeetMinimum && (!showQuantity || quantityValid);
   const kindLabel = p.purchaseKind === "topup" ? "شحن حساب" : p.purchaseKind === "card" ? "بطاقة رقمية" : "خدمة رقمية";
   const kindHint = fixedPackage
     ? "اختر باقة ثابتة ثم أدخل Player ID أو بيانات الحساب."
@@ -110,7 +114,7 @@ export function BuyModal({ product: p, rate, loggedIn, preferredCurrency = "USD"
 
           <div className="mg-grid">
             {showQuantity ? <label className="mg-pill"><span>{t("العدد")}{p.unit ? ` (${p.unit})` : ""}</span>
-              <input name="qty" type="number" inputMode="numeric" required value={safeQty || ""} min={effectiveMinQty} max={maxAllowedQty} onChange={(e) => setQty(Number(e.target.value))} />
+              <input name="qty" type="number" inputMode="numeric" required step={1} value={qtyInput} min={effectiveMinQty} max={maxAllowedQty} onChange={(e) => setQtyInput(e.target.value)} />
             </label> : <input type="hidden" name="qty" value="1" />}
             <div className="mg-pill"><span>{t("الإجمالي")}</span><output dir="ltr" style={{ textAlign: "start" }}>{showTotal(unit * safeQty)}</output></div>
             {p.deliveryType === "stock_codes" || instantPurchase
@@ -149,7 +153,7 @@ export function BuyModal({ product: p, rate, loggedIn, preferredCurrency = "USD"
               {displayFields.map((field) => fieldValues[field.key] ? (
                 <div key={field.key}><span>{field.label}</span><strong dir="ltr">{field.type === "password" ? "••••••••" : fieldValues[field.key]}</strong></div>
               ) : null)}
-              {(showQuantity || fixedPackage) && <div><span>{fixedPackage ? "الباقة" : t("الكمية")}</span><strong>{fixedPackage ? (p.variants.find(v=>v.id===variantId)?.name || "—") : qty}</strong></div>}
+              {(showQuantity || fixedPackage) && <div><span>{fixedPackage ? "الباقة" : t("الكمية")}</span><strong>{fixedPackage ? (p.variants.find(v=>v.id===variantId)?.name || "—") : qtyInput}</strong></div>}
             </div>
           )}
 
