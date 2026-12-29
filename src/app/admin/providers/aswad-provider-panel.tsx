@@ -79,7 +79,7 @@ export default async function AswadProviderPanel() {
       <Link href="/admin/provider-catalog" className="rounded-lg border border-line px-3 py-2 text-sm">فتح كتالوج الخدمات</Link>
     </div>
     <p className="text-xs text-muted">تُستورد صور ASWAD الأصلية عند توفرها، ويمكنك استبدال صورة أي منتج أو قسم بصورة من مكتبة TAIM. تبقى التخصيصات اليدوية محفوظة عند المزامنة.</p>
-    {(snapshot?.categories.length ?? 0) > 0 && <div className="space-y-2 border-t border-line pt-3">
+    {(snapshot?.categories.length ?? 0) > 0 && <div id="aswad-category-images" className="scroll-mt-6 space-y-2 border-t border-line pt-3">
       <h3 className="font-semibold">تخصيص صور الأقسام</h3>
       <form action={saveAswadCategoryOverride} className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm sm:col-span-2">القسم<select name="category" required className="field mt-1">
