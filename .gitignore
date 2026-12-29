@@ -9,3 +9,7 @@ coverage/
 !.env.example
 .DS_Store
 *.tsbuildinfo
+.open-next/
+.wrangler/
+.dev.vars
+.dev.vars.*
