@@ -168,3 +168,29 @@ export async function removeProviderProductFromStore(fd: FormData) {
   revalidatePath("/products");
   revalidatePath("/");
 }
+
+
+/** Update only the storefront image for an already-linked provider product. */
+export async function updateLinkedProviderProductImage(fd: FormData) {
+  const { sb } = await requirePermission("products.manage");
+  const providerProductId = Number(fd.get("provider_product_id"));
+  const imageUrl = String(fd.get("image_url") || "").trim();
+  if (!Number.isSafeInteger(providerProductId) || providerProductId < 1) throw new Error("الخدمة غير صالحة");
+  const { data: link, error: linkError } = await sb.from("provider_products")
+    .select("id,product_id").eq("id", providerProductId).single();
+  if (linkError || !link?.product_id) throw new Error("الخدمة غير مرتبطة بمنتج في المتجر");
+  if (imageUrl) {
+    let selected: URL;
+    try { selected = new URL(imageUrl); } catch { throw new Error("رابط الصورة غير صالح"); }
+    const storageOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : "";
+    if (selected.protocol !== "https:" || selected.origin !== storageOrigin ||
+      !selected.pathname.startsWith("/storage/v1/object/public/product-images/media/products/") ||
+      imageUrl.length > 1000) throw new Error("اختر صورة من مكتبة صور المنتجات فقط");
+  }
+  const { error } = await sb.from("products").update({ image_url: imageUrl || null, updated_at: new Date().toISOString() }).eq("id", link.product_id);
+  if (error) throw new Error("تعذر تحديث صورة المنتج: " + error.message);
+  revalidatePath("/admin/provider-catalog");
+  revalidatePath("/admin/products");
+  revalidatePath("/products");
+  revalidatePath("/");
+}
