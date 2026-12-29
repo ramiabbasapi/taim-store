@@ -232,10 +232,10 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
         {search && <p className="mt-2 text-xs text-muted">نتائج البحث عن: {search}</p>}
       </Card></>}
 
-      {sourceFilter !== "aswad" && <><HomeCategoryOrder title="ترتيب أقسام TAIM الرئيسية على الصفحة الرئيسية" source="taim" categories={mainCategories.filter(c => c.active).map(c => ({ id: c.id, title: c.title }))} initialOrder={homeOrder.taim} />
+      {sourceFilter !== "aswad" && sectionView === "main" && <><HomeCategoryOrder title="ترتيب أقسام TAIM الرئيسية على الصفحة الرئيسية" source="taim" categories={mainCategories.filter(c => c.active).map(c => ({ id: c.id, title: c.title }))} initialOrder={homeOrder.taim} />
 
       </>}
-      {sourceFilter !== "taim" && <><section className="space-y-3">
+      {sourceFilter !== "taim" && sectionView === "main" && <><section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold">أقسام ASWAD المستوردة</h2>
@@ -279,8 +279,6 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
             hint={search ? "جرّب كلمة بحث أخرى." : "أضف قسماً رئيسياً جديداً من النموذج أعلاه."}
           />
         )}
-      </section>
-
       </section></>}
       {sourceFilter !== "aswad" && sectionView === "sub" && <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
