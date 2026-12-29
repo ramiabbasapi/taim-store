@@ -178,7 +178,7 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
           {([{id:"all",label:"الكل"},{id:"taim",label:"أقسام TAIM"},{id:"aswad",label:"أقسام ASWAD"}] as const).map(option => <button key={option.id} type="button" onClick={() => setSourceFilter(option.id)} aria-pressed={sourceFilter === option.id} className={`rounded-xl border px-3 py-3 text-sm font-bold transition ${sourceFilter === option.id ? "border-acc bg-acc/10 text-acc" : "border-line text-muted hover:border-acc/50"}`}>{option.label}</button>)}
         </div>
       </Card>
-      <Card>
+      {sourceFilter !== "aswad" && <><Card>
         <h2 className="mb-3 text-xl font-bold">إضافة قسم جديد</h2>
         {categoryForm()}
       </Card>
@@ -213,7 +213,7 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
           )}
         </form>
         {search && <p className="mt-2 text-xs text-muted">نتائج البحث عن: {search}</p>}
-      </Card>
+      </Card></>}
 
       {sourceFilter !== "aswad" && <><HomeCategoryOrder title="ترتيب أقسام TAIM الرئيسية على الصفحة الرئيسية" source="taim" categories={mainCategories.filter(c => c.active).map(c => ({ id: c.id, title: c.title }))} initialOrder={homeOrder.taim} />
 
