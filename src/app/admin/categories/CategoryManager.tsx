@@ -32,6 +32,7 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [sourceFilter, setSourceFilter] = useState<"all" | "taim" | "aswad">("all");
+  const [sectionView, setSectionView] = useState<"main" | "sub" | "products">("main");
 
   const mainCategories = useMemo(
     () => categories.filter((category) => category.parent_id === null),
@@ -178,6 +179,22 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
           {([{id:"all",label:"الكل"},{id:"taim",label:"أقسام TAIM"},{id:"aswad",label:"أقسام ASWAD"}] as const).map(option => <button key={option.id} type="button" onClick={() => setSourceFilter(option.id)} aria-pressed={sourceFilter === option.id} className={`rounded-xl border px-3 py-3 text-sm font-bold transition ${sourceFilter === option.id ? "border-acc bg-acc/10 text-acc" : "border-line text-muted hover:border-acc/50"}`}>{option.label}</button>)}
         </div>
       </Card>
+      <Card className="space-y-3">
+        <h2 className="text-lg font-bold">اختر نوع الإدارة</h2>
+        <div className="grid grid-cols-3 gap-2">
+          <button type="button" onClick={() => setSectionView("main")} aria-pressed={sectionView === "main"} className={`rounded-xl border px-3 py-3 text-sm font-bold ${sectionView === "main" ? "border-acc bg-acc/10 text-acc" : "border-line text-muted"}`}>الأقسام الرئيسية</button>
+          <button type="button" onClick={() => setSectionView("sub")} aria-pressed={sectionView === "sub"} className={`rounded-xl border px-3 py-3 text-sm font-bold ${sectionView === "sub" ? "border-acc bg-acc/10 text-acc" : "border-line text-muted"}`}>الأقسام الفرعية</button>
+          <button type="button" onClick={() => setSectionView("products")} aria-pressed={sectionView === "products"} className={`rounded-xl border px-3 py-3 text-sm font-bold ${sectionView === "products" ? "border-acc bg-acc/10 text-acc" : "border-line text-muted"}`}>المنتجات</button>
+        </div>
+      </Card>
+      {sectionView === "products" ? (
+        <Card className="space-y-3">
+          <h2 className="text-xl font-bold">إدارة المنتجات بشكل مستقل</h2>
+          <p className="text-sm text-muted">قائمة المنتجات ونماذج تعديلها موجودة في صفحة مستقلة حتى تبقى إدارة الأقسام خفيفة وواضحة.</p>
+          <Link href="/admin/products" className="inline-flex w-fit rounded-xl bg-acc px-5 py-3 font-bold text-white">الانتقال إلى إدارة المنتجات</Link>
+        </Card>
+      ) : (
+      <>
       {sourceFilter !== "aswad" && <><Card>
         <h2 className="mb-3 text-xl font-bold">إضافة قسم جديد</h2>
         {categoryForm()}
@@ -248,7 +265,7 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
       <HomeCategoryOrder title="ترتيب أقسام ASWAD الرئيسية على الصفحة الرئيسية" source="aswad" categories={aswadCategories.filter(c => !hiddenAswadIds.includes(c.id)).map(c => ({ id: c.id, title: c.name }))} initialOrder={homeOrder.aswad} />
 
       </>}
-      {sourceFilter !== "aswad" && <><section className="space-y-3">
+      {sourceFilter !== "aswad" && sectionView === "main" && <><section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold">الأقسام الرئيسية</h2>
@@ -264,7 +281,8 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
         )}
       </section>
 
-      <section className="space-y-3">
+      </section></>}
+      {sourceFilter !== "aswad" && sectionView === "sub" && <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold">الأقسام الفرعية</h2>
@@ -278,7 +296,8 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
             hint={search ? "جرّب كلمة بحث أخرى." : "الأقسام الفرعية التي تضيفها ستظهر هنا."}
           />
         )}
-      </section></>}
+      </section>}
+      </>)}
     </div>
   );
 }
