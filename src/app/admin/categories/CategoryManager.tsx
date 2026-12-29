@@ -224,7 +224,7 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
             <h2 className="text-xl font-bold">أقسام ASWAD المستوردة</h2>
             <p className="text-xs text-muted">إخفاء القسم الرئيسي يخفي جميع أقسامه الفرعية من واجهة المتجر، من دون حذفها أو التأثير على المزامنة.</p>
           </div>
-          <span className="rounded-full border border-line px-3 py-1 text-sm">{aswadCategories.length} قسم · {hiddenAswadIds.length} مخفي</span>
+          <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-line px-3 py-1 text-sm">{aswadCategories.length} قسم · {hiddenAswadIds.length} مخفي</span><Link href="/admin/providers#aswad-category-images" className="rounded-lg border border-acc px-3 py-2 text-xs font-semibold text-acc">تعديل صور أقسام ASWAD</Link></div>
         </div>
         {aswadCategories.length ? (
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
