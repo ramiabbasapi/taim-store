@@ -31,6 +31,7 @@ type Props = {
 export default function CategoryManager({ categories, aswadCategories, hiddenAswadIds, homeOrder }: Props) {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
+  const [sourceFilter, setSourceFilter] = useState<"all" | "taim" | "aswad">("all");
 
   const mainCategories = useMemo(
     () => categories.filter((category) => category.parent_id === null),
@@ -107,8 +108,9 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
       </label>
       <label className="text-sm sm:col-span-2">
         صورة القسم من المعرض
+        {category?.image_url && <div className="mb-2 flex items-center gap-3"><img src={category.image_url} alt={category.title} className="h-16 w-16 rounded-xl border border-line object-cover" /><span className="text-xs text-muted">الصورة الحالية للقسم</span></div>}
         <input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="field mt-1" />
-        <span className="mt-1 block text-xs text-muted">JPG / PNG / WEBP · حتى 5 MB</span>
+        <span className="mt-1 block text-xs text-muted">اختر صورة جديدة لاستبدال الحالية · JPG / PNG / WEBP · حتى 5 MB</span>
       </label>
       <label className="text-sm">
         الترتيب
@@ -170,6 +172,12 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
 
   return (
     <div className="space-y-5">
+      <Card className="space-y-3">
+        <div><h2 className="text-lg font-bold">مصدر الأقسام المعروض</h2><p className="text-xs text-muted">اختر مجموعة واحدة لتظهر لك أثناء الإدارة، دون حذف أو تعديل بيانات المصدر الآخر.</p></div>
+        <div className="grid grid-cols-3 gap-2">
+          {([{id:"all",label:"الكل"},{id:"taim",label:"أقسام TAIM"},{id:"aswad",label:"أقسام ASWAD"}] as const).map(option => <button key={option.id} type="button" onClick={() => setSourceFilter(option.id)} aria-pressed={sourceFilter === option.id} className={`rounded-xl border px-3 py-3 text-sm font-bold transition ${sourceFilter === option.id ? "border-acc bg-acc/10 text-acc" : "border-line text-muted hover:border-acc/50"}`}>{option.label}</button>)}
+        </div>
+      </Card>
       <Card>
         <h2 className="mb-3 text-xl font-bold">إضافة قسم جديد</h2>
         {categoryForm()}
@@ -207,9 +215,10 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
         {search && <p className="mt-2 text-xs text-muted">نتائج البحث عن: {search}</p>}
       </Card>
 
-      <HomeCategoryOrder title="ترتيب أقسام TAIM الرئيسية على الصفحة الرئيسية" source="taim" categories={mainCategories.filter(c => c.active).map(c => ({ id: c.id, title: c.title }))} initialOrder={homeOrder.taim} />
+      {sourceFilter !== "aswad" && <><HomeCategoryOrder title="ترتيب أقسام TAIM الرئيسية على الصفحة الرئيسية" source="taim" categories={mainCategories.filter(c => c.active).map(c => ({ id: c.id, title: c.title }))} initialOrder={homeOrder.taim} />
 
-      <section className="space-y-3">
+      </>}
+      {sourceFilter !== "taim" && <><section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold">أقسام ASWAD المستوردة</h2>
@@ -238,7 +247,8 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
 
       <HomeCategoryOrder title="ترتيب أقسام ASWAD الرئيسية على الصفحة الرئيسية" source="aswad" categories={aswadCategories.filter(c => !hiddenAswadIds.includes(c.id)).map(c => ({ id: c.id, title: c.name }))} initialOrder={homeOrder.aswad} />
 
-      <section className="space-y-3">
+      </>}
+      {sourceFilter !== "aswad" && <><section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold">الأقسام الرئيسية</h2>
@@ -268,7 +278,7 @@ export default function CategoryManager({ categories, aswadCategories, hiddenAsw
             hint={search ? "جرّب كلمة بحث أخرى." : "الأقسام الفرعية التي تضيفها ستظهر هنا."}
           />
         )}
-      </section>
+      </section></>}
     </div>
   );
 }
